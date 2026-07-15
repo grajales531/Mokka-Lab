@@ -1,0 +1,29 @@
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="100%" height="100%">
+        <!-- Background -->
+        <defs>
+            <linearGradient id="grad_chai" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#7f5539;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#9c6644;stop-opacity:1" />
+            </linearGradient>
+        </defs>
+        <rect width="160" height="160" rx="20" fill="url(#grad_chai)"/>
+        
+        
+        <!-- Cup -->
+        <path d="M60,110 C60,140 100,140 100,110 L60,110 Z" fill="#ffffff" opacity="0.3"/>
+        <path d="M50,70 L110,70 L100,110 L60,110 Z" fill="#9c6644"/>
+        <path d="M105,75 C115,75 120,85 120,90 C120,95 115,100 105,100" stroke="#9c6644" stroke-width="6" fill="none"/>
+        <path d="M45,65 L115,65 C115,65 118,70 115,70 L45,70 C42,70 45,65 45,65 Z" fill="#ffffff" opacity="0.9"/>
+        <!-- Steam -->
+        <path d="M65,55 Q70,45 65,35" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.6"/>
+        <path d="M80,52 Q85,42 80,32" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.6"/>
+        <path d="M95,55 Q100,45 95,35" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.6"/>
+        
+
+        <!-- Text Label -->
+        <text x="80" y="145" font-family="'Montserrat', sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="1">
+            CHAI
+        </text>
+    </svg>
+    

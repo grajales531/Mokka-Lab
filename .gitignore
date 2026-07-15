@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+*.log
+carrito.json
+sugerencias.json
+pedidos.json

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mokka Lab - Personaliza Tu Antojo</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Link styles.css -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Identity Services SDK -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+    <!-- Backdrop for overlay effects -->
+    <div class="overlay-backdrop" id="overlayBackdrop"></div>
+
+    <div class="storefront-content" id="storefrontContent">
+        <!-- Header Navigation -->
+        <header>
+            <div class="container">
+                <a href="#" class="brand-logo">
+                    ☕ Mokka <span>Lab</span>
+                </a>
+                
+                <div class="search-wrapper">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Buscar tu café o postre favorito...">
+                    <span class="search-icon">🔍</span>
+                </div>
+                
+                <div class="nav-actions">
+                    <button class="cart-toggle-btn" id="cartToggleBtn">
+                        🛒 Carrito
+                        <span class="cart-count-badge" id="cartCountBadge">0</span>
+                    </button>
+                    
+                    <div class="user-profile-wrapper" id="userProfileWrapper">
+                        <button class="login-trigger-btn" id="loginTriggerBtn">
+                            <span class="guest-avatar-icon">
+                                <svg viewBox="0 0 24 24" width="18" height="18">
+                                    <path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                            </span>
+                            <span class="login-btn-text">Iniciar Sesión</span>
+                        </button>
+                        <div class="user-avatar-container" id="userAvatarContainer" style="display: none;">
+                            <img src="" alt="Perfil" class="profile-avatar-img" id="profileAvatarImg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Header -->
+        <section class="hero-section">
+            <div class="container">
+                <h1 class="hero-title">Sabores que inspiran</h1>
+                <p class="hero-subtitle">Descubre nuestro menú gourmet artesanal y personaliza cada bebida o platillo a tu gusto.</p>
+                
+                <!-- Category Tabs -->
+                <div class="filters-wrapper" id="filtersWrapper">
+                    <button class="filter-btn active" data-category="Todos">Todos</button>
+                    <button class="filter-btn" data-category="Desayunos">Desayunos</button>
+                    <button class="filter-btn" data-category="Almuerzos">Almuerzos</button>
+                    <button class="filter-btn" data-category="Cenas">Cenas</button>
+                    <button class="filter-btn" data-category="Postres">Postres</button>
+                    <button class="filter-btn" data-category="Bebidas">Bebidas</button>
+                    <button class="filter-btn" data-category="Favoritos">⭐ Mis Favoritos</button>
+                    
+                    <select id="sortCatalogSelect" class="sort-select" onchange="filtrarProductos()">
+                        <option value="default">Recomendados</option>
+                        <option value="popularity">Más populares (likes)</option>
+                        <option value="price-asc">Menor precio</option>
+                        <option value="price-desc">Mayor precio</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Catalog Main Content -->
+        <main class="container">
+            <div class="products-grid" id="productsGrid">
+                <!-- Products will be generated dynamically here -->
+                <div style="text-align: center; grid-column: 1/-1; padding: 40px; color: var(--text-muted);">
+                    Cargando el delicioso menú...
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer style="margin-top: 60px; padding: 20px 0; border-top: 1px solid var(--border-color); text-align: center;">
+            <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <p style="font-size: 13px; color: var(--text-secondary);">&copy; 2026 Mokka Lab. Todos los derechos reservados.</p>
+                <button id="btnOpenSuggestions" onclick="abrirBuzonSugerencias()" style="background: rgba(255, 255, 255, 0.05); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                    ✉️ Buzón de Sugerencias
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Cart Sidebar Drawer -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h3 class="cart-title">🛒 Tu Pedido</h3>
+            <button class="close-cart-btn" id="closeCartBtn">×</button>
+        </div>
+        
+        <div class="cart-items-container" id="cartItemsContainer">
+            <!-- Cart items will be generated dynamically here -->
+            <div class="empty-cart-msg">Tu carrito está vacío. ¡Elige algo rico para empezar!</div>
+        </div>
+        
+        <div class="cart-footer">
+            <div class="cart-summary-line">
+                <span>Subtotal</span>
+                <span id="cartSubtotal">$0.00</span>
+            </div>
+            <div class="cart-summary-line">
+                <span>Descuento</span>
+                <span id="cartDiscount" style="color: var(--accent);">$0.00</span>
+            </div>
+            <div class="cart-total-line">
+                <span>Total</span>
+                <span id="cartTotal">$0.00</span>
+            </div>
+            <button class="checkout-btn" id="checkoutBtn">Finalizar Compra</button>
+        </div>
+    </div>
+
+    <!-- Personalization Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="customization-modal" id="customizationModal">
+            
+            <div class="modal-body">
+                <!-- Top Header / Main Product Details -->
+                <div class="modal-product-summary">
+                    <img id="modalProductImg" class="modal-product-img" src="" alt="Producto">
+                    <div class="modal-product-text">
+                        <span id="modalProductCategory" class="modal-subtitle">Categoría</span>
+                        <h2 id="modalProductTitle" class="modal-title">Nombre del Producto</h2>
+                        <div class="modal-price-line">
+                            Precio Base: <span id="modalProductPrice" class="modal-price-val">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Suggestions Section (Coherent cross-selling) -->
+                <div class="cust-section" id="suggestionsSection">
+                    <h4 class="cust-section-title">¿Deseas agregar algo más?</h4>
+                    <p class="cust-section-desc">Selecciona hasta 2 opciones recomendadas para acompañar tu orden:</p>
+                    <div class="cust-options-grid" id="suggestionsGrid">
+                        <!-- Dynamic suggestions checkbox cards -->
+                    </div>
+                </div>
+                
+                <!-- Extras Section (Sugar, cream, vanilla syrup, etc.) -->
+                <div class="cust-section" id="extrasSection">
+                    <h4 class="cust-section-title">Extras disponibles</h4>
+                    <p class="cust-section-desc">Personaliza los complementos de tu platillo o bebida:</p>
+                    <div class="cust-options-grid" id="extrasGrid">
+                        <!-- Dynamic extras checkbox cards -->
+                    </div>
+                </div>
+                
+                <!-- Reseñas Section (Reviews/Opinions) -->
+                <div class="cust-section" id="reviewsSection" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                    <h4 class="cust-section-title">Reseñas de la comunidad</h4>
+                    <div id="reviewsListContainer" class="reviews-list-container" style="max-height: 150px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px;">
+                        <!-- Comentarios dinámicos -->
+                    </div>
+                    
+                    <div class="add-review-form" style="background: rgba(255, 255, 255, 0.02); padding: 12px; border-radius: 12px; border: 1px solid var(--border-color);">
+                        <p style="font-size: 11px; font-weight: 600; margin-bottom: 8px; color: var(--text-secondary);">DEJA TU OPINIÓN</p>
+                        <div class="rating-input-wrapper" style="display: flex; gap: 6px; margin-bottom: 8px;">
+                            <span class="star-input" data-rating="1" style="cursor: pointer; font-size: 20px; color: var(--text-secondary);">★</span>
+                            <span class="star-input" data-rating="2" style="cursor: pointer; font-size: 20px; color: var(--text-secondary);">★</span>
+                            <span class="star-input" data-rating="3" style="cursor: pointer; font-size: 20px; color: var(--text-secondary);">★</span>
+                            <span class="star-input" data-rating="4" style="cursor: pointer; font-size: 20px; color: var(--text-secondary);">★</span>
+                            <span class="star-input" data-rating="5" style="cursor: pointer; font-size: 20px; color: var(--text-secondary);">★</span>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="reviewCommentInput" placeholder="Escribe tu reseña..." style="flex: 1; padding: 8px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px;">
+                            <button id="btnSendReview" onclick="enviarReseña()" style="background: var(--primary); color: #130b08; border: none; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s;">Enviar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Modal Footer / Real-time pricing & Actions -->
+            <div class="modal-footer">
+                <div class="total-estimator">
+                    <span class="estimator-lbl">Total Estimado</span>
+                    <span class="estimator-val" id="modalTotalEstimate">$0.00</span>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-cancel" id="btnCancelCust">Cancelar</button>
+                    <button class="btn-confirm" id="btnConfirmCust">Agregar pedido al carrito</button>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Modal de Checkout / Método de Pago -->
+    <div class="modal-overlay" id="checkoutModalOverlay">
+        <div class="customization-modal" id="checkoutModal">
+            <div class="modal-body">
+                <div class="tab-header" style="margin-bottom: 20px;">
+                    <h2 style="font-size: 22px; font-weight:700;"> Métodos de Pago</h2>
+                    <p style="font-size: 12px; color: var(--text-muted);">Selecciona tu método de pago para finalizar tu orden en Mokka Lab.</p>
+                </div>
+                
+                <!-- Selector de Métodos de Pago (Pills) -->
+                <div class="payment-method-selector" style="display:flex; gap: 8px; margin-bottom: 20px;">
+                    <button type="button" class="payment-pill active" id="pillTarjeta" style="flex:1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color:var(--text-main); padding: 10px; border-radius: 20px; font-size: 12px; font-weight:600; cursor:pointer; transition: var(--transition-smooth);">💳 Tarjeta</button>
+                    <button type="button" class="payment-pill" id="pillEfectivo" style="flex:1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color:var(--text-main); padding: 10px; border-radius: 20px; font-size: 12px; font-weight:600; cursor:pointer; transition: var(--transition-smooth);">💵 Efectivo en Caja</button>
+                </div>
+                
+                <!-- Formulario de Tarjeta -->
+                <div class="payment-form-container" id="tarjetaFormContainer">
+                    <form id="paymentForm" onsubmit="return false;" style="display: flex; flex-direction: column; gap: 12px;">
+                        <div class="form-group">
+                            <label for="cardName" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">Nombre del Titular *</label>
+                            <input type="text" id="cardName" placeholder="Juan Pérez" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="cardNumber" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">Número de Tarjeta *</label>
+                            <input type="text" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
+                        </div>
+                        
+                        <div style="display:flex; gap: 12px;">
+                            <div class="form-group" style="flex: 1;">
+                                <label for="cardExpiry" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">Vencimiento *</label>
+                                <input type="text" id="cardExpiry" placeholder="MM/AA" maxlength="5" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
+                            </div>
+                            
+                            <div class="form-group" style="flex: 1;">
+                                <label for="cardCvv" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">CVV *</label>
+                                <input type="password" id="cardCvv" placeholder="•••" maxlength="3" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Instrucciones de Efectivo -->
+                <div class="payment-form-container" id="efectivoFormContainer" style="display: none;">
+                    <div class="efectivo-instructions" style="text-align: center; padding: 24px 16px; background: rgba(255,255,255,0.02); border-radius: 12px; border: 1px solid var(--border-color);">
+                        <span style="font-size: 32px; display: block; margin-bottom: 8px;">🏪</span>
+                        <p style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 4px;">Paga en Caja al Recoger</p>
+                        <p style="font-size: 12px; color: var(--text-muted); line-height:1.4;">Tu pedido comenzará a prepararse y podrás pagar en efectivo o tarjeta física directamente en la cafetería.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Modal Footer: Total y Acciones -->
+            <div class="modal-footer" style="display:flex; justify-content: space-between; align-items:center; border-top:1px solid var(--border-color); padding-top:20px; margin-top:20px;">
+                <div class="total-estimator">
+                    <span class="estimator-lbl" style="font-size: 11px; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Total Compra</span>
+                    <span class="estimator-val" id="checkoutTotalVal" style="font-size: 22px; font-weight:700; color:var(--primary); display:block;">$0.00</span>
+                </div>
+                <div class="modal-actions" style="display:flex; gap: 8px;">
+                    <button class="btn-cancel" id="btnCancelCheckout" style="background:none; border:1px solid var(--border-color); color:var(--text-main); padding: 10px 20px; border-radius: 20px; cursor:pointer; font-weight:600; transition:var(--transition-smooth);">Cancelar</button>
+                    <button class="btn-confirm" id="btnConfirmPay" style="background:var(--primary); color:#130b08; border:none; padding: 10px 20px; border-radius: 20px; cursor:pointer; font-weight:700; transition:var(--transition-smooth);">Confirmar Orden</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla de Éxito de Pago (Apple Style) -->
+    <div class="modal-overlay" id="successModalOverlay" style="z-index: 2000;">
+        <div class="customization-modal" style="max-width: 360px; text-align: center; padding: 36px 20px;">
+            <div class="apple-check-animation" style="margin: 0 auto 20px; display:flex; justify-content:center; align-items:center;">
+                <div class="check-circle" style="width: 72px; height:72px; border-radius:50%; display:flex; justify-content:center; align-items:center; background: rgba(212,163,115,0.1); border: 2px solid rgba(212,163,115,0.2);">
+                    <svg class="check-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" style="width: 48px; height: 48px;">
+                        <circle class="check-circle-path" cx="26" cy="26" r="25" fill="none" stroke="var(--primary)" stroke-width="4" style="stroke-dasharray: 157; stroke-dashoffset: 157;"/>
+                        <path class="check-check-path" fill="none" stroke="var(--primary)" stroke-width="4" d="M14.1 27.2l7.1 7.2 16.7-16.8" style="stroke-dasharray: 48; stroke-dashoffset: 48;"/>
+                    </svg>
+                </div>
+            </div>
+            <h2 style="font-size: 22px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; font-family:'Montserrat', sans-serif;">¡Pedido Confirmado!</h2>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">Tu orden está en la cocina</p>
+            <div id="successDetails" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 12px; border: 1px solid var(--border-color); text-align: left; line-height: 1.5; color: var(--text-main);">
+                <!-- Detalles de Pedido -->
+            </div>
+            <button class="checkout-btn" id="btnSuccessClose" style="padding: 10px 24px; width: auto; display:inline-block;">Entendido</button>
+        </div>
+    </div>
+
+    <!-- Toast container for visual notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modal de Acceso Inicial (Apple Style) -->
+    <div class="access-modal-overlay" id="accessModalOverlay">
+        <div class="access-modal-card">
+            <div class="access-modal-header">
+                <span class="access-logo">☕</span>
+                <h2>Mokka Lab</h2>
+                <p>Personaliza tu antojo, ordena rápido y disfruta de una experiencia única.</p>
+            </div>
+            
+            <div class="access-modal-actions">
+                <!-- Official Google Sign-In Button Container -->
+                <div id="buttonDiv" style="display: flex; justify-content: center; margin-bottom: 4px;"></div>
+                <button class="btn-access-secondary" id="btnAccessGuest">
+                    Continuar como Invitado
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Buzón de Sugerencias -->
+    <div class="modal-overlay" id="suggestionsModalOverlay">
+        <div class="customization-modal" style="max-width: 400px; padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="font-size: 18px; font-family: 'Inter', sans-serif; font-weight: 700;">✉️ Buzón de Sugerencias</h3>
+                <button onclick="cerrarBuzonSugerencias()" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
+            </div>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.4;">
+                Tu opinión nos ayuda a mejorar. Déjanos cualquier queja, sugerencia o comentario de forma anónima y constructiva.
+            </p>
+            <textarea id="sugerenciaTextarea" placeholder="Escribe aquí tu sugerencia o comentario..." style="width: 100%; height: 120px; padding: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; resize: none; margin-bottom: 15px; outline: none;"></textarea>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button onclick="cerrarBuzonSugerencias()" style="background: none; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">Cancelar</button>
+                <button onclick="enviarSugerencia()" style="background: var(--primary); color: #130b08; border: none; padding: 8px 20px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;">Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ticket de Caja (80mm) -->
+    <div class="modal-overlay" id="ticketModalOverlay" style="z-index: 2500;">
+        <div class="customization-modal" style="max-width: 380px; padding: 20px; background: #fff; color: #000; font-family: 'Courier New', Courier, monospace;">
+            <div id="printTicketArea" class="ticket-print-area">
+                <!-- Contenido dinámico del ticket -->
+            </div>
+            <div class="modal-actions" style="margin-top: 20px; display: flex; gap: 8px; justify-content: flex-end;" class="no-print">
+                <button class="btn-cancel" onclick="cerrarTicketModal()" style="border: 1px solid #ccc; color: #333; padding: 8px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; background: #f5f5f7;">Cerrar</button>
+                <button class="btn-confirm" onclick="imprimirTicket()" style="background: #000; color: #fff; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 700; cursor: pointer;">🖨️ Imprimir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Historial de Pedidos -->
+    <div class="modal-overlay" id="historyModalOverlay" style="z-index: 2100;">
+        <div class="customization-modal" style="max-width: 500px; padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">📋 Tu Historial de Compras</h3>
+                <button onclick="cerrarHistorialModal()" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
+            </div>
+            <div id="historyOrdersContainer" style="max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; margin-bottom: 15px;">
+                <!-- Pedidos previos dinámicos -->
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                <button onclick="cerrarSesionUsuario()" style="background: rgba(255, 69, 58, 0.15); color: #FF453A; border: 1px solid rgba(255, 69, 58, 0.3); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;">🔒 Cerrar Sesión</button>
+                <button onclick="cerrarHistorialModal()" style="background: none; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Link app.js -->
+    <script src="app.js"></script>
+</body>
+</html>

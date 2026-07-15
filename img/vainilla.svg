@@ -1,0 +1,23 @@
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="100%" height="100%">
+        <!-- Background -->
+        <defs>
+            <linearGradient id="grad_vainilla" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#d4a373;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#e9edc9;stop-opacity:1" />
+            </linearGradient>
+        </defs>
+        <rect width="160" height="160" rx="20" fill="url(#grad_vainilla)"/>
+        
+        
+        <!-- Sparkle or star for extra -->
+        <path d="M80,50 L85,75 L110,80 L85,85 L80,110 L75,85 L50,80 L75,75 Z" fill="#e9edc9"/>
+        <circle cx="80" cy="80" r="8" fill="#ffffff" opacity="0.8"/>
+        
+
+        <!-- Text Label -->
+        <text x="80" y="145" font-family="'Montserrat', sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="1">
+            VAINILLA
+        </text>
+    </svg>
+    

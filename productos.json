@@ -1,0 +1,595 @@
+[
+  {
+    "id": 1,
+    "nombre": "Capuchino",
+    "descripcion": "Café espresso con leche cremosa y espuma suave.",
+    "precio": 65,
+    "imagen": "https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": true,
+    "descuento": 0,
+    "sugerencias": [
+      8,
+      16,
+      17
+    ],
+    "stock": 2,
+    "extrasPermitidos": [
+      25,
+      26,
+      32
+    ],
+    "likes": 1,
+    "reseñas": [
+      {
+        "usuario": "Grajales Angel",
+        "foto": "https://lh3.googleusercontent.com/a/ACg8ocKTwxSaMuoTZNSEs2nP0wDh_kvIr78MUd3ngcRsavJHfoaOWq4r6Q=s96-c",
+        "estrellas": 5,
+        "calificacion": 5,
+        "comentario": "nice",
+        "fecha": "2026-07-09T19:25:13.244Z"
+      }
+    ],
+    "resenas": [
+      {
+        "usuario": "Grajales Angel",
+        "foto": "https://lh3.googleusercontent.com/a/ACg8ocKTwxSaMuoTZNSEs2nP0wDh_kvIr78MUd3ngcRsavJHfoaOWq4r6Q=s96-c",
+        "estrellas": 5,
+        "calificacion": 5,
+        "comentario": "nice",
+        "fecha": "2026-07-09T19:25:13.244Z"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "nombre": "Café americano",
+    "descripcion": "Café negro clásico preparado con granos seleccionados.",
+    "precio": 45,
+    "imagen": "https://images.unsplash.com/photo-1494314671902-399b18174975?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      16,
+      17,
+      18
+    ],
+    "stock": 0,
+    "extrasPermitidos": [
+      25,
+      26,
+      32
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 3,
+    "nombre": "Hot cakes",
+    "descripcion": "Tres esponjosos hot cakes servidos con miel y mantequilla.",
+    "precio": 85,
+    "imagen": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Desayunos",
+    "destacado": true,
+    "descuento": 10,
+    "sugerencias": [
+      2,
+      19,
+      20
+    ],
+    "stock": 5,
+    "extrasPermitidos": [
+      27,
+      28
+    ],
+    "likes": 1,
+    "reseñas": []
+  },
+  {
+    "id": 4,
+    "nombre": "Chilaquiles",
+    "descripcion": "Totopos de maíz bañados en salsa verde, con crema y queso.",
+    "precio": 110,
+    "imagen": "https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Desayunos",
+    "destacado": true,
+    "descuento": 0,
+    "sugerencias": [
+      2,
+      20,
+      29
+    ],
+    "stock": 9,
+    "extrasPermitidos": [
+      29,
+      30,
+      31
+    ],
+    "likes": 1,
+    "reseñas": []
+  },
+  {
+    "id": 5,
+    "nombre": "Sándwich club",
+    "descripcion": "Clásico triple sándwich con pollo, jamón, tocino, queso y lechuga.",
+    "precio": 120,
+    "imagen": "https://images.unsplash.com/photo-1521390188846-e2a3a97453a0?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Almuerzos",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      21,
+      20,
+      8
+    ],
+    "stock": 9,
+    "extrasPermitidos": [
+      33
+    ],
+    "likes": 1,
+    "reseñas": []
+  },
+  {
+    "id": 6,
+    "nombre": "Panini de pollo",
+    "descripcion": "Pan panini crujiente con pechuga de pollo, queso provolone y pesto.",
+    "precio": 135,
+    "imagen": "img/productos/producto-1782834418904-74983816.jpg",
+    "categoria": "Almuerzos",
+    "destacado": true,
+    "descuento": 5,
+    "sugerencias": [
+      22,
+      21,
+      18
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      30,
+      33
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 7,
+    "nombre": "Hamburguesa clásica",
+    "descripcion": "Carne de res, queso cheddar, lechuga, tomate y aderezo especial en pan brioche.",
+    "precio": 140,
+    "imagen": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Cenas",
+    "destacado": true,
+    "descuento": 0,
+    "sugerencias": [
+      21,
+      33,
+      8
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      30,
+      33
+    ],
+    "likes": 1,
+    "reseñas": []
+  },
+  {
+    "id": 8,
+    "nombre": "Cheesecake",
+    "descripcion": "Delicioso pastel de queso crema con base de galleta y jalea de fresa.",
+    "precio": 75,
+    "imagen": "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Postres",
+    "destacado": false,
+    "descuento": 10,
+    "sugerencias": [
+      1,
+      24,
+      22
+    ],
+    "stock": 7,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 9,
+    "nombre": "Crepa salada",
+    "descripcion": "Crepa rellena de jamón, queso mozzarella y un toque de crema.",
+    "precio": 95,
+    "imagen": "img/productos/producto-1782834517622-839700041.jpg",
+    "categoria": "Cenas",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      2,
+      21,
+      8
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      30
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 10,
+    "nombre": "Tacos de cochinita",
+    "descripcion": "Tres tacos de cochinita pibil servidos con cebolla morada curtida.",
+    "precio": 115,
+    "imagen": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Almuerzos",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      21
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      31
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 11,
+    "nombre": "Omelette de espinaca",
+    "descripcion": "Huevo batido relleno de espinacas frescas y queso panela cocinado al gusto.",
+    "precio": 90,
+    "imagen": "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Desayunos",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      2
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      29,
+      30
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 12,
+    "nombre": "Ensalada César",
+    "descripcion": "Lechuga orejona, crotones, queso parmesano y aderezo César.",
+    "precio": 100,
+    "imagen": "img/productos/producto-1782835685375-756970646.avif",
+    "categoria": "Almuerzos",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      21
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      29,
+      30
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 13,
+    "nombre": "Tacos dorados",
+    "descripcion": "Cuatro flautas doradas de pollo con crema, lechuga, queso y salsa verde.",
+    "precio": 105,
+    "imagen": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Cenas",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      21
+    ],
+    "stock": 10,
+    "extrasPermitidos": [
+      31
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 14,
+    "nombre": "Helado de vainilla",
+    "descripcion": "Copa de helado cremoso de vainilla de Papantla con chocolate líquido.",
+    "precio": 50,
+    "imagen": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Postres",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      2
+    ],
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 15,
+    "nombre": "Tarta de manzana",
+    "descripcion": "Rebanada de tarta tibia con relleno de manzana especiada y canela.",
+    "precio": 70,
+    "imagen": "https://images.unsplash.com/photo-1535920527002-b35e96722eb9?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Postres",
+    "destacado": false,
+    "descuento": 0,
+    "sugerencias": [
+      1
+    ],
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 16,
+    "nombre": "Galleta artesanal",
+    "descripcion": "Crujiente galleta hecha en casa con chispas de chocolate belga.",
+    "precio": 25,
+    "imagen": "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Postres",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 17,
+    "nombre": "Muffin de arándanos",
+    "descripcion": "Esponjoso muffin horneado con arándanos frescos enteros.",
+    "precio": 42,
+    "imagen": "https://images.unsplash.com/photo-1607958996333-41aef7caefaa?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Postres",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 9,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 18,
+    "nombre": "Brownie con helado",
+    "descripcion": "Fudge brownie tibio acompañado de una bola de helado de vainilla.",
+    "precio": 75,
+    "imagen": "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Postres",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 19,
+    "nombre": "Chocolate caliente",
+    "descripcion": "Bebida tradicional de cacao con leche caliente y espuma.",
+    "precio": 50,
+    "imagen": "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [
+      25,
+      26
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 20,
+    "nombre": "Jugo natural",
+    "descripcion": "Jugo recién exprimido de naranja dulce o toronja fresca.",
+    "precio": 40,
+    "imagen": "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 21,
+    "nombre": "Limonada",
+    "descripcion": "Agua fresca de limón endulzada, opción mineralizada o natural.",
+    "precio": 38,
+    "imagen": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 22,
+    "nombre": "Té chai",
+    "descripcion": "Infusión aromática de especias orientales y té negro con leche.",
+    "precio": 60,
+    "imagen": "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [
+      25,
+      32
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 24,
+    "nombre": "Latte vainilla",
+    "descripcion": "Café espresso y leche vaporizada con jarabe dulce de vainilla.",
+    "precio": 70,
+    "imagen": "https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [
+      25,
+      26,
+      32
+    ],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 25,
+    "nombre": "Sobre de azúcar",
+    "descripcion": "Endulzante para complementar tus bebidas calientes o frías.",
+    "precio": 2,
+    "imagen": "https://images.unsplash.com/photo-1581798459219-318e76aecc7b?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 4,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 26,
+    "nombre": "Crema adicional",
+    "descripcion": "Porción de crema batida o crema líquida para tus cafés.",
+    "precio": 8,
+    "imagen": "https://images.unsplash.com/photo-1553909489-cd47e0907980?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 8,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 27,
+    "nombre": "Mantequilla",
+    "descripcion": "Porción individual de mantequilla premium.",
+    "precio": 6,
+    "imagen": "https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 8,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 28,
+    "nombre": "Mermelada",
+    "descripcion": "Porción de deliciosa mermelada artesanal de fresa.",
+    "precio": 6,
+    "imagen": "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 7,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 29,
+    "nombre": "Pan extra",
+    "descripcion": "Pieza de pan tostado o bolillo adicional.",
+    "precio": 12,
+    "imagen": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 30,
+    "nombre": "Queso adicional",
+    "descripcion": "Porción extra de queso gratinado para tus platillos.",
+    "precio": 15,
+    "imagen": "https://images.unsplash.com/photo-1766085683489-18b663437308?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 31,
+    "nombre": "Salsa extra",
+    "descripcion": "Salsa verde o roja artesanal para chilaquiles o comida.",
+    "precio": 5,
+    "imagen": "https://images.unsplash.com/photo-1608039755401-742074f0548d?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 10,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 32,
+    "nombre": "Jarabe de vainilla",
+    "descripcion": "Un shot extra de jarabe dulce sabor vainilla de Papantla.",
+    "precio": 10,
+    "imagen": "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 9,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 33,
+    "nombre": "Papas extra",
+    "descripcion": "Porción individual de papas fritas crujientes sazonadas.",
+    "precio": 25,
+    "imagen": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Extras",
+    "destacado": false,
+    "descuento": 0,
+    "stock": 9,
+    "extrasPermitidos": [],
+    "likes": 0,
+    "reseñas": []
+  },
+  {
+    "id": 34,
+    "nombre": "Matcha Latte",
+    "descripcion": "Matcha latte :)",
+    "precio": 75,
+    "imagen": "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=500&q=80",
+    "categoria": "Bebidas",
+    "destacado": false,
+    "descuento": 5,
+    "sugerencias": [
+      1,
+      2,
+      3
+    ],
+    "stock": 14,
+    "likes": 0,
+    "reseñas": []
+  }
+]
