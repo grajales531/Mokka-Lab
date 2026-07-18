@@ -1,0 +1,3 @@
+ALTER TABLE `users`
+  ADD COLUMN `mfaSecretCipher` VARCHAR(500) NULL,
+  ADD COLUMN `mfaEnabledAt` DATETIME(3) NULL;

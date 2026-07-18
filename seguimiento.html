@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Seguimiento de pedido | Moka-Lab</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="tracking-page">
+    <main class="tracking-shell">
+        <header class="tracking-brand">
+            <a href="/" aria-label="Volver a Moka-Lab">MOKA<span>LAB</span></a>
+            <span>Seguimiento seguro</span>
+        </header>
+
+        <section class="tracking-glass-card tracking-hero" id="trackingLoading" aria-live="polite">
+            <div class="tracking-pulse" aria-hidden="true"></div>
+            <p>Consultando el estado de tu pedido…</p>
+        </section>
+
+        <section class="tracking-glass-card tracking-error" id="trackingError" hidden>
+            <span class="tracking-kicker">ENLACE NO DISPONIBLE</span>
+            <h1>No pudimos abrir este seguimiento</h1>
+            <p id="trackingErrorMessage">El enlace puede haber vencido o haber sido reemplazado.</p>
+            <a href="/">Volver a Moka-Lab</a>
+        </section>
+
+        <div id="trackingContent" hidden>
+            <section class="tracking-glass-card tracking-hero">
+                <div>
+                    <span class="tracking-kicker">PEDIDO <b id="trackingFolio"></b></span>
+                    <h1 id="trackingStatus">Pedido recibido</h1>
+                    <p id="trackingEta">Estamos calculando el tiempo estimado.</p>
+                </div>
+                <div class="tracking-status-orb" id="trackingStatusOrb" aria-hidden="true"><span></span></div>
+            </section>
+
+            <section class="tracking-summary-grid">
+                <article class="tracking-glass-card tracking-summary-item">
+                    <span>Sucursal</span><strong id="trackingBranch">Moka-Lab</strong>
+                </article>
+                <article class="tracking-glass-card tracking-summary-item">
+                    <span>Modalidad</span><strong id="trackingMode">Recoger</strong>
+                </article>
+                <article class="tracking-glass-card tracking-summary-item">
+                    <span>Promesa</span><strong id="trackingPromise">Por confirmar</strong>
+                </article>
+            </section>
+
+            <section class="tracking-grid">
+                <article class="tracking-glass-card tracking-section">
+                    <div class="tracking-section-heading"><span>PROGRESO</span><h2>Línea de tiempo</h2></div>
+                    <ol class="tracking-timeline" id="trackingTimeline"></ol>
+                </article>
+                <article class="tracking-glass-card tracking-section">
+                    <div class="tracking-section-heading"><span>ORDEN</span><h2>Productos</h2></div>
+                    <ul class="tracking-products" id="trackingProducts"></ul>
+                    <p class="tracking-privacy">Este enlace sólo muestra información operativa del pedido. No expone tu nombre, correo, teléfono, dirección ni pago.</p>
+                </article>
+            </section>
+        </div>
+    </main>
+    <script src="/seguimiento.js"></script>
+</body>
+</html>

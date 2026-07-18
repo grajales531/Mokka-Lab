@@ -143,7 +143,7 @@
 </head>
 <body>
 
-    <div class="login-card">
+    <main class="login-card">
         <div class="logo">☕ Mokka <span>Lab</span></div>
         <div class="subtitle">Panel de Control de Inventario y Ventas</div>
         
@@ -157,19 +157,24 @@
                 <label for="contrasena">Contraseña</label>
                 <input type="password" id="contrasena" required placeholder="Ingresa contraseña">
             </div>
+            <div class="form-group" id="mfaField" hidden>
+                <label for="codigoMfa">Código de autenticación o recuperación</label>
+                <input type="text" id="codigoMfa" autocomplete="one-time-code" maxlength="24" placeholder="000000 o XXXX-XXXX-XXXX-XXXX-XXXX">
+            </div>
             
             <button type="submit" class="btn-login">Ingresar al Panel</button>
-            <div class="error-msg" id="errorMsg">Credenciales incorrectas.</div>
+            <div class="error-msg" id="errorMsg" role="status" aria-live="polite">Credenciales incorrectas.</div>
         </form>
         
         <a href="/" class="back-link">← Volver a Mokka Lab</a>
-    </div>
+    </main>
 
     <script>
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const usuario = document.getElementById('usuario').value;
             const contrasena = document.getElementById('contrasena').value;
+            const codigoMfa = document.getElementById('codigoMfa').value.trim();
             const errorMsg = document.getElementById('errorMsg');
 
             errorMsg.style.display = 'none';
@@ -177,17 +182,33 @@
             try {
                 const response = await fetch('/api/admin/login', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ usuario, contrasena })
+                    body: JSON.stringify({ usuario, contrasena, codigoMfa: codigoMfa || null })
                 });
-
+                const data = await response.json();
+                if (response.status === 202 && data.configuracionMfaRequerida) {
+                    window.location.replace('/admin/mfa');
+                    return;
+                }
+                if (response.status === 202 && data.mfaRequerido) {
+                    document.getElementById('mfaField').hidden = false;
+                    document.getElementById('codigoMfa').required = true;
+                    document.getElementById('codigoMfa').focus();
+                    errorMsg.textContent = data.mensaje;
+                    errorMsg.style.display = 'block';
+                    return;
+                }
                 if (response.ok) {
-                    // Redirigir al panel de administración si el login fue exitoso
-                    localStorage.setItem('usuario_sesion', JSON.stringify({ tipo: 'admin', rol: 'admin', nombre: 'Administrador' }));
-                    window.location.href = '/admin';
+                    // Confirmar que la cookie HttpOnly ya fue persistida antes de abrir el panel.
+                    const sessionCheck = await fetch('/api/admin/sesion', {
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+                    if (!sessionCheck.ok) throw new Error('La sesión no pudo guardarse. Intenta nuevamente.');
+                    window.location.replace('/admin');
                 } else {
-                    const err = await response.json();
-                    errorMsg.textContent = err.error || 'Error al iniciar sesión.';
+                    errorMsg.textContent = data.error || 'Error al iniciar sesión.';
                     errorMsg.style.display = 'block';
                 }
             } catch (error) {

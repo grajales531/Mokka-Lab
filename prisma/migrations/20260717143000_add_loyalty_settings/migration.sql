@@ -1,0 +1,6 @@
+ALTER TABLE `commerce_settings`
+  ADD COLUMN `loyaltyEnabled` BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN `pointsPerCurrency` DECIMAL(8,4) NOT NULL DEFAULT 1,
+  ADD COLUMN `currencyPerPoint` DECIMAL(8,4) NOT NULL DEFAULT 0.1,
+  ADD COLUMN `minimumRedeemPoints` INTEGER NOT NULL DEFAULT 10,
+  ADD COLUMN `maximumRedeemPercent` DECIMAL(5,2) NOT NULL DEFAULT 50;

@@ -5,15 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mokka Lab - Panel de Administración</title>
     
-    <script>
-        (function() {
-            const userSession = JSON.parse(localStorage.getItem('usuario_sesion') || '{}');
-            if (!userSession || userSession.rol !== 'admin') {
-                window.location.replace('/');
-            }
-        })();
-    </script>
-    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -37,17 +28,43 @@
                 <button class="menu-item active" data-tab="tab-inventario">
                     📋 Inventario
                 </button>
+                <button class="menu-item" data-tab="tab-insumos">
+                    🫘 Insumos y recetas
+                </button>
+                <button class="menu-item" data-tab="tab-compras">
+                    🚚 Compras
+                </button>
                 <button class="menu-item" data-tab="tab-crud" id="btnTabCrud">
                     ➕ Registrar Producto
                 </button>
+                <button class="menu-item" data-tab="tab-categorias">
+                    🗂️ Categorías
+                </button>
                 <button class="menu-item" data-tab="tab-ventas">
                     📊 Historial de Ventas
+                </button>
+                <button class="menu-item" data-tab="tab-caja">
+                    💵 POS y Caja
                 </button>
                 <button class="menu-item" data-tab="tab-cocina">
                     🍳 Pantalla de Cocina
                 </button>
                 <button class="menu-item" data-tab="tab-sugerencias">
                     ✉️ Sugerencias
+                </button>
+                <button class="menu-item" data-tab="tab-sucursales">
+                    🏪 Sucursales
+                </button>
+                <button class="menu-item" data-tab="tab-configurador">
+                    🧩 Personalización
+                </button>
+                <button class="menu-item" data-tab="tab-promociones">
+                    🎟️ Promociones y puntos
+                </button>
+                <button class="menu-item" data-tab="tab-entregas">🛵 Entregas</button>
+                <button class="menu-item" data-tab="tab-personal" id="btnTabStaff">👥 Personal y roles</button>
+                <button class="menu-item" data-tab="tab-configuracion">
+                    ⚙️ Configuración
                 </button>
             </nav>
             
@@ -102,6 +119,142 @@
                             <!-- Carga dinámica -->
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+            <section class="dashboard-tab" id="tab-insumos">
+                <div class="tab-header inventory-glass-heading">
+                    <div><h2>🫘 Insumos, lotes y recetas</h2><p class="tab-subtitle">Control FEFO, reservas por pedido, mermas y recetas versionadas conectadas al menú.</p></div>
+                    <div class="inventory-branch-control"><label for="ingredientBranchSelect">Sucursal</label><select id="ingredientBranchSelect"></select><button type="button" class="btn-cancel" id="btnReloadIngredients">Actualizar</button></div>
+                </div>
+                <div class="inventory-kpis" id="ingredientKpis"></div>
+                <div class="ingredient-workspace">
+                    <form id="ingredientCreateForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>CATÁLOGO MAESTRO</span><h3>Nuevo ingrediente</h3></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group"><label for="ingredientSku">SKU</label><input id="ingredientSku" maxlength="80" required placeholder="CAFE-GRANO"></div>
+                            <div class="form-group"><label for="ingredientName">Nombre</label><input id="ingredientName" maxlength="150" required></div>
+                            <div class="form-group"><label for="ingredientUnit">Unidad de stock</label><select id="ingredientUnit" required></select></div>
+                            <div class="form-group"><label for="ingredientBaseCost">Costo unitario</label><input id="ingredientBaseCost" type="number" min="0" step="0.0001" value="0" required></div>
+                            <div class="form-group"><label for="ingredientMinimum">Stock mínimo</label><input id="ingredientMinimum" type="number" min="0" step="0.0001" value="0" required></div>
+                            <div class="form-group"><label for="ingredientReorder">Punto de reorden</label><input id="ingredientReorder" type="number" min="0" step="0.0001" value="0" required></div>
+                            <div class="form-group"><label for="ingredientShelfLife">Vida útil (días)</label><input id="ingredientShelfLife" type="number" min="1" max="3650"></div>
+                            <div class="form-group"><label for="ingredientAllergens">Notas de alérgenos</label><input id="ingredientAllergens" maxlength="500"></div>
+                        </div>
+                        <button class="btn-submit" type="submit">Crear ingrediente</button>
+                    </form>
+                    <form id="lotReceiptForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>ENTRADA DE INVENTARIO</span><h3>Recibir lote</h3></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group full-width"><label for="lotIngredient">Ingrediente</label><select id="lotIngredient" required></select></div>
+                            <div class="form-group"><label for="lotCode">Código de lote</label><input id="lotCode" maxlength="100" required></div>
+                            <div class="form-group"><label for="lotQuantity">Cantidad</label><input id="lotQuantity" type="number" min="0.0001" step="0.0001" required></div>
+                            <div class="form-group"><label for="lotUnitCost">Costo unitario</label><input id="lotUnitCost" type="number" min="0" step="0.0001" value="0"></div>
+                            <div class="form-group"><label for="lotExpiry">Caducidad</label><input id="lotExpiry" type="date"></div>
+                        </div>
+                        <button class="btn-submit" type="submit">Registrar recepción</button>
+                    </form>
+                    <form id="inventoryMovementForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>KARDEX INMUTABLE</span><h3>Merma, conteo o ajuste</h3></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group full-width"><label for="movementLot">Lote</label><select id="movementLot" required></select></div>
+                            <div class="form-group"><label for="movementType">Movimiento</label><select id="movementType"><option value="WASTE">Merma</option><option value="ADJUSTMENT">Ajuste +/−</option><option value="COUNT">Conteo físico</option></select></div>
+                            <div class="form-group"><label for="movementQuantity">Cantidad</label><input id="movementQuantity" type="number" step="0.0001" required></div>
+                            <div class="form-group full-width"><label for="movementReason">Motivo</label><input id="movementReason" minlength="5" maxlength="500" required></div>
+                        </div>
+                        <button class="btn-submit" type="submit">Aplicar movimiento</button>
+                    </form>
+                </div>
+                <div class="inventory-transfer-grid">
+                    <form id="inventoryTransferForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>MOVIMIENTO ENTRE SUCURSALES</span><h3>Despachar transferencia</h3><p>La salida y la recepción generan movimientos independientes e idempotentes.</p></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group"><label for="transferDestinationBranch">Sucursal destino</label><select id="transferDestinationBranch" required></select></div>
+                            <div class="form-group"><label for="transferSourceLot">Lote disponible</label><select id="transferSourceLot" required></select></div>
+                            <div class="form-group"><label for="transferQuantity">Cantidad</label><input id="transferQuantity" type="number" min="0.0001" step="0.0001" required></div>
+                            <div class="form-group"><label for="transferReason">Motivo</label><input id="transferReason" minlength="5" maxlength="500" required placeholder="Reabasto entre sucursales"></div>
+                            <div class="form-group full-width"><label for="transferNotes">Notas</label><input id="transferNotes" maxlength="500"></div>
+                        </div>
+                        <p id="transferAvailabilityNote" class="field-help"></p>
+                        <button class="btn-submit" id="btnCreateInventoryTransfer" type="submit">Despachar</button>
+                    </form>
+                    <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>EN TRÁNSITO Y RECIBIDAS</span><h3>Transferencias recientes</h3></div></div><div id="inventoryTransferList" class="inventory-transfer-list"></div></section>
+                </div>
+                <form id="recipeVersionForm" class="inventory-glass-card recipe-version-card">
+                    <div class="configurator-panel-heading"><div><span>TRAZABILIDAD DE PRODUCCIÓN</span><h3>Nueva versión de receta</h3><p>Una versión activa archiva la anterior; un borrador permite revisión previa.</p></div><button type="button" class="btn-cancel" id="btnAddRecipeComponent">Añadir ingrediente</button></div>
+                    <div class="form-grid compact-grid">
+                        <div class="form-group"><label for="recipeProduct">Producto</label><select id="recipeProduct" required></select></div>
+                        <div class="form-group"><label for="recipeStatus">Estado</label><select id="recipeStatus"><option value="DRAFT">Borrador</option><option value="ACTIVE">Activar ahora</option></select></div>
+                        <div class="form-group"><label for="recipeYield">Rendimiento</label><input id="recipeYield" type="number" min="0.0001" step="0.0001" value="1" required></div>
+                        <div class="form-group"><label for="recipeNotes">Notas de versión</label><input id="recipeNotes" maxlength="500"></div>
+                    </div>
+                    <div id="recipeComponentEditor" class="recipe-component-editor"></div>
+                    <button class="btn-submit" type="submit">Guardar versión de receta</button>
+                </form>
+                <div class="inventory-data-grid">
+                    <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>DISPONIBILIDAD REAL</span><h3>Ingredientes por lote</h3></div><input id="ingredientSearch" class="search-input compact-search" placeholder="Buscar ingrediente o SKU"></div><div id="inventoryIngredientList" class="ingredient-list"></div></div>
+                    <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>ÚLTIMOS MOVIMIENTOS</span><h3>Kardex</h3></div></div><div id="inventoryKardexList" class="inventory-kardex-list"></div></div>
+                </div>
+            </section>
+
+            <section class="dashboard-tab" id="tab-compras">
+                <div class="tab-header inventory-glass-heading">
+                    <div><h2>🚚 Proveedores y órdenes de compra</h2><p class="tab-subtitle">Planea abastecimiento real sin inventar proveedores; registra únicamente datos comerciales confirmados.</p></div>
+                    <div class="inventory-branch-control"><label for="purchaseBranchSelect">Sucursal</label><select id="purchaseBranchSelect"></select><button type="button" class="btn-cancel" id="btnReloadPurchases">Actualizar</button></div>
+                </div>
+                <div class="inventory-kpis" id="purchaseKpis"></div>
+                <div class="purchase-admin-grid">
+                    <form id="supplierCreateForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>DIRECTORIO COMERCIAL</span><h3>Registrar proveedor</h3></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group"><label for="supplierCode">Código interno</label><input id="supplierCode" maxlength="50" required></div>
+                            <div class="form-group"><label for="supplierName">Razón social / nombre</label><input id="supplierName" maxlength="150" required></div>
+                            <div class="form-group"><label for="supplierTaxId">RFC</label><input id="supplierTaxId" maxlength="30"></div>
+                            <div class="form-group"><label for="supplierPhone">Teléfono</label><input id="supplierPhone" maxlength="30"></div>
+                            <div class="form-group"><label for="supplierEmail">Correo</label><input id="supplierEmail" type="email" maxlength="191"></div>
+                            <div class="form-group"><label for="supplierLeadTime">Entrega estimada (días)</label><input id="supplierLeadTime" type="number" min="0" max="365" value="1" required></div>
+                            <div class="form-group"><label for="supplierIngredient">Ingrediente suministrado</label><select id="supplierIngredient" required></select></div>
+                            <div class="form-group"><label for="supplierIngredientSku">SKU del proveedor</label><input id="supplierIngredientSku" maxlength="100"></div>
+                            <div class="form-group"><label for="supplierUnitCost">Costo unitario</label><input id="supplierUnitCost" type="number" min="0" step="0.0001" value="0" required></div>
+                            <div class="form-group"><label for="supplierMinimumOrder">Compra mínima</label><input id="supplierMinimumOrder" type="number" min="0" step="0.0001" value="0" required></div>
+                        </div>
+                        <button class="btn-submit" type="submit">Guardar proveedor</button>
+                    </form>
+                    <form id="purchaseOrderForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>ABASTECIMIENTO</span><h3>Nueva orden de compra</h3></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group full-width"><label for="purchaseSupplier">Proveedor</label><select id="purchaseSupplier" required></select></div>
+                            <div class="form-group"><label for="purchaseIngredient">Ingrediente</label><select id="purchaseIngredient" required></select></div>
+                            <div class="form-group"><label for="purchaseQuantity">Cantidad</label><input id="purchaseQuantity" type="number" min="0.0001" step="0.0001" required></div>
+                            <div class="form-group"><label for="purchaseUnitCost">Costo unitario</label><input id="purchaseUnitCost" type="number" min="0" step="0.0001" required></div>
+                            <div class="form-group"><label for="purchaseExpectedAt">Fecha esperada</label><input id="purchaseExpectedAt" type="date"></div>
+                            <div class="form-group full-width"><label for="purchaseNotes">Notas</label><input id="purchaseNotes" maxlength="500"></div>
+                        </div>
+                        <button class="btn-submit" type="submit">Emitir orden</button>
+                    </form>
+                </div>
+                <div class="inventory-glass-card purchase-orders-card">
+                    <div class="configurator-panel-heading"><div><span>SEGUIMIENTO DE RECEPCIÓN</span><h3>Órdenes recientes</h3><p>Cada recepción parcial crea lotes y movimientos inmutables.</p></div></div>
+                    <div id="purchaseOrdersList" class="purchase-orders-list"></div>
+                </div>
+            </section>
+
+            <section class="dashboard-tab" id="tab-categorias">
+                <div class="tab-header"><h2>🗂️ Categorías del menú</h2><p class="tab-subtitle">Ordena, publica o archiva categorías reutilizadas por todas las sucursales.</p></div>
+                <div class="category-admin-layout">
+                    <form id="categoryAdminForm" class="configurator-panel">
+                        <input type="hidden" id="categoryAdminId">
+                        <div class="configurator-panel-heading"><div><h3 id="categoryFormTitle">Nueva categoría</h3><p>El slug se usa en URLs y reglas internas.</p></div><button type="button" class="btn-cancel" id="btnNewCategory">Limpiar</button></div>
+                        <div class="form-grid">
+                            <div class="form-group"><label for="categoryName">Nombre</label><input id="categoryName" maxlength="100" required></div>
+                            <div class="form-group"><label for="categorySlug">Slug</label><input id="categorySlug" maxlength="100" placeholder="Se genera del nombre"></div>
+                            <div class="form-group"><label for="categoryOrder">Orden</label><input type="number" id="categoryOrder" min="0" required value="0"></div>
+                            <label class="form-group checkbox-group" for="categoryActive"><input type="checkbox" id="categoryActive" checked><span>Categoría publicada</span></label>
+                            <div class="form-group full-width"><label for="categoryDescription">Descripción</label><textarea id="categoryDescription" rows="3" maxlength="500"></textarea></div>
+                        </div>
+                        <div class="form-actions"><button type="submit" class="btn-submit">Guardar categoría</button></div>
+                    </form>
+                    <div id="categoryAdminList" class="category-admin-list"></div>
                 </div>
             </section>
 
@@ -191,6 +344,20 @@
                     <h2>📊 Historial de Ventas</h2>
                     <p class="tab-subtitle">Consulta todos los pedidos realizados por tus clientes y el total recaudado.</p>
                 </div>
+                <form id="analyticsFilterForm" class="analytics-filter-bar glass-panel">
+                    <label>Desde<input id="analyticsFrom" type="date" required></label>
+                    <label>Hasta<input id="analyticsTo" type="date" required></label>
+                    <label>Sucursal<select id="analyticsBranch"><option value="">Todas</option></select></label>
+                    <label>Canal<select id="analyticsChannel"><option value="">Todos</option><option value="WEB">Web</option><option value="COUNTER">Mostrador</option><option value="DELIVERY">Delivery</option></select></label>
+                    <label>Modalidad<select id="analyticsFulfillment"><option value="">Todas</option><option value="PICKUP">Recoger</option><option value="DINE_IN">Comer aquí</option><option value="DELIVERY">Domicilio</option></select></label>
+                    <button class="btn-submit compact-action" type="submit">Aplicar</button>
+                    <button class="btn-cancel compact-action" id="btnExportAnalytics" type="button">Exportar CSV</button>
+                </form>
+                <div id="analyticsExecutiveKpis" class="analytics-kpi-grid"></div>
+                <div class="analytics-control-grid">
+                    <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>CONCILIACIÓN AUTOMÁTICA</span><h3>Pagos contra caja</h3></div></div><div id="analyticsCashReconciliation"></div></section>
+                    <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>EXCEPCIONES OPERATIVAS</span><h3>Atención requerida</h3></div></div><div id="analyticsOperationalExceptions"></div></section>
+                </div>
                 
                 <div class="stats-overview">
                     <div class="stat-card">
@@ -238,11 +405,85 @@
                 </div>
             </section>
             
+            <section class="dashboard-tab" id="tab-caja">
+                <div class="tab-header">
+                    <h2>💵 POS y Caja</h2>
+                    <p class="tab-subtitle">Abre el turno, registra entradas o salidas y realiza un arqueo conciliado con cada cobro en efectivo.</p>
+                </div>
+                <div class="cash-control-bar glass-panel">
+                    <label>Sucursal<select id="cashBranchSelect"></select></label>
+                    <label>Caja<input id="cashRegisterCode" value="MAIN" maxlength="50"></label>
+                    <button class="btn-submit" id="btnReloadCash" type="button">Actualizar</button>
+                </div>
+                <section class="pos-shell glass-panel">
+                    <div class="pos-toolbar">
+                        <div><span>VENTA DE MOSTRADOR</span><h3>Nuevo pedido POS</h3></div>
+                        <label>Modalidad<select id="posFulfillment"><option value="PICKUP">Recoger</option><option value="DINE_IN">Comer aquí</option></select></label>
+                        <label>Buscar producto<input id="posProductSearch" placeholder="Nombre o categoría"></label>
+                        <label>Cliente opcional<input id="posCustomerSearch" placeholder="Nombre, correo o teléfono"></label>
+                    </div>
+                    <div id="posCustomerResults" class="pos-customer-results" hidden></div>
+                    <div id="posSelectedCustomer" class="pos-selected-customer" hidden></div>
+                    <div class="pos-layout">
+                        <div id="posCatalogGrid" class="pos-catalog-grid"></div>
+                        <aside class="pos-cart-panel">
+                            <div><span>PEDIDO ACTUAL</span><h3>Carrito POS</h3></div>
+                            <div id="posCartItems" class="pos-cart-items"></div>
+                            <label id="posTableField" hidden>Referencia de mesa<input id="posTableReference" maxlength="50" placeholder="Mesa 4"></label>
+                            <label>Notas del pedido<textarea id="posOrderNotes" maxlength="500"></textarea></label>
+                            <label>Método de pago<select id="posPaymentMethod"><option value="Efectivo">Efectivo</option><option value="Tarjeta">Tarjeta de prueba</option></select></label>
+                            <div class="pos-cart-total"><span>Total estimado</span><strong id="posCartTotal">$0.00</strong></div>
+                            <button class="btn-submit" id="btnCreatePosSale" type="button">Cobrar y enviar a cocina</button>
+                        </aside>
+                    </div>
+                </section>
+                <div id="cashClosedState" class="cash-state-card glass-panel">
+                    <div><span>CAJA CERRADA</span><h3>Abre un turno para recibir efectivo</h3><p>El fondo inicial será el primer movimiento inmutable del arqueo.</p></div>
+                    <form id="cashOpenForm" class="cash-inline-form">
+                        <label>Fondo inicial<input id="cashOpeningFloat" type="number" min="0" step="0.01" value="0" required></label>
+                        <label>Notas<input id="cashOpeningNotes" maxlength="500" placeholder="Opcional"></label>
+                        <button class="btn-submit" type="submit">Abrir turno</button>
+                    </form>
+                </div>
+                <div id="cashOpenState" hidden>
+                    <div class="cash-kpi-grid">
+                        <article class="glass-panel"><span>EFECTIVO ESPERADO</span><strong id="cashExpected">$0.00</strong></article>
+                        <article class="glass-panel"><span>VENTAS EN EFECTIVO</span><strong id="cashSales">$0.00</strong></article>
+                        <article class="glass-panel"><span>REEMBOLSOS</span><strong id="cashRefunds">$0.00</strong></article>
+                        <article class="glass-panel"><span>ABIERTA POR</span><strong id="cashOpenedBy">—</strong></article>
+                    </div>
+                    <div class="cash-workspace-grid">
+                        <section class="glass-panel cash-movements-panel">
+                            <div class="cash-panel-heading"><div><span>LIBRO DE CAJA</span><h3>Movimientos</h3></div><small id="cashShiftMeta"></small></div>
+                            <div id="cashMovementsList" class="cash-movements-list"></div>
+                            <form id="cashMovementForm" class="cash-inline-form cash-movement-form">
+                                <label>Tipo<select id="cashMovementType"><option value="CASH_IN">Entrada</option><option value="CASH_OUT">Salida</option><option value="ADJUSTMENT">Ajuste firmado</option></select></label>
+                                <label>Monto<input id="cashMovementAmount" type="number" step="0.01" required></label>
+                                <label>Motivo<input id="cashMovementReason" minlength="5" maxlength="500" required></label>
+                                <button class="btn-submit" type="submit">Registrar</button>
+                            </form>
+                        </section>
+                        <form id="cashCloseForm" class="glass-panel cash-close-panel">
+                            <span>ARQUEO</span><h3>Cerrar turno</h3><p>Cuenta físicamente el efectivo. La diferencia se calculará sin modificar movimientos anteriores.</p>
+                            <label>Efectivo contado<input id="cashCounted" type="number" min="0" step="0.01" required></label>
+                            <label>Notas de cierre<textarea id="cashClosingNotes" maxlength="500"></textarea></label>
+                            <button class="btn-submit" type="submit">Cerrar y conciliar</button>
+                        </form>
+                    </div>
+                </div>
+                <section class="glass-panel cash-history-panel"><div class="cash-panel-heading"><div><span>HISTORIAL</span><h3>Turnos recientes</h3></div></div><div id="cashHistoryList"></div></section>
+            </section>
+
             <!-- Tab 4: Cocina (Tablero Kanban) -->
             <section class="dashboard-tab" id="tab-cocina">
                 <div class="tab-header">
                     <h2>🍳 Pantalla de Cocina</h2>
                     <p class="tab-subtitle">Monitorea y actualiza el estado de preparación de los pedidos en tiempo real.</p>
+                </div>
+                <div class="operations-control glass-panel">
+                    <div class="cash-panel-heading"><div><span>CAPACIDAD Y PAUSAS</span><h3>Control operativo</h3></div><button class="btn-submit" id="btnNewOperationalPause" type="button">Crear pausa</button></div>
+                    <div id="operationsStations" class="operations-stations"></div>
+                    <div id="operationsPauses" class="operations-pauses"></div>
                 </div>
                 
                 <div class="kanban-board">
@@ -282,8 +523,288 @@
                     <p class="tab-subtitle">Lee y gestiona las sugerencias o quejas anónimas que envían los estudiantes.</p>
                 </div>
                 
-                <div class="suggestions-container" id="suggestionsContainer" style="margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+                <div class="configurator-panel-heading" style="margin-top:30px"><div><span>SLA Y CONVERSACIÃ“N</span><h3>Tickets de soporte</h3><p>Las notas internas nunca se muestran al cliente.</p></div><button type="button" class="btn-cancel" id="btnReloadSupport">Actualizar tickets</button></div>
+                <div id="supportTicketsAdminContainer" class="support-admin-list"></div>
+                <div class="configurator-panel-heading" style="margin-top:30px"><div><span>RETROALIMENTACIÃ“N</span><h3>Sugerencias generales</h3></div></div>
+                <div class="suggestions-container" id="suggestionsContainer" style="margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
                     <!-- Carga dinámica -->
+                </div>
+            </section>
+
+            <!-- Tab 6: Sucursales -->
+            <section class="dashboard-tab" id="tab-sucursales">
+                <div class="tab-header">
+                    <h2>🏪 Sucursales y modalidades</h2>
+                    <p class="tab-subtitle">Administra la ubicación, horarios y promesas operativas que ve el cliente.</p>
+                </div>
+                <form id="branchAdminForm" class="branch-admin-form">
+                    <div class="configurator-toolbar">
+                        <div class="form-group">
+                            <label for="branchAdminSelect">Sucursal</label>
+                            <select id="branchAdminSelect" required></select>
+                        </div>
+                        <button type="submit" class="btn-submit">Guardar sucursal</button>
+                    </div>
+                    <div class="branch-admin-layout">
+                        <section class="configurator-panel">
+                            <div class="configurator-panel-heading"><div><h3>Identidad y ubicación</h3><p>No se requieren coordenadas ni zonas ficticias.</p></div></div>
+                            <div class="form-grid branch-fields-grid">
+                                <div class="form-group"><label for="branchName">Nombre</label><input id="branchName" required></div>
+                                <div class="form-group"><label for="branchCode">Código</label><input id="branchCode" required></div>
+                                <div class="form-group full-width"><label for="branchAddress">Dirección</label><input id="branchAddress" required></div>
+                                <div class="form-group"><label for="branchCity">Ciudad</label><input id="branchCity" required></div>
+                                <div class="form-group"><label for="branchState">Estado</label><input id="branchState" required></div>
+                                <div class="form-group"><label for="branchPostalCode">Código postal</label><input id="branchPostalCode" required></div>
+                                <div class="form-group"><label for="branchPhone">Teléfono</label><input id="branchPhone"></div>
+                                <div class="form-group full-width"><label for="branchTimezone">Zona horaria IANA</label><input id="branchTimezone" required></div>
+                                <label class="form-group checkbox-group" for="branchActive"><input type="checkbox" id="branchActive"><span>Sucursal activa</span></label>
+                                <label class="form-group checkbox-group" for="branchDefault"><input type="checkbox" id="branchDefault"><span>Sucursal predeterminada</span></label>
+                            </div>
+                        </section>
+                        <section class="configurator-panel">
+                            <div class="configurator-panel-heading"><div><h3>Horario semanal</h3><p>`12am` se almacena como `00:00` en formato de 24 horas.</p></div></div>
+                            <div id="branchHoursEditor" class="branch-hours-editor"></div>
+                        </section>
+                        <section class="configurator-panel branch-channels-panel">
+                            <div class="configurator-panel-heading"><div><h3>Canales y modalidades</h3><p>Los importes vacíos no aplican; delivery usa radio en vez de lugares inventados.</p></div></div>
+                            <div id="branchChannelsEditor" class="branch-channels-editor"></div>
+                        </section>
+                    </div>
+                </form>
+
+            </section>
+
+            <!-- Tab 7: Configurador de productos -->
+            <section class="dashboard-tab" id="tab-configurador">
+                <div class="tab-header">
+                    <h2>🧩 Personalización de productos</h2>
+                    <p class="tab-subtitle">Gestiona tamaños y asigna grupos de opciones. Los cambios nuevos no alteran los pedidos históricos.</p>
+                </div>
+
+                <form id="productConfiguratorForm" class="configurator-admin-form">
+                    <div class="configurator-toolbar">
+                        <div class="form-group">
+                            <label for="configuratorProductSelect">Producto</label>
+                            <select id="configuratorProductSelect" required></select>
+                        </div>
+                        <button type="submit" class="btn-submit">Guardar personalización</button>
+                    </div>
+
+                    <div class="configurator-admin-layout">
+                        <section class="configurator-panel">
+                            <div class="configurator-panel-heading">
+                                <div>
+                                    <h3>Variantes y tamaños</h3>
+                                    <p>Una variante activa debe quedar marcada como predeterminada.</p>
+                                </div>
+                                <button type="button" class="btn-cancel" id="btnAddVariant">Agregar variante</button>
+                            </div>
+                            <div id="variantEditor" class="variant-editor"></div>
+                        </section>
+
+                        <section class="configurator-panel">
+                            <div class="configurator-panel-heading">
+                                <div>
+                                    <h3>Grupos de modificadores</h3>
+                                    <p>Selecciona únicamente los grupos que aplican al producto.</p>
+                                </div>
+                            </div>
+                            <div id="modifierGroupEditor" class="modifier-group-editor"></div>
+                        </section>
+                    </div>
+                </form>
+
+                <form id="modifierCatalogForm" class="configurator-panel modifier-catalog-form">
+                    <div class="configurator-panel-heading">
+                        <div><h3>Catálogo global de grupos y opciones</h3><p>Edita nombres, reglas, precios y opciones predeterminadas reutilizables.</p></div>
+                        <div class="inline-actions"><button type="button" class="btn-cancel" id="btnNewModifierGroup">Nuevo grupo</button><button type="button" class="btn-delete" id="btnArchiveModifierGroup">Archivar</button></div>
+                    </div>
+                    <div class="form-grid modifier-group-fields">
+                        <div class="form-group full-width"><label for="modifierCatalogSelect">Grupo existente</label><select id="modifierCatalogSelect"></select></div>
+                        <div class="form-group"><label for="modifierGroupName">Nombre</label><input id="modifierGroupName" maxlength="100" required></div>
+                        <div class="form-group"><label for="modifierGroupCode">Código</label><input id="modifierGroupCode" maxlength="80" required></div>
+                        <div class="form-group"><label for="modifierGroupMin">Mínimo</label><input type="number" id="modifierGroupMin" min="0" max="20" required></div>
+                        <div class="form-group"><label for="modifierGroupMax">Máximo</label><input type="number" id="modifierGroupMax" min="1" max="20" required></div>
+                        <div class="form-group"><label for="modifierGroupOrder">Orden</label><input type="number" id="modifierGroupOrder" min="0" required></div>
+                        <div class="form-group full-width"><label for="modifierGroupDescription">Descripción</label><input id="modifierGroupDescription" maxlength="500"></div>
+                    </div>
+                    <div class="configurator-panel-heading option-heading"><div><h3>Opciones</h3><p>Las opciones omitidas se desactivan sin borrar su historial.</p></div><button type="button" class="btn-cancel" id="btnAddModifierOption">Agregar opción</button></div>
+                    <div id="modifierOptionEditor" class="modifier-option-editor"></div>
+                    <div class="form-actions"><button type="submit" class="btn-submit">Guardar grupo y opciones</button></div>
+                </form>
+            </section>
+
+            <!-- Tab 8: Configuración comercial -->
+            <section class="dashboard-tab" id="tab-promociones">
+                <div class="tab-header"><h2>🎟️ Promociones y Mokka Puntos</h2><p class="tab-subtitle">Diseña reglas auditables, simula el descuento y publica sin modificar el checkout.</p></div>
+                <div class="promotion-admin-grid">
+                    <form id="promotionForm" class="inventory-glass-card">
+                        <input type="hidden" id="promotionId">
+                        <div class="configurator-panel-heading"><div><span>MOTOR COMERCIAL</span><h3 id="promotionFormTitle">Nueva promoción</h3></div><button type="button" class="btn-cancel" id="btnNewPromotion">Limpiar</button></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group"><label>Código</label><input id="promotionCode" maxlength="50" required></div>
+                            <div class="form-group"><label>Nombre</label><input id="promotionName" maxlength="150" required></div>
+                            <div class="form-group"><label>Tipo</label><select id="promotionType"><option value="PERCENTAGE">Porcentaje</option><option value="FIXED_AMOUNT">Monto fijo</option><option value="FREE_DELIVERY">Envío gratis</option></select></div>
+                            <div class="form-group"><label>Valor</label><input id="promotionValue" type="number" min="0" step="0.01" required></div>
+                            <div class="form-group"><label>Subtotal mínimo</label><input id="promotionMinimum" type="number" min="0" step="0.01" value="0"></div>
+                            <div class="form-group"><label>Descuento máximo</label><input id="promotionMaximum" type="number" min="0" step="0.01"></div>
+                            <div class="form-group"><label>Inicio</label><input id="promotionStarts" type="datetime-local" required></div>
+                            <div class="form-group"><label>Fin</label><input id="promotionEnds" type="datetime-local"></div>
+                            <div class="form-group"><label>Estado</label><select id="promotionStatus"><option value="DRAFT">Borrador</option><option value="ACTIVE">Activa</option><option value="PAUSED">Pausada</option><option value="ARCHIVED">Archivada</option></select></div>
+                            <div class="form-group"><label>Combinación</label><select id="promotionStack"><option value="EXCLUSIVE">Exclusiva</option><option value="STACKABLE">Combinable</option></select></div>
+                            <div class="form-group"><label>Prioridad</label><input id="promotionPriority" type="number" min="0" value="100"></div>
+                            <label class="form-group checkbox-group"><input id="promotionCouponRequired" type="checkbox"><span>Requiere cupón</span></label>
+                            <div class="form-group"><label>Límite global</label><input id="promotionUsageLimit" type="number" min="1"></div>
+                            <div class="form-group"><label>Límite por cliente</label><input id="promotionUserLimit" type="number" min="1"></div>
+                            <div class="form-group full-width"><label>Canales</label><select id="promotionChannels" multiple><option value="WEB">Web</option><option value="COUNTER">Mostrador</option><option value="DELIVERY">Delivery</option></select></div>
+                            <div class="form-group full-width"><label>Modalidades</label><select id="promotionModes" multiple><option value="PICKUP">Recoger</option><option value="DINE_IN">Comer aquí</option><option value="DELIVERY">Domicilio</option></select></div>
+                            <div class="form-group full-width"><label>Productos (opcional)</label><select id="promotionProducts" multiple></select></div>
+                            <div class="form-group full-width"><label>Categorías (opcional)</label><select id="promotionCategories" multiple></select></div>
+                            <div class="form-group full-width"><label>Descripción</label><textarea id="promotionDescription" maxlength="500"></textarea></div>
+                        </div><button class="btn-submit" type="submit">Guardar promoción</button>
+                    </form>
+                    <div class="promotion-side-column">
+                        <form id="promotionSimulatorForm" class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>VISTA PREVIA</span><h3>Simulador</h3></div></div><div class="form-grid compact-grid"><div class="form-group"><label>Subtotal</label><input id="simulationSubtotal" type="number" min="0" value="250"></div><div class="form-group"><label>Envío</label><input id="simulationDelivery" type="number" min="0" value="40"></div><div class="form-group"><label>Canal</label><select id="simulationChannel"><option>WEB</option><option>COUNTER</option><option>DELIVERY</option></select></div><div class="form-group"><label>Modalidad</label><select id="simulationMode"><option>PICKUP</option><option>DINE_IN</option><option>DELIVERY</option></select></div><div class="form-group full-width"><label>Cupón</label><input id="simulationCoupon"></div></div><button class="btn-submit" type="submit">Simular</button><div id="promotionSimulationResult" class="promotion-simulation-result"></div></form>
+                        <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>REGLAS PUBLICADAS</span><h3>Promociones</h3></div></div><div id="promotionList" class="promotion-list"></div></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dashboard-tab" id="tab-entregas">
+                <div class="tab-header inventory-glass-heading">
+                    <div><h2>🛵 Operación de entregas</h2><p class="tab-subtitle">Cobertura verificable, asignación, acceso temporal y trazabilidad de última milla.</p></div>
+                    <div class="inventory-branch-control"><label for="deliveryBranchSelect">Sucursal</label><select id="deliveryBranchSelect"></select><button type="button" class="btn-cancel" id="btnReloadDeliveries">Actualizar</button></div>
+                </div>
+                <div class="delivery-workspace">
+                    <form id="courierCreateForm" class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>EQUIPO DE REPARTO</span><h3>Nuevo repartidor</h3></div></div>
+                        <div class="form-grid compact-grid">
+                            <div class="form-group"><label>Nombre</label><input id="courierName" minlength="3" required></div>
+                            <div class="form-group"><label>Usuario</label><input id="courierUsername" minlength="3" pattern="[a-zA-Z0-9._-]+" required></div>
+                            <div class="form-group"><label>Teléfono</label><input id="courierPhone" required></div>
+                            <div class="form-group"><label>Contraseña inicial</label><input id="courierPassword" type="password" minlength="8" required></div>
+                            <div class="form-group"><label>Vehículo</label><input id="courierVehicle" placeholder="Bicicleta, motocicleta..."></div>
+                            <div class="form-group"><label>Placa / identificador</label><input id="courierPlate"></div>
+                        </div>
+                        <button class="btn-submit" type="submit">Crear acceso de repartidor</button>
+                    </form>
+                    <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>DISPONIBILIDAD</span><h3>Repartidores</h3></div></div><div id="courierList" class="courier-list"></div></div>
+                </div>
+                <div class="inventory-glass-card delivery-board"><div class="configurator-panel-heading"><div><span>ÚLTIMA MILLA</span><h3>Pedidos a domicilio</h3></div></div><div id="deliveryList" class="delivery-list"></div></div>
+            </section>
+
+            <section class="dashboard-tab" id="tab-personal">
+                <div class="tab-header">
+                    <h2>👥 Personal y roles</h2>
+                    <p class="tab-subtitle">Crea accesos individuales, aplica el mínimo privilegio y restablece MFA mediante un procedimiento auditado.</p>
+                </div>
+                <div class="admin-two-column staff-admin-grid">
+                    <div class="form-container">
+                        <form id="staffForm">
+                            <input type="hidden" id="staffId">
+                            <div class="settings-note"><strong id="staffFormTitle">Nuevo empleado</strong><span>Los repartidores se crean en Entregas porque también requieren sucursal y vehículo.</span></div>
+                            <div class="form-grid">
+                                <div class="form-group"><label for="staffName">Nombre</label><input id="staffName" minlength="2" maxlength="150" required></div>
+                                <div class="form-group"><label for="staffUsername">Usuario</label><input id="staffUsername" minlength="3" maxlength="100" pattern="[a-zA-Z0-9._-]+" required></div>
+                                <div class="form-group"><label for="staffPhone">Teléfono</label><input id="staffPhone" maxlength="30"></div>
+                                <div class="form-group"><label for="staffRole">Rol</label><select id="staffRole" required><option value="CASHIER">Caja</option><option value="KITCHEN">Cocina</option><option value="INVENTORY">Inventario</option><option value="PURCHASING">Compras</option><option value="MANAGER">Gerencia</option><option value="ADMIN">Administración</option></select></div>
+                                <div class="form-group full-width"><label for="staffPassword">Contraseña <span id="staffPasswordHint">inicial</span></label><input id="staffPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required><span class="field-help">Al editar, déjala vacía para conservar la contraseña actual.</span></div>
+                                <label class="form-group checkbox-group" for="staffActive"><input type="checkbox" id="staffActive" checked><span>Acceso activo</span></label>
+                            </div>
+                            <div class="form-actions"><button type="button" class="btn-cancel" id="btnNewStaff">Limpiar</button><button type="submit" class="btn-submit">Guardar personal</button></div>
+                        </form>
+                    </div>
+                    <div class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>CONTROL DE ACCESO</span><h3>Equipo registrado</h3></div><button type="button" class="btn-cancel compact-action" id="btnReloadStaff">Actualizar</button></div>
+                        <div class="table-container"><table class="admin-table"><thead><tr><th>Personal</th><th>Rol</th><th>Estado</th><th>MFA</th><th>Acciones</th></tr></thead><tbody id="staffTableBody"></tbody></table></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dashboard-tab" id="tab-configuracion">
+                <div class="tab-header">
+                    <h2>⚙️ Configuración comercial</h2>
+                    <p class="tab-subtitle">Ajusta reglas globales de cobro y programación. Los cambios se almacenan en MySQL y quedan auditados.</p>
+                </div>
+
+                <div class="form-container commerce-settings-card">
+                    <form id="commerceSettingsForm">
+                        <div class="settings-note">
+                            <strong>Parámetros editables</strong>
+                            <span>La tasa inicial es provisional. Valídala con asesoría fiscal antes de usar el sistema en un negocio real.</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="commerceCurrency">Moneda</label>
+                                <input type="text" id="commerceCurrency" maxlength="3" required placeholder="MXN">
+                            </div>
+                            <div class="form-group">
+                                <label for="commerceTaxRate">Tasa de impuesto (%)</label>
+                                <input type="number" id="commerceTaxRate" min="0" max="100" step="0.01" required>
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="commerceTips">Propinas sugeridas (%)</label>
+                                <input type="text" id="commerceTips" required placeholder="0, 10, 15, 20">
+                                <span class="field-help">Separa las opciones con comas; incluye 0 para permitir continuar sin propina.</span>
+                            </div>
+                            <label class="form-group checkbox-group" for="commercePricesIncludeTax">
+                                <input type="checkbox" id="commercePricesIncludeTax">
+                                <span>Los precios mostrados ya incluyen impuestos</span>
+                            </label>
+                            <label class="form-group checkbox-group" for="commerceGuestCheckout">
+                                <input type="checkbox" id="commerceGuestCheckout">
+                                <span>Permitir compra como invitado</span>
+                            </label>
+                            <label class="form-group checkbox-group" for="commerceScheduledOrders">
+                                <input type="checkbox" id="commerceScheduledOrders">
+                                <span>Permitir pedidos programados</span>
+                            </label>
+                            <div class="form-group">
+                                <label for="commerceMaxScheduledDays">Días máximos para programar</label>
+                                <input type="number" id="commerceMaxScheduledDays" min="0" max="365" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="commerceOrderInterval">Intervalos de pedido (minutos)</label>
+                                <input type="number" id="commerceOrderInterval" min="5" max="180" step="5" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="commerceCancellationWindow">Ventana de cancelación (minutos)</label>
+                                <input type="number" id="commerceCancellationWindow" min="0" max="1440" required>
+                            </div>
+                            <div class="settings-note full-width loyalty-settings-note">
+                                <strong>Programa de fidelidad</strong>
+                                <span>Define acumulaciÃ³n, canje y vencimiento. Las reservas activas se protegen durante el checkout.</span>
+                            </div>
+                            <label class="form-group checkbox-group" for="commerceLoyaltyEnabled"><input type="checkbox" id="commerceLoyaltyEnabled"><span>Programa de puntos habilitado</span></label>
+                            <div class="form-group"><label for="commercePointsPerCurrency">Puntos por $1</label><input type="number" id="commercePointsPerCurrency" min="0" max="100" step="0.0001" required></div>
+                            <div class="form-group"><label for="commerceCurrencyPerPoint">Valor de 1 punto ($)</label><input type="number" id="commerceCurrencyPerPoint" min="0.0001" max="100" step="0.0001" required></div>
+                            <div class="form-group"><label for="commerceMinimumRedeem">Canje mÃ­nimo (puntos)</label><input type="number" id="commerceMinimumRedeem" min="1" required></div>
+                            <div class="form-group"><label for="commerceMaximumRedeemPercent">MÃ¡ximo del pedido canjeable (%)</label><input type="number" id="commerceMaximumRedeemPercent" min="1" max="100" step="0.01" required></div>
+                            <div class="form-group"><label for="commercePointsExpirationDays">Vencimiento (dÃ­as)</label><input type="number" id="commercePointsExpirationDays" min="30" max="3650" required><span class="field-help">Por defecto: 365 dÃ­as desde la entrega.</span></div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-cancel" id="btnProcessLoyaltyExpirations">Procesar vencimientos ahora</button>
+                            <button type="button" class="btn-cancel" id="btnReloadCommerceSettings">Restaurar valores guardados</button>
+                            <button type="submit" class="btn-submit">Guardar configuración</button>
+                        </div>
+                    </form>
+                </div>
+                <section class="inventory-glass-card operational-health-card">
+                    <div class="configurator-panel-heading"><div><span>OBSERVABILIDAD</span><h3>Estado operativo</h3><p>Salud de MySQL, solicitudes, colas y excepciones sin exponer datos personales.</p></div><button class="btn-cancel compact-action" id="btnReloadOperationalHealth" type="button">Comprobar</button></div>
+                    <div id="operationalHealthSummary" class="operational-health-summary"></div>
+                    <div id="operationalHealthAlerts" class="operational-health-alerts"></div>
+                </section>
+                <div class="notification-admin-grid">
+                    <section class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>MENSAJERÍA TRANSACCIONAL</span><h3>Plantillas</h3></div><button type="button" class="btn-cancel compact-action" id="btnReloadNotificationsAdmin">Actualizar</button></div>
+                        <p class="notification-admin-note">Puedes usar variables como <code>{{folio}}</code>, <code>{{estado}}</code>, <code>{{total}}</code> y <code>{{ticket}}</code>. Cada cambio queda versionado y auditado.</p>
+                        <div id="notificationTemplatesAdmin" class="notification-template-list"></div>
+                    </section>
+                    <section class="inventory-glass-card">
+                        <div class="configurator-panel-heading"><div><span>ENTREGA ASÍNCRONA</span><h3>Cola de avisos</h3></div><button type="button" class="btn-submit compact-action" id="btnProcessNotificationsAdmin">Procesar ahora</button></div>
+                        <div id="notificationQueueSummary" class="notification-queue-summary"></div>
+                        <div id="notificationQueueAdmin" class="notification-queue-list"></div>
+                    </section>
                 </div>
             </section>
         </main>
@@ -292,12 +813,85 @@
     <!-- Contenedor para Notificaciones Flotantes -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <div class="finance-modal-overlay" id="refundModalOverlay" hidden>
+        <form class="finance-modal-card" id="refundForm">
+            <div class="finance-modal-header">
+                <div><span>LIBRO FINANCIERO</span><h3>Registrar reembolso</h3></div>
+                <button type="button" id="btnCloseRefund" aria-label="Cerrar">&times;</button>
+            </div>
+            <p id="refundOrderSummary" class="finance-modal-summary"></p>
+            <label>Monto a reembolsar
+                <input type="number" id="refundAmount" min="0.01" step="0.01" required>
+                <small id="refundAvailable"></small>
+            </label>
+            <label>Motivo
+                <textarea id="refundReason" minlength="5" maxlength="500" required placeholder="Explica el motivo para conservar una auditoría clara"></textarea>
+            </label>
+            <div class="finance-modal-note">El registro será idempotente, quedará auditado y nunca almacenará datos bancarios.</div>
+            <div class="finance-modal-actions"><button type="button" class="btn-cancel" id="btnCancelRefund">Cancelar</button><button type="submit" class="btn-submit">Confirmar reembolso</button></div>
+        </form>
+    </div>
+
+    <div class="finance-modal-overlay" id="productionActionModalOverlay" hidden>
+        <form class="finance-modal-card" id="productionActionForm">
+            <input type="hidden" id="productionActionMode">
+            <input type="hidden" id="productionActionEntityId">
+            <div class="finance-modal-header">
+                <div><span>OPERACIÓN DE COCINA</span><h3 id="productionActionTitle">Registrar incidencia</h3></div>
+                <button type="button" id="btnCloseProductionAction" aria-label="Cerrar">&times;</button>
+            </div>
+            <p id="productionActionSummary" class="finance-modal-summary"></p>
+            <label id="productionIssueTypeField">Tipo de incidencia
+                <select id="productionIssueType">
+                    <option value="OUT_OF_STOCK">Faltante</option>
+                    <option value="SUBSTITUTION">Sustitución</option>
+                    <option value="REMAKE">Rehecho</option>
+                    <option value="QUALITY">Calidad</option>
+                </select>
+            </label>
+            <label id="productionSubstitutionField" hidden>Sustitución propuesta
+                <input id="productionSubstitution" maxlength="500" placeholder="Alternativa autorizada para el cliente">
+            </label>
+            <label id="productionPriceAdjustmentField">Ajuste de precio
+                <input type="number" id="productionPriceAdjustment" step="0.01" value="0">
+            </label>
+            <label>Motivo o descripción
+                <textarea id="productionActionReason" minlength="5" maxlength="500" required placeholder="Describe la decisión para conservar una trazabilidad clara"></textarea>
+            </label>
+            <div class="finance-modal-note" id="productionActionNote">La acción quedará asociada al operador, la estación y la línea del pedido.</div>
+            <div class="finance-modal-actions"><button type="button" class="btn-cancel" id="btnCancelProductionAction">Cancelar</button><button type="submit" class="btn-submit">Confirmar</button></div>
+        </form>
+    </div>
+
+    <div class="finance-modal-overlay" id="posProductModalOverlay" hidden>
+        <form class="finance-modal-card pos-product-modal" id="posProductForm">
+            <div class="finance-modal-header"><div><span>PERSONALIZACIÓN POS</span><h3 id="posProductTitle">Configurar producto</h3></div><button type="button" id="btnClosePosProduct" aria-label="Cerrar configuración de producto">&times;</button></div>
+            <div id="posProductOptions" class="pos-product-options"></div>
+            <label>Cantidad<input id="posProductQuantity" type="number" min="1" max="99" value="1" required></label>
+            <label>Instrucciones<textarea id="posProductInstructions" maxlength="500"></textarea></label>
+            <div class="finance-modal-actions"><button type="button" class="btn-cancel" id="btnCancelPosProduct">Cancelar</button><button type="submit" class="btn-submit">Agregar al pedido</button></div>
+        </form>
+    </div>
+
+    <div class="finance-modal-overlay" id="operationalPauseModalOverlay" hidden>
+        <form class="finance-modal-card" id="operationalPauseForm">
+            <div class="finance-modal-header"><div><span>CONTROL OPERATIVO</span><h3>Crear pausa temporal</h3></div><button type="button" id="btnCloseOperationalPause" aria-label="Cerrar pausa operativa">&times;</button></div>
+            <label>Alcance<select id="operationalPauseScope"><option value="BRANCH">Toda la sucursal</option><option value="FULFILLMENT">Una modalidad</option><option value="STATION">Una estación</option></select></label>
+            <label id="operationalPauseModeField" hidden>Modalidad<select id="operationalPauseMode"><option value="PICKUP">Recoger</option><option value="DINE_IN">Comer aquí</option><option value="DELIVERY">Entrega</option></select></label>
+            <label id="operationalPauseStationField" hidden>Estación<select id="operationalPauseStation"></select></label>
+            <label>Duración<select id="operationalPauseDuration"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="0">Hasta reanudar manualmente</option></select></label>
+            <label>Motivo<textarea id="operationalPauseReason" minlength="5" maxlength="500" required></textarea></label>
+            <div class="finance-modal-note">Los nuevos pedidos o tareas afectados se bloquearán inmediatamente; el trabajo ya iniciado conservará su trazabilidad.</div>
+            <div class="finance-modal-actions"><button type="button" class="btn-cancel" id="btnCancelOperationalPause">Cancelar</button><button type="submit" class="btn-submit">Activar pausa</button></div>
+        </form>
+    </div>
+
     <!-- Modal Moderador de Reseñas -->
     <div class="modal-overlay" id="reviewsModalOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px);">
         <div class="customization-modal" style="max-width: 500px; width: 90%; background: var(--bg-card); border: 1px solid var(--border-color); padding: 24px; border-radius: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
                 <h3 id="reviewsModalTitle" style="font-size: 18px; font-family: 'Montserrat', sans-serif; font-weight: 700; color: var(--text-primary);">💬 Moderar Reseñas</h3>
-                <button onclick="cerrarReviewsModal()" style="background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
+                <button onclick="cerrarReviewsModal()" aria-label="Cerrar moderación de reseñas" style="background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
             </div>
             
             <div id="reviewsModalList" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px;">

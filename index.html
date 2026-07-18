@@ -60,6 +60,19 @@
             <div class="container">
                 <h1 class="hero-title">Sabores que inspiran</h1>
                 <p class="hero-subtitle">Descubre nuestro menú gourmet artesanal y personaliza cada bebida o platillo a tu gusto.</p>
+
+                <div class="catalog-context-bar" aria-label="Sucursal y modalidad del pedido">
+                    <label class="catalog-context-field">
+                        <span>Sucursal</span>
+                        <select id="branchSelect" aria-label="Seleccionar sucursal"></select>
+                    </label>
+                    <div class="fulfillment-picker" id="fulfillmentPicker" role="group" aria-label="Modalidad">
+                        <button type="button" class="fulfillment-option active" data-fulfillment="PICKUP">Recoger</button>
+                        <button type="button" class="fulfillment-option" data-fulfillment="DINE_IN">Comer aquí</button>
+                        <button type="button" class="fulfillment-option" data-fulfillment="DELIVERY">Envío</button>
+                    </div>
+                    <span class="catalog-context-status" id="catalogContextStatus">Preparando menú local…</span>
+                </div>
                 
                 <!-- Category Tabs -->
                 <div class="filters-wrapper" id="filtersWrapper">
@@ -147,6 +160,23 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="product-safety-meta" id="productSafetyMeta" hidden></div>
+
+                <div class="cust-section" id="variantsSection" hidden>
+                    <h4 class="cust-section-title">Elige una presentación</h4>
+                    <p class="cust-section-desc">El precio se actualiza según el tamaño seleccionado.</p>
+                    <div class="configuration-options" id="variantsGrid"></div>
+                </div>
+
+                <div id="modifierGroupsContainer"></div>
+
+                <div class="cust-section" id="instructionsSection">
+                    <h4 class="cust-section-title">Instrucciones especiales</h4>
+                    <p class="cust-section-desc">Describe ajustes de preparación. No uses este campo para solicitar ingredientes con costo.</p>
+                    <textarea id="specialInstructions" class="special-instructions" maxlength="500" placeholder="Ej. Servir la salsa aparte"></textarea>
+                    <span class="character-counter" id="instructionsCounter">0/500</span>
+                </div>
                 
                 <!-- Suggestions Section (Coherent cross-selling) -->
                 <div class="cust-section" id="suggestionsSection">
@@ -216,35 +246,63 @@
                 
                 <!-- Selector de Métodos de Pago (Pills) -->
                 <div class="payment-method-selector" style="display:flex; gap: 8px; margin-bottom: 20px;">
-                    <button type="button" class="payment-pill active" id="pillTarjeta" style="flex:1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color:var(--text-main); padding: 10px; border-radius: 20px; font-size: 12px; font-weight:600; cursor:pointer; transition: var(--transition-smooth);">💳 Tarjeta</button>
+                    <button type="button" class="payment-pill active" id="pillTarjeta" style="flex:1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color:var(--text-main); padding: 10px; border-radius: 20px; font-size: 12px; font-weight:600; cursor:pointer; transition: var(--transition-smooth);">🧪 Tarjeta de prueba</button>
                     <button type="button" class="payment-pill" id="pillEfectivo" style="flex:1; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color:var(--text-main); padding: 10px; border-radius: 20px; font-size: 12px; font-weight:600; cursor:pointer; transition: var(--transition-smooth);">💵 Efectivo en Caja</button>
                 </div>
+
+                <div class="checkout-pricing-card">
+                    <div class="checkout-pricing-heading"><div><strong>Propina opcional</strong><span>Se calcula sobre los productos.</span></div><div id="checkoutTipOptions" class="checkout-tip-options"></div></div>
+                    <div class="checkout-breakdown">
+                        <div><span>Productos</span><strong id="checkoutItemsSubtotal">$0.00</strong></div>
+                        <div><span>Impuesto <small id="checkoutTaxMode">incluido</small></span><strong id="checkoutTaxTotal">$0.00</strong></div>
+                        <div><span>Envío</span><strong id="checkoutDeliveryFee">$0.00</strong></div>
+                        <div><span>Propina</span><strong id="checkoutTipTotal">$0.00</strong></div>
+                    </div>
+                </div>
+
+                <div class="checkout-context-card">
+                    <div class="checkout-rewards-card">
+                        <div><strong>Promociones y Mokka Puntos</strong><span id="checkoutPointsBalance">Inicia sesión para consultar tus puntos.</span></div>
+                        <label>Cupón<input id="checkoutCoupon" maxlength="50" placeholder="Código promocional"></label>
+                        <label>Puntos a canjear<input id="checkoutRedeemPoints" type="number" min="0" step="1" value="0"></label>
+                    </div>
+                    <div class="checkout-context-heading">
+                        <div><strong>Entrega y horario</strong><span id="checkoutFulfillmentSummary">Recoger en sucursal</span></div>
+                        <span class="checkout-context-badge" id="checkoutBranchBadge">Moka-Lab</span>
+                    </div>
+                    <div class="checkout-context-fields" id="checkoutDeliveryFields" hidden>
+                        <label>Dirección guardada
+                            <select id="checkoutAddressSelect"></select>
+                        </label>
+                        <button class="checkout-inline-action" id="checkoutManageAddresses" type="button">Administrar direcciones</button>
+                        <small id="checkoutAddressHint"></small>
+                    </div>
+                    <div class="checkout-context-fields" id="checkoutDineInFields" hidden>
+                        <label>Referencia de mesa o entrega
+                            <input id="checkoutTableReference" maxlength="50" placeholder="Ej. Mesa 4 o entregar en barra">
+                        </label>
+                        <small>Opcional; la sucursal puede asignar la mesa al llegar.</small>
+                    </div>
+                    <div class="checkout-schedule-row">
+                        <label>¿Cuándo lo quieres?
+                            <select id="checkoutScheduleMode"><option value="NOW">Lo antes posible</option><option value="SCHEDULED">Programar horario</option></select>
+                        </label>
+                        <label id="checkoutScheduledAtField" hidden>Fecha y hora
+                            <input id="checkoutScheduledAt" type="datetime-local">
+                        </label>
+                    </div>
+                    <label class="checkout-notes-field">Notas generales del pedido
+                        <textarea id="checkoutOrderNotes" maxlength="500" placeholder="Indicaciones para la entrega o preparación general"></textarea>
+                    </label>
+                </div>
                 
-                <!-- Formulario de Tarjeta -->
+                <!-- Pago de prueba: nunca se capturan datos bancarios en Mokka Lab -->
                 <div class="payment-form-container" id="tarjetaFormContainer">
-                    <form id="paymentForm" onsubmit="return false;" style="display: flex; flex-direction: column; gap: 12px;">
-                        <div class="form-group">
-                            <label for="cardName" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">Nombre del Titular *</label>
-                            <input type="text" id="cardName" placeholder="Juan Pérez" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
-                        </div>
-                        
-                        <div class="form-group">
-                            <label for="cardNumber" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">Número de Tarjeta *</label>
-                            <input type="text" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
-                        </div>
-                        
-                        <div style="display:flex; gap: 12px;">
-                            <div class="form-group" style="flex: 1;">
-                                <label for="cardExpiry" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">Vencimiento *</label>
-                                <input type="text" id="cardExpiry" placeholder="MM/AA" maxlength="5" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
-                            </div>
-                            
-                            <div class="form-group" style="flex: 1;">
-                                <label for="cardCvv" style="font-size: 11px; color: var(--text-muted); font-weight:600; margin-bottom: 4px; display:block;">CVV *</label>
-                                <input type="password" id="cardCvv" placeholder="•••" maxlength="3" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px;" required>
-                            </div>
-                        </div>
-                    </form>
+                    <div style="text-align:center; padding:24px 16px; background:rgba(255,255,255,0.02); border-radius:12px; border:1px solid var(--border-color);">
+                        <span style="font-size:32px; display:block; margin-bottom:8px;">🧪</span>
+                        <p id="cardPaymentTitle" style="font-size:14px; font-weight:600; color:var(--text-main); margin-bottom:4px;">Pago seguro en modo de prueba</p>
+                        <p id="cardPaymentDescription" style="font-size:12px; color:var(--text-muted); line-height:1.4;">No introduzcas datos bancarios. Esta opción registra una transacción de prueba para desarrollo.</p>
+                    </div>
                 </div>
                 
                 <!-- Instrucciones de Efectivo -->
@@ -287,7 +345,10 @@
             <div id="successDetails" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 12px; border: 1px solid var(--border-color); text-align: left; line-height: 1.5; color: var(--text-main);">
                 <!-- Detalles de Pedido -->
             </div>
-            <button class="checkout-btn" id="btnSuccessClose" style="padding: 10px 24px; width: auto; display:inline-block;">Entendido</button>
+            <div class="success-actions">
+                <button class="success-tracking-button" id="btnSuccessTracking" type="button">Abrir seguimiento</button>
+                <button class="checkout-btn" id="btnSuccessClose" style="padding: 10px 24px; width: auto; display:inline-block;">Entendido</button>
+            </div>
         </div>
     </div>
 
@@ -306,6 +367,30 @@
             <div class="access-modal-actions">
                 <!-- Official Google Sign-In Button Container -->
                 <div id="buttonDiv" style="display: flex; justify-content: center; margin-bottom: 4px;"></div>
+                <div class="access-divider"><span>o usa tu correo</span></div>
+                <div class="local-auth-form">
+                    <input id="localAuthName" type="text" autocomplete="name" maxlength="150" placeholder="Nombre (sólo para crear cuenta)">
+                    <input id="localAuthEmail" type="email" autocomplete="email" maxlength="191" placeholder="Correo electrónico">
+                    <input id="localAuthPassword" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="Contraseña (mínimo 8 caracteres)">
+                    <div class="local-auth-buttons">
+                        <button type="button" class="btn-access-primary" id="btnLocalLogin">Ingresar</button>
+                        <button type="button" class="btn-access-secondary" id="btnLocalRegister">Crear cuenta</button>
+                    </div>
+                    <button type="button" class="auth-text-button" id="btnForgotPassword">¿Olvidaste tu contraseña?</button>
+                    <p class="local-auth-error" id="localAuthError" role="alert"></p>
+                </div>
+                <div class="password-recovery-form" id="passwordRecoveryForm" hidden>
+                    <p>Solicita un enlace seguro o pega el token recibido para crear una contraseña nueva.</p>
+                    <input id="recoveryEmail" type="email" autocomplete="email" maxlength="191" placeholder="Correo electrónico">
+                    <button type="button" class="btn-access-primary" id="btnRequestPasswordReset">Solicitar recuperación</button>
+                    <div class="recovery-reset-fields" id="recoveryResetFields" hidden>
+                        <input id="recoveryToken" type="text" autocomplete="one-time-code" placeholder="Token de recuperación">
+                        <input id="recoveryNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Nueva contraseña">
+                        <button type="button" class="btn-access-primary" id="btnCompletePasswordReset">Actualizar contraseña</button>
+                    </div>
+                    <button type="button" class="auth-text-button" id="btnCancelPasswordReset">Volver a iniciar sesión</button>
+                    <p class="local-auth-error" id="recoveryError" role="alert"></p>
+                </div>
                 <button class="btn-access-secondary" id="btnAccessGuest">
                     Continuar como Invitado
                 </button>
@@ -318,7 +403,7 @@
         <div class="customization-modal" style="max-width: 400px; padding: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h3 style="font-size: 18px; font-family: 'Inter', sans-serif; font-weight: 700;">✉️ Buzón de Sugerencias</h3>
-                <button onclick="cerrarBuzonSugerencias()" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
+                <button onclick="cerrarBuzonSugerencias()" aria-label="Cerrar buzón de sugerencias" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
             </div>
             <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.4;">
                 Tu opinión nos ayuda a mejorar. Déjanos cualquier queja, sugerencia o comentario de forma anónima y constructiva.
@@ -344,19 +429,98 @@
         </div>
     </div>
 
-    <!-- Modal Historial de Pedidos -->
+    <!-- Centro de cuenta del cliente -->
     <div class="modal-overlay" id="historyModalOverlay" style="z-index: 2100;">
-        <div class="customization-modal" style="max-width: 500px; padding: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary);">📋 Tu Historial de Compras</h3>
-                <button onclick="cerrarHistorialModal()" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
+        <div class="customization-modal account-modal">
+            <div class="account-modal-header">
+                <div><span class="account-eyebrow">MOKKA ID</span><h3>Tu cuenta</h3></div>
+                <button class="account-close" onclick="cerrarHistorialModal()" aria-label="Cerrar">&times;</button>
             </div>
-            <div id="historyOrdersContainer" style="max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; margin-bottom: 15px;">
-                <!-- Pedidos previos dinámicos -->
+            <div class="account-tabs" role="tablist" aria-label="Secciones de cuenta">
+                <button class="account-tab active" data-account-tab="orders" type="button">Pedidos</button>
+                <button class="account-tab" data-account-tab="profile" type="button">Perfil</button>
+                <button class="account-tab" data-account-tab="addresses" type="button">Direcciones</button>
+                <button class="account-tab" data-account-tab="support" type="button">Soporte</button>
+                <button class="account-tab" data-account-tab="notifications" type="button">Avisos</button>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 15px;">
-                <button onclick="cerrarSesionUsuario()" style="background: rgba(255, 69, 58, 0.15); color: #FF453A; border: 1px solid rgba(255, 69, 58, 0.3); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;">🔒 Cerrar Sesión</button>
-                <button onclick="cerrarHistorialModal()" style="background: none; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">Cerrar</button>
+            <section class="account-panel active" id="accountPanelOrders">
+                <div id="historyOrdersContainer" class="account-scroll-list"></div>
+            </section>
+            <section class="account-panel" id="accountPanelProfile">
+                <div class="verification-banner" id="emailVerificationBanner" hidden>
+                    <div><strong>Verifica tu correo</strong><span>Protege tu cuenta y habilita la recuperación segura.</span></div>
+                    <button type="button" id="btnResendVerification">Reenviar</button>
+                </div>
+                <form class="account-form" id="profileForm">
+                    <label>Nombre<input id="profileName" maxlength="150" autocomplete="name" required></label>
+                    <label>Correo<input id="profileEmail" type="email" disabled></label>
+                    <label>Teléfono<input id="profilePhone" maxlength="30" autocomplete="tel" placeholder="+52 55 1234 5678"></label>
+                    <label>Idioma<select id="profileLocale"><option value="es-MX">Español (México)</option><option value="en-US">English (US)</option></select></label>
+                    <label class="account-switch-row"><span><strong>Comunicaciones</strong><small>Promociones y novedades de Mokka Lab.</small></span><input id="profileMarketing" type="checkbox"></label>
+                    <button class="account-primary-button" type="submit">Guardar cambios</button>
+                </form>
+                <div class="privacy-center-card">
+                    <div><span>PRIVACIDAD</span><strong>Control de tus datos</strong><p>Descarga una copia o anonimiza tu cuenta. Los comprobantes financieros se conservan sin datos de contacto.</p></div>
+                    <button class="account-secondary-button" id="btnExportPrivacyData" type="button">Exportar mis datos</button>
+                    <button class="account-danger-button" id="btnShowDeleteAccount" type="button">Eliminar cuenta</button>
+                    <form class="account-form privacy-delete-form" id="deleteAccountForm" hidden>
+                        <label>Contraseña actual<input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="Requerida para cuentas locales"></label>
+                        <label>Escribe ELIMINAR<input id="deleteAccountConfirmation" autocomplete="off" required></label>
+                        <div class="account-form-actions"><button class="account-secondary-button" id="btnCancelDeleteAccount" type="button">Cancelar</button><button class="account-danger-button" type="submit">Anonimizar definitivamente</button></div>
+                    </form>
+                </div>
+            </section>
+            <section class="account-panel" id="accountPanelAddresses">
+                <div class="account-section-heading"><div><strong>Direcciones guardadas</strong><span>Hasta 10 ubicaciones para futuras entregas.</span></div><button type="button" id="btnNewAddress">Agregar</button></div>
+                <div id="addressesContainer" class="account-scroll-list"></div>
+                <form class="account-form address-form" id="addressForm" hidden>
+                    <input id="addressId" type="hidden">
+                    <div class="account-form-grid">
+                        <label>Etiqueta<input id="addressLabel" maxlength="50" placeholder="Casa" required></label>
+                        <label>Destinatario<input id="addressRecipient" maxlength="150" autocomplete="name" required></label>
+                        <label>Teléfono<input id="addressPhone" maxlength="30" autocomplete="tel" required></label>
+                        <label>Código postal<input id="addressPostalCode" maxlength="20" autocomplete="postal-code" required></label>
+                    </div>
+                    <label>Dirección<input id="addressLine1" maxlength="191" autocomplete="address-line1" required></label>
+                    <label>Interior o referencia<input id="addressLine2" maxlength="191" autocomplete="address-line2"></label>
+                    <div class="account-form-grid">
+                        <label>Ciudad<input id="addressCity" maxlength="100" autocomplete="address-level2" required></label>
+                        <label>Estado<input id="addressState" maxlength="100" autocomplete="address-level1" required></label>
+                    </div>
+                    <label>Instrucciones<textarea id="addressInstructions" maxlength="500" placeholder="Indicaciones opcionales para encontrar la entrada"></textarea></label>
+                    <label class="account-switch-row compact"><span><strong>Dirección predeterminada</strong></span><input id="addressDefault" type="checkbox"></label>
+                    <div class="account-form-actions"><button type="button" class="account-secondary-button" id="btnCancelAddress">Cancelar</button><button class="account-primary-button" type="submit">Guardar dirección</button></div>
+                </form>
+            </section>
+            <section class="account-panel" id="accountPanelSupport">
+                <form class="account-form support-ticket-form" id="supportTicketForm">
+                    <div class="account-section-heading"><div><strong>Abrir ticket</strong><span>Para incidencias de pedidos, pagos, entrega, calidad o cuenta.</span></div></div>
+                    <div class="account-form-grid"><label>Tipo<select id="supportTicketType"><option value="GENERAL">General</option><option value="ORDER_ISSUE">Pedido</option><option value="PAYMENT">Pago</option><option value="DELIVERY">Entrega</option><option value="PRODUCT_QUALITY">Calidad</option><option value="ACCOUNT">Cuenta</option></select></label><label>Pedido (opcional)<input id="supportTicketOrder" type="number" min="1" placeholder="ID del pedido"></label></div>
+                    <label>Asunto<input id="supportTicketSubject" minlength="5" maxlength="180" required></label>
+                    <label>DescripciÃ³n<textarea id="supportTicketDescription" minlength="10" maxlength="5000" required></textarea></label>
+                    <button class="account-primary-button" type="submit">Crear ticket</button>
+                </form>
+                <div id="supportTicketsContainer" class="account-scroll-list support-ticket-list"></div>
+            </section>
+            <section class="account-panel" id="accountPanelNotifications">
+                <form class="account-form notification-preferences" id="notificationPreferencesForm">
+                    <div class="account-section-heading"><div><strong>Preferencias de avisos</strong><span>Elige qué novedades operativas quieres recibir y por qué canal.</span></div></div>
+                    <label class="account-switch-row"><span><strong>Centro de avisos</strong><small>Mensajes dentro de tu cuenta Mokka.</small></span><input id="notificationInApp" type="checkbox"></label>
+                    <label class="account-switch-row"><span><strong>Correo electrónico</strong><small>En desarrollo se registra de forma segura; no requiere un proveedor externo.</small></span><input id="notificationEmail" type="checkbox"></label>
+                    <div class="notification-topic-grid">
+                        <label><input id="notificationOrders" type="checkbox"><span>Pedidos</span></label>
+                        <label><input id="notificationDeliveries" type="checkbox"><span>Entregas</span></label>
+                        <label><input id="notificationSupport" type="checkbox"><span>Soporte</span></label>
+                        <label><input id="notificationMarketing" type="checkbox"><span>Novedades</span></label>
+                    </div>
+                    <button class="account-primary-button" type="submit">Guardar preferencias</button>
+                </form>
+                <div class="account-section-heading notification-heading"><div><strong>Centro de avisos</strong><span id="notificationUnreadSummary">Cargando mensajes…</span></div><button type="button" id="btnReloadNotifications">Actualizar</button></div>
+                <div id="notificationsContainer" class="account-scroll-list notification-list"></div>
+            </section>
+            <div class="account-modal-footer">
+                <button onclick="cerrarSesionUsuario()" class="account-danger-button">Cerrar sesión</button>
+                <span>Tu información se almacena de forma segura en MySQL.</span>
             </div>
         </div>
     </div>

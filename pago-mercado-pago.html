@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#15100e">
+  <title>Estado del pago | Mokka Lab</title>
+  <link rel="stylesheet" href="/pago-mercado-pago.css">
+</head>
+<body>
+  <main class="payment-shell" aria-live="polite">
+    <section class="glass-card">
+      <div class="brand"><span class="brand-mark">M</span><span>Mokka Lab</span></div>
+      <div class="status-orb pending" id="statusOrb" aria-hidden="true"><span id="statusIcon">•••</span></div>
+      <p class="eyebrow" id="statusEyebrow">Verificando con Mercado Pago</p>
+      <h1 id="statusTitle">Estamos confirmando tu pago</h1>
+      <p class="message" id="statusMessage">No cierres esta ventana. Consultaremos el estado directamente con Mercado Pago.</p>
+      <dl class="order-summary" id="orderSummary" hidden>
+        <div><dt>Pedido</dt><dd id="orderFolio">—</dd></div>
+        <div><dt>Total</dt><dd id="orderTotal">—</dd></div>
+        <div><dt>Estado</dt><dd id="orderPaymentStatus">—</dd></div>
+      </dl>
+      <div class="actions">
+        <a class="primary-action" href="/" id="primaryAction">Volver a Mokka Lab</a>
+        <button class="secondary-action" type="button" id="retryAction" hidden>Consultar de nuevo</button>
+      </div>
+      <p class="security-note">Mokka Lab nunca recibe ni almacena los datos de tu tarjeta.</p>
+    </section>
+  </main>
+  <script src="/pago-mercado-pago.js" defer></script>
+</body>
+</html>
