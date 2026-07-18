@@ -20,6 +20,14 @@ La URL de notificación predeterminada es `APP_BASE_URL/api/webhooks/mercado-pag
 
 El estado del navegador no captura pagos: el servidor consulta el pago por identificador, valida referencia externa, importe y moneda, y conserva cada actualización en el libro financiero MySQL. Los reembolsos administrativos y las cancelaciones de pagos capturados esperan primero la confirmación del proveedor.
 
+## Imágenes del catálogo
+
+`PRODUCT_IMAGE_STORAGE=local` conserva las imágenes en `public/img/productos`. Es apropiado para desarrollo o para una sola instancia con un volumen persistente respaldado. La carga se mantiene en memoria hasta validar la firma real JPEG, PNG, WebP o AVIF; los nombres son UUID y un fallo de la transacción elimina el archivo nuevo.
+
+Para varias instancias configura `PRODUCT_IMAGE_STORAGE=s3`, `PRODUCT_IMAGE_S3_BUCKET`, `PRODUCT_IMAGE_S3_REGION` y una `PRODUCT_IMAGE_PUBLIC_BASE_URL` HTTPS servida por el bucket o CDN. `PRODUCT_IMAGE_S3_ENDPOINT` y `PRODUCT_IMAGE_S3_FORCE_PATH_STYLE` permiten un proveedor S3 compatible. Se recomienda asignar permisos mínimos `PutObject` y `DeleteObject` sólo al prefijo `products/` mediante el rol de ejecución. Las variables de clave existen para entornos que no ofrecen roles, pero nunca deben confirmarse en Git.
+
+La aplicación guarda únicamente la URL pública de la imagen en MySQL. Al reemplazarla elimina el objeto anterior si pertenece al prefijo configurado; jamás elimina una URL ajena.
+
 ## Crear un respaldo
 
 Con Docker Desktop y el servicio MySQL saludables:

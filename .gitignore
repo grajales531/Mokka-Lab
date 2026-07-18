@@ -4,6 +4,7 @@ generated/
 .DS_Store
 *.log
 backups/
+public/img/productos/producto-*
 carrito.json
 sugerencias.json
 pedidos.json

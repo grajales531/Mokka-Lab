@@ -2,7 +2,7 @@ export function trustedProxyHops(env = process.env) {
   return Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS || "0", 10) || 0);
 }
 
-export function securityHeaders({ isProduction = false } = {}) {
+export function securityHeaders({ isProduction = false, imageSources = [] } = {}) {
   const contentSecurityPolicy = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -13,7 +13,7 @@ export function securityHeaders({ isProduction = false } = {}) {
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob:${imageSources.length ? ` ${imageSources.join(" ")}` : ""}`,
     "connect-src 'self' https://accounts.google.com",
     "frame-src https://accounts.google.com",
     "manifest-src 'self'",

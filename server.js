@@ -1,6 +1,5 @@
 import "dotenv/config";
 import express from "express";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
@@ -66,6 +65,8 @@ const mfaRequired = isProduction || String(process.env.MFA_REQUIRED || "false").
 const mfaMasterSecret = process.env.SESSION_SECRET || "development-only-session-secret";
 const emailTransport = createEmailTransport({ isProduction });
 const operationalMetrics = { startedAt: new Date(), requests: 0, errors: 0, totalDurationMs: 0, status: { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0 } };
+const productImages = createProductImageUpload(__dirname);
+const productImageUpload = productImages.middleware;
 
 app.disable("x-powered-by");
 const trustProxyHops = trustedProxyHops(process.env);
@@ -81,7 +82,10 @@ app.use((req, res, next) => {
   res.setHeader("X-Correlation-Id", req.correlationId);
   next();
 });
-app.use(securityHeaders({ isProduction }));
+app.use(securityHeaders({
+  isProduction,
+  imageSources: productImages.configuration.mode === "s3" ? [new URL(productImages.configuration.publicBaseUrl).origin] : [],
+}));
 
 app.use((req, res, next) => {
   const started = process.hrtime.bigint();
@@ -96,8 +100,6 @@ app.use((req, res, next) => {
   });
   next();
 });
-
-const { uploadDir, middleware: productImageUpload } = createProductImageUpload(__dirname);
 
 app.use(bodyParser.json({ limit: "1mb" }));
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -1852,7 +1854,7 @@ async function processNotificationQueue(db, { limit = 100, now = new Date() } = 
   return result;
 }
 
-registerFrontendRoutes(app, { rootDir: __dirname, requireAdmin, noStore });
+registerFrontendRoutes(app, { rootDir: __dirname, productImageDirectory: productImages.localDir, requireAdmin, noStore });
 registerPlatformRoutes(app, { rootDir: __dirname, db: prisma, asyncRoute, noStore });
 
 app.get("/api/admin/operacion/salud", requireReportsRead, noStore, asyncRoute(async (_req, res) => {
@@ -4944,7 +4946,7 @@ app.post(
         name: nombre,
         description: descripcion || "",
         price: numericPrice,
-        image: req.file ? `img/productos/${req.file.filename}` : "img/default.svg",
+        image: req.file?.publicPath || "img/default.svg",
         category: categoria,
         categoryId: categoryEntity.id,
         featuredManual: destacado === "true" || destacado === true,
@@ -4980,6 +4982,7 @@ app.post(
         metadata: { name: product.name, category: product.category },
       });
     });
+    req.file?.commit();
     await refreshAutomaticFeatured();
     res.status(201).json(await getCatalog(req.session.userId));
   }),
@@ -4994,7 +4997,7 @@ app.put(
     const current = await prisma.product.findUnique({ where: { id } });
     if (!current) return res.status(404).json({ error: "Producto no encontrado." });
     let image = current.image;
-    if (req.file) image = `img/productos/${req.file.filename}`;
+    if (req.file) image = req.file.publicPath;
     else if (req.body.imagenExistente !== undefined && /^(img\/|\/img\/)/.test(req.body.imagenExistente)) image = req.body.imagenExistente;
 
     const data = { image };
@@ -5054,11 +5057,9 @@ app.put(
         metadata: { fields: Object.keys(data) },
       });
     });
-    if (req.file && current.image?.startsWith("img/productos/")) {
-      const oldFile = path.join(__dirname, "public", current.image);
-      const resolvedUploadDir = path.resolve(uploadDir);
-      const resolvedOldFile = path.resolve(oldFile);
-      if (resolvedOldFile.startsWith(`${resolvedUploadDir}${path.sep}`) && fs.existsSync(resolvedOldFile)) fs.unlinkSync(resolvedOldFile);
+    if (req.file) {
+      req.file.commit();
+      await productImages.deleteImage(current.image);
     }
     await refreshAutomaticFeatured();
     res.json(await getCatalog(req.session.userId));

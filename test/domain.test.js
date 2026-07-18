@@ -32,6 +32,7 @@ import { detectImageMime, extensionForImageMime, verifyImageUpload } from "../sr
 import { securityHeaders, trustedProxyHops } from "../src/security/http-hardening.js";
 import { runtimeConfiguration } from "../src/config/runtime.js";
 import { buildOperationalHealth } from "../src/operations/health-report.js";
+import { createProductImageUpload, productImageStorageConfiguration } from "../src/security/product-image-upload.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -319,10 +320,11 @@ test("protege identidades de rate limit y verifica firmas reales de imagen", () 
 test("construye cabeceras de producción y limita la confianza en proxies", () => {
   const headers = new Map();
   let continued = false;
-  securityHeaders({ isProduction: true })({}, { setHeader: (name, value) => headers.set(name, value) }, () => { continued = true; });
+  securityHeaders({ isProduction: true, imageSources: ["https://cdn.example.test"] })({}, { setHeader: (name, value) => headers.set(name, value) }, () => { continued = true; });
   assert.equal(continued, true);
   assert.match(headers.get("Content-Security-Policy"), /upgrade-insecure-requests/);
   assert.match(headers.get("Content-Security-Policy"), /script-src-attr 'none'/);
+  assert.match(headers.get("Content-Security-Policy"), /img-src[^;]+https:\/\/cdn\.example\.test/);
   assert.match(headers.get("Strict-Transport-Security"), /max-age=31536000/);
   assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "2" }), 2);
   assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "invalid" }), 0);
@@ -365,6 +367,31 @@ test("detecta alertas críticas en el estado operativo", async () => {
   assert.equal(report.baseDeDatos.migracionesAplicadas, 32);
   assert.equal(report.operacion.excepcionesInventario, 1);
   assert.deepEqual(report.alertas.map((alert) => alert.codigo), ["NOTIFICATION_FAILED", "NOTIFICATION_STALE", "SUPPORT_SLA_BREACHED", "INVENTORY_INVARIANT"]);
+});
+
+test("valida almacenamiento local o S3 sin exponer credenciales al cliente", async () => {
+  assert.equal(productImageStorageConfiguration({}, process.cwd()).mode, "local");
+  assert.throws(() => productImageStorageConfiguration({ PRODUCT_IMAGE_STORAGE: "s3" }), /requiere/);
+  assert.throws(() => productImageStorageConfiguration({
+    PRODUCT_IMAGE_STORAGE: "s3",
+    PRODUCT_IMAGE_S3_BUCKET: "catalogo",
+    PRODUCT_IMAGE_S3_REGION: "us-east-1",
+    PRODUCT_IMAGE_PUBLIC_BASE_URL: "http://cdn.example.test",
+  }), /HTTPS/);
+  const commands = [];
+  const storage = createProductImageUpload(process.cwd(), {
+    env: {
+      PRODUCT_IMAGE_STORAGE: "s3",
+      PRODUCT_IMAGE_S3_BUCKET: "catalogo",
+      PRODUCT_IMAGE_S3_REGION: "us-east-1",
+      PRODUCT_IMAGE_PUBLIC_BASE_URL: "https://cdn.example.test/assets",
+    },
+    client: { send: async (command) => { commands.push(command); } },
+  });
+  await storage.deleteImage("https://cdn.example.test/assets/products/producto-prueba.webp");
+  await storage.deleteImage("https://otro.example.test/products/no-borrar.webp");
+  assert.equal(commands.length, 1);
+  assert.equal(commands[0].input.Key, "products/producto-prueba.webp");
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

@@ -1,7 +1,7 @@
 import express from "express";
 import path from "node:path";
 
-export function registerFrontendRoutes(app, { rootDir, requireAdmin, noStore }) {
+export function registerFrontendRoutes(app, { rootDir, productImageDirectory = path.join(rootDir, "public", "img", "productos"), requireAdmin, noStore }) {
   const send = (file) => (_req, res) => res.sendFile(path.join(rootDir, file));
 
   app.get("/", send("index.html"));
@@ -16,7 +16,7 @@ export function registerFrontendRoutes(app, { rootDir, requireAdmin, noStore }) 
   app.get("/admin.js", noStore, send("admin.js"));
   app.get("/admin-login.js", noStore, send("admin-login.js"));
   app.get("/admin-mfa.js", noStore, send("admin-mfa.js"));
-  app.use("/img/productos", express.static(path.join(rootDir, "public", "img", "productos")));
+  app.use("/img/productos", express.static(productImageDirectory));
   app.use("/img", express.static(path.join(rootDir, "img")));
 
   app.get("/admin", requireAdmin, noStore, send("admin.html"));

@@ -20,9 +20,11 @@
     "test:load": "node scripts/load-test.js",
     "test:mfa": "node scripts/mfa-enrollment-test.js",
     "api:docs": "node scripts/generate-openapi.js",
-    "test:api-docs": "node scripts/generate-openapi.js --check"
+    "test:api-docs": "node scripts/generate-openapi.js --check",
+    "security:audit": "npm audit --audit-level=high"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1090.0",
     "@prisma/adapter-mariadb": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "bcryptjs": "^3.0.3",
