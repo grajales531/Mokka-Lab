@@ -34,6 +34,7 @@ import { securityHeaders, trustedProxyHops } from "../src/security/http-hardenin
 import { runtimeConfiguration } from "../src/config/runtime.js";
 import { buildOperationalHealth } from "../src/operations/health-report.js";
 import { createProductImageUpload, productImageStorageConfiguration } from "../src/security/product-image-upload.js";
+import { publicImagePolicy, safeProductImageUrl, safeProfilePhotoUrl } from "../src/security/public-images.js";
 import { createOperationalMetrics, monitoringTokenGuard, prometheusMetrics } from "../src/operations/metrics.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
@@ -334,14 +335,32 @@ test("protege identidades de rate limit y verifica firmas reales de imagen", () 
   assert.equal(verifyImageUpload(Buffer.from("archivo disfrazado"), "image/png").valid, false);
 });
 
+test("publica imágenes remotas sólo desde orígenes de catálogo y perfil confiables", () => {
+  const policy = publicImagePolicy({ productPublicBaseUrl: "https://cdn.example.test/products" });
+  assert.deepEqual(policy.productOrigins, ["https://images.unsplash.com", "https://cdn.example.test"]);
+  assert.ok(policy.cspSources.includes("https://*.googleusercontent.com"));
+  assert.match(
+    safeProductImageUrl("https://images.unsplash.com/photo-1?auto=format", { allowedOrigins: policy.productOrigins }),
+    /^https:\/\/images\.unsplash\.com\//,
+  );
+  assert.equal(safeProductImageUrl("img/productos/cafe.jpg", { allowedOrigins: policy.productOrigins }), "img/productos/cafe.jpg");
+  assert.equal(safeProductImageUrl("https://evil.example/cafe.jpg", { allowedOrigins: policy.productOrigins }), "img/default.svg");
+  assert.equal(safeProductImageUrl("/img/../secret.png", { allowedOrigins: policy.productOrigins }), "img/default.svg");
+  assert.match(safeProfilePhotoUrl("https://lh3.googleusercontent.com/a/profile=s96-c"), /^https:\/\/lh3\.googleusercontent\.com\//);
+  assert.equal(safeProfilePhotoUrl("https://evil.example/avatar.jpg"), "");
+});
+
 test("construye cabeceras de producción y limita la confianza en proxies", () => {
   const headers = new Map();
   let continued = false;
-  securityHeaders({ isProduction: true, imageSources: ["https://cdn.example.test"] })({}, { setHeader: (name, value) => headers.set(name, value) }, () => { continued = true; });
+  const imagePolicy = publicImagePolicy({ productPublicBaseUrl: "https://cdn.example.test/products" });
+  securityHeaders({ isProduction: true, imageSources: imagePolicy.cspSources })({}, { setHeader: (name, value) => headers.set(name, value) }, () => { continued = true; });
   assert.equal(continued, true);
   assert.match(headers.get("Content-Security-Policy"), /upgrade-insecure-requests/);
   assert.match(headers.get("Content-Security-Policy"), /script-src-attr 'none'/);
   assert.match(headers.get("Content-Security-Policy"), /img-src[^;]+https:\/\/cdn\.example\.test/);
+  assert.match(headers.get("Content-Security-Policy"), /img-src[^;]+https:\/\/images\.unsplash\.com/);
+  assert.match(headers.get("Content-Security-Policy"), /img-src[^;]+https:\/\/\*\.googleusercontent\.com/);
   assert.match(headers.get("Strict-Transport-Security"), /max-age=31536000/);
   assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "2" }), 2);
   assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "invalid" }), 0);

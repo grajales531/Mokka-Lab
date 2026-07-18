@@ -53,6 +53,7 @@ import { rankAutomaticallyFeatured } from "./src/catalog/popularity.js";
 import { calculateNutritionSnapshot, nutritionProfileDto } from "./src/catalog/nutrition.js";
 import { noStore, sameOriginMutationGuard, securityHeaders, trustedProxyHops } from "./src/security/http-hardening.js";
 import { createProductImageUpload } from "./src/security/product-image-upload.js";
+import { publicImagePolicy, safeProductImageUrl, safeProfilePhotoUrl } from "./src/security/public-images.js";
 import { persistentRateLimit } from "./src/security/persistent-rate-limit.js";
 import { runtimeConfiguration } from "./src/config/runtime.js";
 import { registerFrontendRoutes, registerPlatformRoutes } from "./src/http/frontend-routes.js";
@@ -70,6 +71,9 @@ const mfaMasterSecret = process.env.SESSION_SECRET || "development-only-session-
 const emailTransport = createEmailTransport({ isProduction });
 const operationalMetrics = createOperationalMetrics();
 const productImages = createProductImageUpload(__dirname);
+const imagePolicy = publicImagePolicy({
+  productPublicBaseUrl: productImages.configuration.mode === "s3" ? productImages.configuration.publicBaseUrl : "",
+});
 const productImageUpload = productImages.middleware;
 
 app.disable("x-powered-by");
@@ -88,7 +92,7 @@ app.use((req, res, next) => {
 });
 app.use(securityHeaders({
   isProduction,
-  imageSources: productImages.configuration.mode === "s3" ? [new URL(productImages.configuration.publicBaseUrl).origin] : [],
+  imageSources: imagePolicy.cspSources,
 }));
 
 app.use(requestMetricsMiddleware(operationalMetrics, { logMode: requestLogMode }));
@@ -230,7 +234,7 @@ function customerDto(user) {
     id: user.id,
     nombre: user.name,
     email: user.email,
-    foto: user.photo || "",
+    foto: safeProfilePhotoUrl(user.photo),
     tipo: user.provider === "GUEST" ? "invitado" : "usuario",
     correoVerificado: Boolean(user.emailVerifiedAt),
   };
@@ -246,7 +250,7 @@ function reviewDto(review) {
   return {
     id: review.id,
     usuario: review.displayName,
-    foto: review.photo || "",
+    foto: safeProfilePhotoUrl(review.photo),
     estrellas: review.rating,
     calificacion: review.rating,
     comentario: review.comment,
@@ -280,7 +284,7 @@ function productDto(product) {
     nombre: product.name,
     descripcion: product.description,
     precio: effective.price,
-    imagen: product.image,
+    imagen: safeProductImageUrl(product.image, { allowedOrigins: imagePolicy.productOrigins }),
     categoria: canonicalCategoryName(product),
     categoriaId: product.categoryId || null,
     destacado: Boolean(product.featuredManual || product.featuredAutomatic),
@@ -699,7 +703,7 @@ function cartItemDto(item) {
     precio: Number(item.unitPrice),
     descuento: item.discountPercent,
     precioFinal: Number(item.finalPrice),
-    imagen: item.product.image,
+    imagen: safeProductImageUrl(item.product.image, { allowedOrigins: imagePolicy.productOrigins }),
     categoria: canonicalCategoryName(item.product),
     cantidad: item.quantity,
     variante: item.variant ? {

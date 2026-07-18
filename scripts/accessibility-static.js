@@ -23,6 +23,19 @@ for (const file of pages) {
   }
 }
 
+for (const file of ["app.js", "admin.js"]) {
+  const source = fs.readFileSync(path.join(root, file), "utf8");
+  for (const image of source.match(/<img\b[^>]*>/gi) || []) {
+    if (!/\balt=["'][^"']*["']/i.test(image)) failures.push(`${file}: imagen dinámica sin alt: ${image.slice(0, 100)}`);
+    if (/secure-(fallback|avatar)-image/i.test(image) && !/\breferrerpolicy=["']no-referrer["']/i.test(image)) {
+      failures.push(`${file}: imagen remota sin referrerpolicy=no-referrer: ${image.slice(0, 100)}`);
+    }
+  }
+}
+
+const avatarPath = path.join(root, "img", "user-avatar.svg");
+if (!fs.existsSync(avatarPath)) failures.push("img/user-avatar.svg: falta el avatar local de respaldo");
+
 for (const file of ["admin-login.html", "admin-mfa.html"]) {
   const html = fs.readFileSync(path.join(root, file), "utf8");
   for (const control of html.match(/<(input|select|textarea)\b[^>]*>/gi) || []) {

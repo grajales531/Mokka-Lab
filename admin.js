@@ -80,7 +80,7 @@ function obtenerImagenDefecto(nombre) {
     if (normalizado.includes("americano")) return "img/americano.svg";
     if (normalizado.includes("capuchino")) return "img/capuchino.svg";
     
-    return "img/americano.svg"; // Fallback general
+    return "img/default.svg"; // Fallback general sin atribuir una fotografía incorrecta
 }
 
 // Elementos del DOM
@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('error', event => {
         if (event.target.matches?.('img.secure-fallback-image') && !event.target.dataset.fallbackApplied) {
             event.target.dataset.fallbackApplied = 'true';
-            event.target.src = 'img/default.svg';
+            event.target.src = event.target.dataset.fallbackSrc || 'img/default.svg';
         }
     }, true);
 
@@ -1721,12 +1721,15 @@ function renderizarInventario() {
     productosFiltrados.forEach(prod => {
         const row = document.createElement('tr');
         const warningClass = prod.stock <= 2 ? 'warning' : '';
+        const nombreSeguro = escaparAdminHtml(prod.nombre);
+        const categoriaSegura = escaparAdminHtml(prod.categoria);
+        const imagenSegura = escaparAdminHtml(prod.imagen);
 
         row.innerHTML = `
             <td><strong>#${prod.id}</strong></td>
-            <td><img class="table-img secure-fallback-image" src="${prod.imagen}" alt="${prod.nombre}"></td>
-            <td><strong>${prod.nombre}</strong></td>
-            <td><span class="order-status-badge">${prod.categoria}</span></td>
+            <td><img class="table-img secure-fallback-image" src="${imagenSegura}" data-fallback-src="${obtenerImagenDefecto(prod.nombre)}" alt="${nombreSeguro}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></td>
+            <td><strong>${nombreSeguro}</strong></td>
+            <td><span class="order-status-badge">${categoriaSegura}</span></td>
             <td>$${prod.precio.toFixed(2)}</td>
             <td>${prod.descuento > 0 ? `<span style="color:var(--danger); font-weight:bold;">${prod.descuento}% OFF</span>` : 'Sin dcto.'}</td>
             <td>
@@ -2085,6 +2088,11 @@ function iniciarEdicion(id) {
     currentImagePath = prod.imagen;
     selectedFile = null;
     if (prod.imagen) {
+        previewImg.onerror = () => {
+            previewImg.onerror = null;
+            previewImg.src = obtenerImagenDefecto(prod.nombre);
+        };
+        previewImg.referrerPolicy = 'no-referrer';
         previewImg.src = prod.imagen;
         thumbnailPreview.style.display = 'flex';
         dropZoneContent.style.display = 'none';

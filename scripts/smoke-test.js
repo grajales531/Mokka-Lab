@@ -54,6 +54,12 @@ try {
   server = await startServer();
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
+  const storefrontResponse = await fetch(`${baseUrl}/`);
+  assert.equal(storefrontResponse.status, 200, "La tienda debe responder.");
+  const storefrontCsp = storefrontResponse.headers.get("content-security-policy") || "";
+  assert.match(storefrontCsp, /img-src[^;]+https:\/\/images\.unsplash\.com/, "CSP debe permitir las imágenes verificadas del catálogo.");
+  assert.match(storefrontCsp, /img-src[^;]+https:\/\/\*\.googleusercontent\.com/, "CSP debe permitir el avatar verificado de Google.");
+  assert.equal((await fetch(`${baseUrl}/img/user-avatar.svg`)).status, 200, "El avatar local de respaldo debe existir.");
   const createSession = () => new ApiSession(baseUrl, { onCorrelationId: (id) => auditCorrelationIds.add(id) });
   const customer = createSession();
   await verifyPlatform({ baseUrl, session: customer, monitoringToken: process.env.MONITORING_TOKEN });
@@ -85,6 +91,11 @@ try {
   assert.ok(categories.length > 0, "Se necesita al menos una categoría publicada.");
 
   const catalog = await customer.request(`/api/productos?sucursal=${branch.codigo}&canal=WEB&modalidad=PICKUP`);
+  assert.ok(catalog.length > 0, "El catálogo debe publicar productos.");
+  assert.ok(
+    catalog.every((product) => /^(?:\/?img\/|https:\/\/images\.unsplash\.com\/)/.test(product.imagen)),
+    "El catálogo sólo debe exponer imágenes locales o del origen remoto aprobado.",
+  );
   assert.ok(catalog.filter((product) => product.destacadoAutomatico).every((product) => product.destacadoCalculadoEn), "Todo destacado automático debe registrar cuándo fue calculado.");
   const available = catalog.find((product) => product.stock > 0 && product.categoria !== "Extras" && product.variantes?.length && product.gruposModificadores?.length)
     || catalog.find((product) => product.stock > 0 && product.categoria !== "Extras");

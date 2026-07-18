@@ -53,7 +53,7 @@ function obtenerImagenDefecto(nombre) {
     if (normalizado.includes("americano")) return "img/americano.svg";
     if (normalizado.includes("capuchino")) return "img/capuchino.svg";
     
-    return "img/americano.svg"; // Fallback general
+    return "img/default.svg"; // Fallback general sin atribuir una fotografía incorrecta
 }
 
 // Elementos del DOM
@@ -165,7 +165,10 @@ function setupEventListeners() {
     document.addEventListener('error', event => {
         if (event.target.matches?.('img.secure-fallback-image') && !event.target.dataset.fallbackApplied) {
             event.target.dataset.fallbackApplied = 'true';
-            event.target.src = 'img/default.svg';
+            event.target.src = event.target.dataset.fallbackSrc || 'img/default.svg';
+        } else if (event.target.matches?.('img.secure-avatar-image') && !event.target.dataset.fallbackApplied) {
+            event.target.dataset.fallbackApplied = 'true';
+            event.target.src = 'img/user-avatar.svg';
         }
     }, true);
     branchSelect.addEventListener('change', () => cambiarContextoCatalogo({ sucursal: branchSelect.value }));
@@ -403,6 +406,10 @@ function renderizarProductos(lista) {
         const descuento = prod.descuento || 0;
         const precioFinal = descuento > 0 ? prod.precio * (1 - descuento / 100) : prod.precio;
         const estaAgotado = prod.stock === undefined || prod.stock <= 0;
+        const nombreSeguro = escaparHtml(prod.nombre);
+        const categoriaSegura = escaparHtml(prod.categoria);
+        const descripcionSegura = escaparHtml(prod.descripcion);
+        const imagenSegura = escaparHtml(prod.imagen);
 
         // Crear elementos HTML
         const card = document.createElement('div');
@@ -425,7 +432,7 @@ function renderizarProductos(lista) {
             : `<button class="add-btn" data-action="open-product" data-product-id="${prod.id}">Agregar</button>`;
 
         card.innerHTML = `
-            <div class="product-img-container" ${estaAgotado ? 'style="opacity: 0.5;"' : ''} style="cursor:pointer;" data-action="open-product" data-product-id="${prod.id}">
+            <div class="product-img-container" style="cursor:pointer;${estaAgotado ? 'opacity:0.5;' : ''}" data-action="open-product" data-product-id="${prod.id}">
                 ${discountBadgeMarkup}
                 ${featuredBadgeMarkup}
                 
@@ -438,12 +445,12 @@ function renderizarProductos(lista) {
                     </button>
                 </div>
 
-                <img class="product-img secure-fallback-image" src="${prod.imagen}" alt="${prod.nombre}">
+                <img class="product-img secure-fallback-image" src="${imagenSegura}" data-fallback-src="${obtenerImagenDefecto(prod.nombre)}" alt="${nombreSeguro}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
             </div>
             <div class="product-info" ${estaAgotado ? 'style="opacity: 0.7;"' : ''}>
-                <span class="product-category">${prod.categoria}</span>
-                <h3 class="product-name" style="cursor:pointer;" data-action="open-product" data-product-id="${prod.id}">${prod.nombre}</h3>
-                <p class="product-description">${prod.descripcion}</p>
+                <span class="product-category">${categoriaSegura}</span>
+                <h3 class="product-name" style="cursor:pointer;" data-action="open-product" data-product-id="${prod.id}">${nombreSeguro}</h3>
+                <p class="product-description">${descripcionSegura}</p>
                 <div class="product-footer">
                     <div class="price-container">
                         ${priceMarkup}
@@ -565,7 +572,7 @@ function renderizarCarrito() {
         if (item.extras && item.extras.length > 0) {
             extrasListMarkup = '<div class="cart-item-extras-list">';
             item.extras.forEach(ext => {
-                extrasListMarkup += `<div class="cart-item-extra-line">+ ${ext.nombre} (+$${ext.precio.toFixed(2)})</div>`;
+                extrasListMarkup += `<div class="cart-item-extra-line">+ ${escaparHtml(ext.nombre)} (+$${ext.precio.toFixed(2)})</div>`;
             });
             extrasListMarkup += '</div>';
         }
@@ -585,9 +592,9 @@ function renderizarCarrito() {
         }
 
         cartItemCard.innerHTML = `
-            <img class="cart-item-img secure-fallback-image" src="${item.imagen}" alt="${item.nombre}">
+            <img class="cart-item-img secure-fallback-image" src="${escaparHtml(item.imagen)}" data-fallback-src="${obtenerImagenDefecto(item.nombre)}" alt="${escaparHtml(item.nombre)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
             <div class="cart-item-details">
-                <div class="cart-item-name">${item.nombre}</div>
+                <div class="cart-item-name">${escaparHtml(item.nombre)}</div>
                 ${extrasListMarkup}
                 <div class="cart-item-price-info">
                     ${discountPercentMarkup}
@@ -780,12 +787,13 @@ async function abrirModalPersonalizacion(prod) {
     const desc = prod.descuento || 0;
     const precioBaseFinal = desc > 0 ? prod.precio * (1 - desc / 100) : prod.precio;
 
-    modalProductImg.src = prod.imagen;
+    modalProductImg.referrerPolicy = 'no-referrer';
     modalProductImg.alt = prod.nombre;
     modalProductImg.onerror = () => {
         modalProductImg.onerror = null;
-        modalProductImg.src = 'img/default.svg';
+        modalProductImg.src = obtenerImagenDefecto(prod.nombre);
     };
+    modalProductImg.src = prod.imagen;
     modalProductCategory.textContent = prod.categoria;
     modalProductTitle.textContent = prod.nombre;
     modalProductPrice.textContent = `$${precioBaseFinal.toFixed(2)}`;
@@ -1483,6 +1491,20 @@ function inicializarGoogleSignIn() {
     }
 }
 
+function actualizarAvatarUsuario(usuario) {
+    const profileAvatarImg = document.getElementById('profileAvatarImg');
+    if (!profileAvatarImg) return;
+    const fallback = 'img/user-avatar.svg';
+    profileAvatarImg.alt = usuario?.nombre ? `Foto de perfil de ${usuario.nombre}` : 'Perfil de usuario';
+    profileAvatarImg.onerror = () => {
+        profileAvatarImg.onerror = null;
+        profileAvatarImg.src = fallback;
+        profileAvatarImg.classList.add('is-fallback');
+    };
+    profileAvatarImg.classList.toggle('is-fallback', !usuario?.foto);
+    profileAvatarImg.src = usuario?.foto || fallback;
+}
+
 async function activarSesionUsuario(usuario) {
     usuarioIdActivo = usuario.id;
     localStorage.setItem('usuario_sesion', JSON.stringify(usuario));
@@ -1491,11 +1513,10 @@ async function activarSesionUsuario(usuario) {
     const storefrontContent = document.getElementById('storefrontContent');
     const loginTriggerBtn = document.getElementById('loginTriggerBtn');
     const userAvatarContainer = document.getElementById('userAvatarContainer');
-    const profileAvatarImg = document.getElementById('profileAvatarImg');
 
     loginTriggerBtn.style.display = 'none';
     userAvatarContainer.style.display = 'flex';
-    profileAvatarImg.src = usuario.foto || 'img/default.svg';
+    actualizarAvatarUsuario(usuario);
     accessModalOverlay.classList.remove('open');
     storefrontContent.classList.remove('blurred');
 
@@ -1649,8 +1670,8 @@ async function inicializarSesionYCarrito() {
     const sesion = localStorage.getItem('usuario_sesion');
     if (!sesion) return;
 
-    const datos = JSON.parse(sesion);
     try {
+        const datos = JSON.parse(sesion);
         let response;
         if (datos.tipo === 'invitado') {
             response = await fetch('/api/usuarios/sesion', {
@@ -1665,6 +1686,7 @@ async function inicializarSesionYCarrito() {
         if (!response.ok || !result.usuario) throw new Error(result.error || 'La sesión expiró.');
         usuarioIdActivo = result.usuario.id;
         localStorage.setItem('usuario_sesion', JSON.stringify(result.usuario));
+        if (result.usuario.tipo === 'usuario') actualizarAvatarUsuario(result.usuario);
         await sincronizarContextoCarrito().catch(error => mostrarToast(error.message, 'error'));
         await cargarCarrito();
         await cargarProductos();
@@ -1683,7 +1705,6 @@ function verificarAccesoInicial() {
     const storefrontContent = document.getElementById('storefrontContent');
     const loginTriggerBtn = document.getElementById('loginTriggerBtn');
     const userAvatarContainer = document.getElementById('userAvatarContainer');
-    const profileAvatarImg = document.getElementById('profileAvatarImg');
 
     if (!sesion) {
         // Mostrar modal de acceso y difuminar el storefront
@@ -1691,12 +1712,19 @@ function verificarAccesoInicial() {
         storefrontContent.classList.add('blurred');
         inicializarGoogleSignIn();
     } else {
-        const datos = JSON.parse(sesion);
+        let datos;
+        try {
+            datos = JSON.parse(sesion);
+        } catch {
+            localStorage.removeItem('usuario_sesion');
+            verificarAccesoInicial();
+            return;
+        }
         if (datos.tipo === 'usuario') {
             // Usuario con sesión iniciada
             loginTriggerBtn.style.display = 'none';
             userAvatarContainer.style.display = 'flex';
-            profileAvatarImg.src = datos.foto || 'img/default.svg';
+            actualizarAvatarUsuario(datos);
         } else {
             // Usuario invitado (avatar gris)
             loginTriggerBtn.style.display = 'flex';
@@ -1914,9 +1942,9 @@ function renderizarResenasDeProducto(prod) {
             const dateStr = new Date(r.fecha).toLocaleDateString();
             const starsMarkup = '★'.repeat(r.calificacion) + '☆'.repeat(5 - r.calificacion);
             
-            const userImg = r.foto 
-                ? `<img src="${r.foto}" alt="${r.usuario}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">` 
-                : `<span style="font-size: 16px;">👤</span>`;
+            const userImg = r.foto
+                ? `<img class="secure-avatar-image" src="${escaparHtml(r.foto)}" alt="Foto de ${escaparHtml(r.usuario)}" width="24" height="24" decoding="async" referrerpolicy="no-referrer" style="border-radius: 50%; object-fit: cover;">`
+                : `<img src="img/user-avatar.svg" alt="" width="24" height="24" style="border-radius: 50%; object-fit: cover;">`;
             
             const item = document.createElement('div');
             item.className = 'review-item';
@@ -1925,10 +1953,10 @@ function renderizarResenasDeProducto(prod) {
                 ${userImg}
                 <div style="flex:1;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
-                        <span style="font-weight: 600; color: var(--text-primary);">${r.usuario}</span>
+                        <span style="font-weight: 600; color: var(--text-primary);">${escaparHtml(r.usuario)}</span>
                         <span style="color: #FF9F0A; font-size: 10px;">${starsMarkup}</span>
                     </div>
-                    <p style="color: var(--text-secondary); margin-bottom: 2px;">${r.comentario}</p>
+                    <p style="color: var(--text-secondary); margin-bottom: 2px;">${escaparHtml(r.comentario)}</p>
                     <span style="font-size: 9px; color: rgba(255,255,255,0.3);">${dateStr}</span>
                 </div>
             `;

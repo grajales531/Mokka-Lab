@@ -50,6 +50,7 @@ La tienda queda en `http://localhost:3000`, el acceso administrativo en `http://
 | `npm run api:docs` | Regenera `docs/openapi.json` desde las rutas Express. |
 | `npm run test:api-docs` | Rechaza documentación OpenAPI desactualizada. |
 | `npm run test:a11y` | Revisa landmarks, nombres accesibles, textos alternativos, IDs y foco visible. |
+| `npm run test:frontend` | Comprueba seis páginas, redirecciones administrativas y todos sus recursos locales. |
 | `npm run test:load` | Ejecuta 240 lecturas con concurrencia 20 y exige cero fallos y p95 menor a 1 segundo. |
 | `npm run db:generate` | Regenera Prisma Client. |
 | `npm run db:migrate -- --name nombre` | Crea y aplica una migración de desarrollo. |
@@ -130,6 +131,7 @@ La cobertura final y la evidencia de cada caso están en [`docs/AUDITORIA_CIERRE
 - Endpoints separados de vida y disponibilidad, métricas Prometheus protegidas por token y registros JSON correlacionados listos para un recolector externo.
 - Protección de origen para operaciones mutables, rate limit independiente en acceso cliente/admin y recuperación, cookies seguras en producción y bloqueo de `CARD_TEST` fuera de desarrollo.
 - Carga de imágenes por firma real y nombres UUID, con limpieza automática en fallos; almacenamiento local persistente para una instancia o S3 compatible/CDN para despliegues distribuidos.
+- Imágenes públicas con política cerrada: catálogo remoto sólo desde Unsplash/CDN configurado, avatar sólo desde Google verificado y fallbacks SVG locales sin filtrar referencias del usuario.
 - MFA TOTP obligatorio en producción para administradores, con enrolamiento Apple Glass, secreto cifrado en MySQL, desafío adicional en cada nueva sesión y ocho códigos de recuperación de un solo uso almacenados únicamente como hashes.
 - Puertas automatizadas de accesibilidad estática y carga local; la carga base validada procesa 240 solicitudes con concurrencia 20 sin fallos y con p95 inferior a un segundo.
 - Respaldo MySQL con manifiesto SHA-256 y ensayo real de restauración en una base temporal aislada; el procedimiento verificado no sobrescribe la base activa.
