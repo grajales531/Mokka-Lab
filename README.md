@@ -51,6 +51,7 @@ La tienda queda en `http://localhost:3000`, el acceso administrativo en `http://
 | `npm run test:api-docs` | Rechaza documentación OpenAPI desactualizada. |
 | `npm run test:a11y` | Revisa landmarks, nombres accesibles, textos alternativos, IDs y foco visible. |
 | `npm run test:frontend` | Comprueba seis páginas, redirecciones administrativas y todos sus recursos locales. |
+| `npm run test:ui` | Verifica contratos DOM, pestañas administrativas, CSP sin eventos inline, codificación y tokens Apple Glass. |
 | `npm run test:load` | Ejecuta 240 lecturas con concurrencia 20 y exige cero fallos y p95 menor a 1 segundo. |
 | `npm run db:generate` | Regenera Prisma Client. |
 | `npm run db:migrate -- --name nombre` | Crea y aplica una migración de desarrollo. |

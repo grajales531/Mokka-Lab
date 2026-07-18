@@ -101,7 +101,7 @@
                         <small id="inventoryContextHint">Selecciona el lugar donde se venderá el producto.</small>
                     </div>
                     <div class="search-wrapper">
-                        <input type="text" id="inventorySearch" class="search-input" placeholder="Buscar producto por nombre o ID...">
+                        <input type="text" id="inventorySearch" class="search-input" aria-label="Buscar producto en inventario" placeholder="Buscar producto por nombre o ID...">
                     </div>
                     <div class="inventory-filters" id="inventoryFilters">
                         <button class="filter-btn active" data-category="Todos">Todos</button>
@@ -206,7 +206,7 @@
                     <button class="btn-submit" type="submit">Guardar versión de receta</button>
                 </form>
                 <div class="inventory-data-grid">
-                    <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>DISPONIBILIDAD REAL</span><h3>Ingredientes por lote</h3></div><input id="ingredientSearch" class="search-input compact-search" placeholder="Buscar ingrediente o SKU"></div><div id="inventoryIngredientList" class="ingredient-list"></div></div>
+                    <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>DISPONIBILIDAD REAL</span><h3>Ingredientes por lote</h3></div><input id="ingredientSearch" class="search-input compact-search" aria-label="Buscar ingrediente o SKU" placeholder="Buscar ingrediente o SKU"></div><div id="inventoryIngredientList" class="ingredient-list"></div></div>
                     <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>ÚLTIMOS MOVIMIENTOS</span><h3>Kardex</h3></div></div><div id="inventoryKardexList" class="inventory-kardex-list"></div></div>
                 </div>
             </section>
@@ -324,7 +324,7 @@
                                         <p class="drop-text">Arrastra tu imagen aquí o haz clic</p>
                                         <span class="file-info" id="fileInfo"></span>
                                     </div>
-                                    <input type="file" id="prodImagenFile" accept="image/*" style="display: none;">
+                                    <input type="file" id="prodImagenFile" accept="image/*" aria-label="Seleccionar imagen del producto" style="display: none;">
                                     <div class="thumbnail-preview" id="thumbnailPreview" style="display: none;">
                                         <img id="previewImg" src="" alt="Vista previa">
                                         <button type="button" class="btn-remove-preview" id="btnRemovePreview" title="Quitar imagen">×</button>
@@ -656,29 +656,29 @@
                         <input type="hidden" id="promotionId">
                         <div class="configurator-panel-heading"><div><span>MOTOR COMERCIAL</span><h3 id="promotionFormTitle">Nueva promoción</h3></div><button type="button" class="btn-cancel" id="btnNewPromotion">Limpiar</button></div>
                         <div class="form-grid compact-grid">
-                            <div class="form-group"><label>Código</label><input id="promotionCode" maxlength="50" required></div>
-                            <div class="form-group"><label>Nombre</label><input id="promotionName" maxlength="150" required></div>
-                            <div class="form-group"><label>Tipo</label><select id="promotionType"><option value="PERCENTAGE">Porcentaje</option><option value="FIXED_AMOUNT">Monto fijo</option><option value="FREE_DELIVERY">Envío gratis</option></select></div>
-                            <div class="form-group"><label>Valor</label><input id="promotionValue" type="number" min="0" step="0.01" required></div>
-                            <div class="form-group"><label>Subtotal mínimo</label><input id="promotionMinimum" type="number" min="0" step="0.01" value="0"></div>
-                            <div class="form-group"><label>Descuento máximo</label><input id="promotionMaximum" type="number" min="0" step="0.01"></div>
-                            <div class="form-group"><label>Inicio</label><input id="promotionStarts" type="datetime-local" required></div>
-                            <div class="form-group"><label>Fin</label><input id="promotionEnds" type="datetime-local"></div>
-                            <div class="form-group"><label>Estado</label><select id="promotionStatus"><option value="DRAFT">Borrador</option><option value="ACTIVE">Activa</option><option value="PAUSED">Pausada</option><option value="ARCHIVED">Archivada</option></select></div>
-                            <div class="form-group"><label>Combinación</label><select id="promotionStack"><option value="EXCLUSIVE">Exclusiva</option><option value="STACKABLE">Combinable</option></select></div>
-                            <div class="form-group"><label>Prioridad</label><input id="promotionPriority" type="number" min="0" value="100"></div>
+                            <div class="form-group"><label for="promotionCode">Código</label><input id="promotionCode" maxlength="50" required></div>
+                            <div class="form-group"><label for="promotionName">Nombre</label><input id="promotionName" maxlength="150" required></div>
+                            <div class="form-group"><label for="promotionType">Tipo</label><select id="promotionType"><option value="PERCENTAGE">Porcentaje</option><option value="FIXED_AMOUNT">Monto fijo</option><option value="FREE_DELIVERY">Envío gratis</option></select></div>
+                            <div class="form-group"><label for="promotionValue">Valor</label><input id="promotionValue" type="number" min="0" step="0.01" required></div>
+                            <div class="form-group"><label for="promotionMinimum">Subtotal mínimo</label><input id="promotionMinimum" type="number" min="0" step="0.01" value="0"></div>
+                            <div class="form-group"><label for="promotionMaximum">Descuento máximo</label><input id="promotionMaximum" type="number" min="0" step="0.01"></div>
+                            <div class="form-group"><label for="promotionStarts">Inicio</label><input id="promotionStarts" type="datetime-local" required></div>
+                            <div class="form-group"><label for="promotionEnds">Fin</label><input id="promotionEnds" type="datetime-local"></div>
+                            <div class="form-group"><label for="promotionStatus">Estado</label><select id="promotionStatus"><option value="DRAFT">Borrador</option><option value="ACTIVE">Activa</option><option value="PAUSED">Pausada</option><option value="ARCHIVED">Archivada</option></select></div>
+                            <div class="form-group"><label for="promotionStack">Combinación</label><select id="promotionStack"><option value="EXCLUSIVE">Exclusiva</option><option value="STACKABLE">Combinable</option></select></div>
+                            <div class="form-group"><label for="promotionPriority">Prioridad</label><input id="promotionPriority" type="number" min="0" value="100"></div>
                             <label class="form-group checkbox-group"><input id="promotionCouponRequired" type="checkbox"><span>Requiere cupón</span></label>
-                            <div class="form-group"><label>Límite global</label><input id="promotionUsageLimit" type="number" min="1"></div>
-                            <div class="form-group"><label>Límite por cliente</label><input id="promotionUserLimit" type="number" min="1"></div>
-                            <div class="form-group full-width"><label>Canales</label><select id="promotionChannels" multiple><option value="WEB">Web</option><option value="COUNTER">Mostrador</option><option value="DELIVERY">Delivery</option></select></div>
-                            <div class="form-group full-width"><label>Modalidades</label><select id="promotionModes" multiple><option value="PICKUP">Recoger</option><option value="DINE_IN">Comer aquí</option><option value="DELIVERY">Domicilio</option></select></div>
-                            <div class="form-group full-width"><label>Productos (opcional)</label><select id="promotionProducts" multiple></select></div>
-                            <div class="form-group full-width"><label>Categorías (opcional)</label><select id="promotionCategories" multiple></select></div>
-                            <div class="form-group full-width"><label>Descripción</label><textarea id="promotionDescription" maxlength="500"></textarea></div>
+                            <div class="form-group"><label for="promotionUsageLimit">Límite global</label><input id="promotionUsageLimit" type="number" min="1"></div>
+                            <div class="form-group"><label for="promotionUserLimit">Límite por cliente</label><input id="promotionUserLimit" type="number" min="1"></div>
+                            <div class="form-group full-width"><label for="promotionChannels">Canales</label><select id="promotionChannels" multiple><option value="WEB">Web</option><option value="COUNTER">Mostrador</option><option value="DELIVERY">Delivery</option></select></div>
+                            <div class="form-group full-width"><label for="promotionModes">Modalidades</label><select id="promotionModes" multiple><option value="PICKUP">Recoger</option><option value="DINE_IN">Comer aquí</option><option value="DELIVERY">Domicilio</option></select></div>
+                            <div class="form-group full-width"><label for="promotionProducts">Productos (opcional)</label><select id="promotionProducts" multiple></select></div>
+                            <div class="form-group full-width"><label for="promotionCategories">Categorías (opcional)</label><select id="promotionCategories" multiple></select></div>
+                            <div class="form-group full-width"><label for="promotionDescription">Descripción</label><textarea id="promotionDescription" maxlength="500"></textarea></div>
                         </div><button class="btn-submit" type="submit">Guardar promoción</button>
                     </form>
                     <div class="promotion-side-column">
-                        <form id="promotionSimulatorForm" class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>VISTA PREVIA</span><h3>Simulador</h3></div></div><div class="form-grid compact-grid"><div class="form-group"><label>Subtotal</label><input id="simulationSubtotal" type="number" min="0" value="250"></div><div class="form-group"><label>Envío</label><input id="simulationDelivery" type="number" min="0" value="40"></div><div class="form-group"><label>Canal</label><select id="simulationChannel"><option>WEB</option><option>COUNTER</option><option>DELIVERY</option></select></div><div class="form-group"><label>Modalidad</label><select id="simulationMode"><option>PICKUP</option><option>DINE_IN</option><option>DELIVERY</option></select></div><div class="form-group full-width"><label>Cupón</label><input id="simulationCoupon"></div></div><button class="btn-submit" type="submit">Simular</button><div id="promotionSimulationResult" class="promotion-simulation-result"></div></form>
+                        <form id="promotionSimulatorForm" class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>VISTA PREVIA</span><h3>Simulador</h3></div></div><div class="form-grid compact-grid"><div class="form-group"><label for="simulationSubtotal">Subtotal</label><input id="simulationSubtotal" type="number" min="0" value="250"></div><div class="form-group"><label for="simulationDelivery">Envío</label><input id="simulationDelivery" type="number" min="0" value="40"></div><div class="form-group"><label for="simulationChannel">Canal</label><select id="simulationChannel"><option>WEB</option><option>COUNTER</option><option>DELIVERY</option></select></div><div class="form-group"><label for="simulationMode">Modalidad</label><select id="simulationMode"><option>PICKUP</option><option>DINE_IN</option><option>DELIVERY</option></select></div><div class="form-group full-width"><label for="simulationCoupon">Cupón</label><input id="simulationCoupon"></div></div><button class="btn-submit" type="submit">Simular</button><div id="promotionSimulationResult" class="promotion-simulation-result"></div></form>
                         <div class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>REGLAS PUBLICADAS</span><h3>Promociones</h3></div></div><div id="promotionList" class="promotion-list"></div></div>
                     </div>
                 </div>
@@ -693,12 +693,12 @@
                     <form id="courierCreateForm" class="inventory-glass-card">
                         <div class="configurator-panel-heading"><div><span>EQUIPO DE REPARTO</span><h3>Nuevo repartidor</h3></div></div>
                         <div class="form-grid compact-grid">
-                            <div class="form-group"><label>Nombre</label><input id="courierName" minlength="3" required></div>
-                            <div class="form-group"><label>Usuario</label><input id="courierUsername" minlength="3" pattern="[a-zA-Z0-9._-]+" required></div>
-                            <div class="form-group"><label>Teléfono</label><input id="courierPhone" required></div>
-                            <div class="form-group"><label>Contraseña inicial</label><input id="courierPassword" type="password" minlength="8" required></div>
-                            <div class="form-group"><label>Vehículo</label><input id="courierVehicle" placeholder="Bicicleta, motocicleta..."></div>
-                            <div class="form-group"><label>Placa / identificador</label><input id="courierPlate"></div>
+                            <div class="form-group"><label for="courierName">Nombre</label><input id="courierName" minlength="3" required></div>
+                            <div class="form-group"><label for="courierUsername">Usuario</label><input id="courierUsername" minlength="3" pattern="[a-zA-Z0-9._-]+" required></div>
+                            <div class="form-group"><label for="courierPhone">Teléfono</label><input id="courierPhone" required></div>
+                            <div class="form-group"><label for="courierPassword">Contraseña inicial</label><input id="courierPassword" type="password" minlength="8" required></div>
+                            <div class="form-group"><label for="courierVehicle">Vehículo</label><input id="courierVehicle" placeholder="Bicicleta, motocicleta..."></div>
+                            <div class="form-group"><label for="courierPlate">Placa / identificador</label><input id="courierPlate"></div>
                         </div>
                         <button class="btn-submit" type="submit">Crear acceso de repartidor</button>
                     </form>

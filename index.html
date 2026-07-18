@@ -28,7 +28,7 @@
                 </a>
                 
                 <div class="search-wrapper">
-                    <input type="text" id="searchInput" class="search-input" placeholder="Buscar tu café o postre favorito...">
+                    <input type="text" id="searchInput" class="search-input" aria-label="Buscar productos" placeholder="Buscar tu café o postre favorito...">
                     <span class="search-icon">🔍</span>
                 </div>
                 
@@ -84,7 +84,7 @@
                     <button class="filter-btn" data-category="Bebidas">Bebidas</button>
                     <button class="filter-btn" data-category="Favoritos">⭐ Mis Favoritos</button>
                     
-                    <select id="sortCatalogSelect" class="sort-select">
+                    <select id="sortCatalogSelect" class="sort-select" aria-label="Ordenar catálogo">
                         <option value="default">Recomendados</option>
                         <option value="popularity">Más populares (likes)</option>
                         <option value="price-asc">Menor precio</option>
@@ -175,7 +175,7 @@
                 <div class="cust-section" id="instructionsSection">
                     <h4 class="cust-section-title">Instrucciones especiales</h4>
                     <p class="cust-section-desc">Describe ajustes de preparación. No uses este campo para solicitar ingredientes con costo.</p>
-                    <textarea id="specialInstructions" class="special-instructions" maxlength="500" placeholder="Ej. Servir la salsa aparte"></textarea>
+                    <textarea id="specialInstructions" class="special-instructions" aria-label="Instrucciones especiales" maxlength="500" placeholder="Ej. Servir la salsa aparte"></textarea>
                     <span class="character-counter" id="instructionsCounter">0/500</span>
                 </div>
                 
@@ -214,7 +214,7 @@
                             <span class="star-input" data-rating="5" style="cursor: pointer; font-size: 20px; color: var(--text-secondary);">★</span>
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <input type="text" id="reviewCommentInput" placeholder="Escribe tu reseña..." style="flex: 1; padding: 8px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px;">
+                            <input type="text" id="reviewCommentInput" aria-label="Comentario de la reseña" placeholder="Escribe tu reseña..." style="flex: 1; padding: 8px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px;">
                             <button id="btnSendReview" style="background: var(--primary); color: #130b08; border: none; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s;">Enviar</button>
                         </div>
                     </div>
@@ -393,9 +393,9 @@
                 <div id="buttonDiv" style="display: flex; justify-content: center; margin-bottom: 4px;"></div>
                 <div class="access-divider"><span>o usa tu correo</span></div>
                 <div class="local-auth-form">
-                    <input id="localAuthName" type="text" autocomplete="name" maxlength="150" placeholder="Nombre (sólo para crear cuenta)">
-                    <input id="localAuthEmail" type="email" autocomplete="email" maxlength="191" placeholder="Correo electrónico">
-                    <input id="localAuthPassword" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="Contraseña (mínimo 8 caracteres)">
+                    <input id="localAuthName" type="text" aria-label="Nombre para crear cuenta" autocomplete="name" maxlength="150" placeholder="Nombre (sólo para crear cuenta)">
+                    <input id="localAuthEmail" type="email" aria-label="Correo electrónico" autocomplete="email" maxlength="191" placeholder="Correo electrónico">
+                    <input id="localAuthPassword" type="password" aria-label="Contraseña" autocomplete="current-password" minlength="8" maxlength="72" placeholder="Contraseña (mínimo 8 caracteres)">
                     <div class="local-auth-buttons">
                         <button type="button" class="btn-access-primary" id="btnLocalLogin">Ingresar</button>
                         <button type="button" class="btn-access-secondary" id="btnLocalRegister">Crear cuenta</button>
@@ -405,11 +405,11 @@
                 </div>
                 <div class="password-recovery-form" id="passwordRecoveryForm" hidden>
                     <p>Solicita un enlace seguro o pega el token recibido para crear una contraseña nueva.</p>
-                    <input id="recoveryEmail" type="email" autocomplete="email" maxlength="191" placeholder="Correo electrónico">
+                    <input id="recoveryEmail" type="email" aria-label="Correo para recuperación" autocomplete="email" maxlength="191" placeholder="Correo electrónico">
                     <button type="button" class="btn-access-primary" id="btnRequestPasswordReset">Solicitar recuperación</button>
                     <div class="recovery-reset-fields" id="recoveryResetFields" hidden>
-                        <input id="recoveryToken" type="text" autocomplete="one-time-code" placeholder="Token de recuperación">
-                        <input id="recoveryNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Nueva contraseña">
+                        <input id="recoveryToken" type="text" aria-label="Token de recuperación" autocomplete="one-time-code" placeholder="Token de recuperación">
+                        <input id="recoveryNewPassword" type="password" aria-label="Nueva contraseña" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Nueva contraseña">
                         <button type="button" class="btn-access-primary" id="btnCompletePasswordReset">Actualizar contraseña</button>
                     </div>
                     <button type="button" class="auth-text-button" id="btnCancelPasswordReset">Volver a iniciar sesión</button>
@@ -432,7 +432,7 @@
             <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.4;">
                 Tu opinión nos ayuda a mejorar. Déjanos cualquier queja, sugerencia o comentario de forma anónima y constructiva.
             </p>
-            <textarea id="sugerenciaTextarea" placeholder="Escribe aquí tu sugerencia o comentario..." style="width: 100%; height: 120px; padding: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; resize: none; margin-bottom: 15px; outline: none;"></textarea>
+            <textarea id="sugerenciaTextarea" aria-label="Sugerencia o comentario" placeholder="Escribe aquí tu sugerencia o comentario..." style="width: 100%; height: 120px; padding: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; resize: none; margin-bottom: 15px; outline: none;"></textarea>
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
                 <button id="btnCancelSuggestions" style="background: none; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">Cancelar</button>
                 <button id="btnSendSuggestion" style="background: var(--primary); color: #130b08; border: none; padding: 8px 20px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;">Enviar</button>

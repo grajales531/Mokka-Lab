@@ -21,6 +21,19 @@ for (const file of pages) {
     const text = button.replace(/<[^>]+>/g, "").replace(/&\w+;/g, "").trim();
     check(Boolean(text) || /\b(aria-label|title)=["'][^"']+["']/i.test(opening), `botón sin nombre accesible: ${opening.slice(0, 100)}`);
   }
+  for (const match of html.matchAll(/<(input|select|textarea)\b[^>]*>/gi)) {
+    const control = match[0];
+    if (/type=["']hidden["']/i.test(control)) continue;
+    const id = control.match(/\bid=["']([^"']+)["']/i)?.[1];
+    const directName = /\b(aria-label|title)=["'][^"']+["']/i.test(control)
+      || (/type=["'](?:submit|button)["']/i.test(control) && /\bvalue=["'][^"']+["']/i.test(control));
+    const explicitLabel = id ? new RegExp(`<label[^>]+for=["']${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`, "i").test(html) : false;
+    const before = html.slice(0, match.index);
+    const lastLabelOpen = before.toLowerCase().lastIndexOf("<label");
+    const lastLabelClose = before.toLowerCase().lastIndexOf("</label>");
+    const wrappedLabel = lastLabelOpen > lastLabelClose && html.toLowerCase().indexOf("</label>", match.index) >= 0;
+    check(directName || explicitLabel || wrappedLabel, `control sin nombre accesible: ${control.slice(0, 100)}`);
+  }
 }
 
 for (const file of ["app.js", "admin.js"]) {
