@@ -53,6 +53,8 @@ La tienda queda en `http://localhost:3000`, el acceso administrativo en `http://
 | `npm run test:frontend` | Comprueba seis páginas, redirecciones administrativas y todos sus recursos locales. |
 | `npm run test:ui` | Verifica contratos DOM, pestañas administrativas, CSP sin eventos inline, codificación y tokens Apple Glass. |
 | `npm run test:load` | Ejecuta 240 lecturas con concurrencia 20 y exige cero fallos y p95 menor a 1 segundo. |
+| `npm run audit:data` | Genera un snapshot de integridad sin nombres, correos, direcciones ni secretos. |
+| `npm run security:audit` | Rechaza dependencias con vulnerabilidades conocidas de severidad alta o crítica. |
 | `npm run db:generate` | Regenera Prisma Client. |
 | `npm run db:migrate -- --name nombre` | Crea y aplica una migración de desarrollo. |
 | `npm run db:deploy` | Aplica migraciones existentes. |

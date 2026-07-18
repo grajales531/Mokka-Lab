@@ -171,12 +171,12 @@ Si falta el perfil de cualquier producto o extra, el resultado es `DATOS_INCOMPL
 
 ## Corte técnico actual
 
-- 39 pruebas unitarias aprobadas.
+- 40 pruebas unitarias aprobadas.
 - Smoke MySQL/API aprobado.
 - 136 rutas versionadas y verificadas en OpenAPI.
 - 34 migraciones aplicadas; Prisma reporta el esquema al día.
 - 6 páginas aprobadas por accesibilidad estática.
-- Tienda y administración verificadas en escritorio y móvil sin desbordamiento horizontal ni errores de consola.
+- Tienda y administración verificadas en escritorio y móvil sin desbordamiento horizontal ni errores de consola; la corrección posterior de imágenes y avatar conserva regresión automática y requiere confirmación visual con una sesión Google real.
 - 240 solicitudes de carga local, concurrencia 20 y 0 fallos.
 - `npm audit --audit-level=high`: 0 vulnerabilidades reportadas.
 - Snapshot de integridad: 0 divergencias de categoría, stock y complementos; 0 productos sin oferta activa.
