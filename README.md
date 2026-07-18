@@ -124,11 +124,13 @@ La cobertura final y la evidencia de cada caso están en [`docs/AUDITORIA_CIERRE
 - Reportes administrativos filtrables por periodo, sucursal, canal y modalidad con venta bruta/neta, reembolsos, ticket promedio, puntualidad, conciliación automática de efectivo y exportación CSV auditada.
 - Centro de privacidad para exportar datos en JSON o anonimizar la cuenta, eliminando contacto y contenido personal sin destruir pedidos, pagos ni comprobantes históricos.
 - Estado operativo Apple Glass con latencia MySQL, migraciones, solicitudes, errores, memoria, cola, SLA, caja e invariantes de inventario; las métricas no contienen datos personales.
+- Endpoints separados de vida y disponibilidad, métricas Prometheus protegidas por token y registros JSON correlacionados listos para un recolector externo.
 - Protección de origen para operaciones mutables, rate limit independiente en acceso cliente/admin y recuperación, cookies seguras en producción y bloqueo de `CARD_TEST` fuera de desarrollo.
 - Carga de imágenes por firma real y nombres UUID, con limpieza automática en fallos; almacenamiento local persistente para una instancia o S3 compatible/CDN para despliegues distribuidos.
 - MFA TOTP obligatorio en producción para administradores, con enrolamiento Apple Glass, secreto cifrado en MySQL, desafío adicional en cada nueva sesión y ocho códigos de recuperación de un solo uso almacenados únicamente como hashes.
 - Puertas automatizadas de accesibilidad estática y carga local; la carga base validada procesa 240 solicitudes con concurrencia 20 sin fallos y con p95 inferior a un segundo.
 - Respaldo MySQL con manifiesto SHA-256 y ensayo real de restauración en una base temporal aislada; el procedimiento verificado no sobrescribe la base activa.
+- Ciclo automatizable de respaldo, restauración, cifrado CMS, copia externa y retención; se niega a transferir un volcado SQL sin cifrar.
 
 ## Decisiones de seguridad
 

@@ -33,6 +33,7 @@ import { securityHeaders, trustedProxyHops } from "../src/security/http-hardenin
 import { runtimeConfiguration } from "../src/config/runtime.js";
 import { buildOperationalHealth } from "../src/operations/health-report.js";
 import { createProductImageUpload, productImageStorageConfiguration } from "../src/security/product-image-upload.js";
+import { createOperationalMetrics, monitoringTokenGuard, prometheusMetrics } from "../src/operations/metrics.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -344,9 +345,31 @@ test("rechaza configuraciones inseguras antes de arrancar producción", () => {
     NOTIFICATION_EMAIL_MODE: "disabled",
     SESSION_SECRET: "a-secure-and-environment-specific-secret-123",
     DATABASE_URL: "mysql://app:secret@db/mokka",
+    MONITORING_TOKEN: "monitoring-secret-that-is-long-enough-123",
   };
   assert.throws(() => runtimeConfiguration({ ...base, APP_BASE_URL: "http://mokka.test" }), /HTTPS/);
   assert.equal(runtimeConfiguration({ ...base, APP_BASE_URL: "https://mokka.test" }).isProduction, true);
+});
+
+test("expone métricas sin datos personales y protege el endpoint con token", () => {
+  const metrics = createOperationalMetrics(new Date("2026-07-17T12:00:00.000Z"));
+  metrics.requests = 5;
+  metrics.errors = 1;
+  metrics.totalDurationMs = 125;
+  metrics.status["2xx"] = 4;
+  metrics.status["5xx"] = 1;
+  const output = prometheusMetrics(metrics, new Date("2026-07-17T12:01:00.000Z"));
+  assert.match(output, /mokkalab_up 1/);
+  assert.match(output, /mokkalab_http_requests_total\{status_class="5xx"\} 1/);
+  assert.doesNotMatch(output, /email|nombre|direccion|pedido/i);
+
+  let allowed = false;
+  const guard = monitoringTokenGuard("monitoring-secret-that-is-long-enough-123");
+  const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, set() { return this; }, json(body) { this.body = body; return this; } };
+  guard({ get: () => "Bearer monitoring-secret-that-is-long-enough-123" }, response, () => { allowed = true; });
+  assert.equal(allowed, true);
+  guard({ get: () => "Bearer incorrecto" }, response, () => undefined);
+  assert.equal(response.statusCode, 401);
 });
 
 test("detecta alertas críticas en el estado operativo", async () => {

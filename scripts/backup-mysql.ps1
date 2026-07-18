@@ -15,7 +15,7 @@ $containerFile = '/tmp/mokka-lab-backup.sql'
 
 Push-Location $projectRoot
 try {
-    & docker compose exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers --events --set-gtid-purged=OFF "$MYSQL_DATABASE" > /tmp/mokka-lab-backup.sql'
+    & docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers --events --set-gtid-purged=OFF "$MYSQL_DATABASE" > /tmp/mokka-lab-backup.sql'
     if ($LASTEXITCODE -ne 0) { throw 'mysqldump no pudo generar el respaldo.' }
     & docker cp "mokka-lab-mysql:$containerFile" $backupPath
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo copiar el respaldo desde MySQL.' }

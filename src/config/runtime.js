@@ -30,6 +30,7 @@ export function runtimeConfiguration(env = process.env) {
     catch { throw new Error("APP_BASE_URL debe ser una URL HTTPS válida en producción."); }
     if (appBaseUrl.protocol !== "https:") throw new Error("APP_BASE_URL debe usar HTTPS en producción.");
     requiredProductionDatabase(env);
+    if (String(env.MONITORING_TOKEN || "").length < 32) throw new Error("MONITORING_TOKEN debe ser único y tener al menos 32 caracteres en producción.");
   }
 
   return Object.freeze({ isProduction, port, requestLogMode });

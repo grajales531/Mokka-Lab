@@ -6,6 +6,10 @@ El panel **Configuración → Estado operativo** consulta `/api/admin/operacion/
 
 Cada respuesta conserva `X-Correlation-Id`. En producción, `REQUEST_LOG_MODE=all` genera una línea JSON por solicitud con método, ruta normalizada, estado y duración. `REQUEST_LOG_MODE=errors` limita la salida a fallos 5xx y `off` desactiva el registro HTTP.
 
+Un balanceador puede comprobar vida del proceso en `/api/salud/vivo` y disponibilidad de MySQL en `/api/salud`. Para Prometheus o un recolector compatible, configura un `MONITORING_TOKEN` aleatorio de al menos 32 caracteres y consulta `/api/metricas` con `Authorization: Bearer <token>`. Sin token la ruta responde como inexistente; con uno incorrecto responde 401. Las métricas usan etiquetas fijas y no incluyen usuarios, pedidos, correos ni direcciones.
+
+En varias instancias, el recolector debe consultar cada réplica y agregar las series. Los registros JSON se escriben a la salida estándar para que la plataforma de alojamiento los centralice; el repositorio no inventa un proveedor externo ni envía telemetría por sí solo.
+
 ## Correo transaccional SMTP
 
 En desarrollo se usa `NOTIFICATION_EMAIL_MODE=log`: confirma el recorrido sin imprimir destinatarios, asuntos ni contenido. Para producción configura `NOTIFICATION_EMAIL_MODE=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM` y, cuando el servidor lo exija, `SMTP_USER`/`SMTP_PASSWORD`. Las credenciales permanecen únicamente en el entorno y nunca deben confirmarse en Git.
@@ -53,3 +57,23 @@ La prueba crea una base aislada con prefijo controlado `mokka_verify_`, importa 
 - Antes de un despliegue: `npm run check`, `npm test`, `npm run db:deploy`, respaldo y luego despliegue.
 
 La retención, cifrado externo, región y frecuencia definitiva deben ajustarse al negocio y la normativa aplicable; el proyecto no inventa un proveedor de almacenamiento.
+
+## Ciclo automatizado y copia externa cifrada
+
+`scripts/backup-cycle.ps1` encadena la creación, la restauración aislada, el cifrado CMS, la copia a una carpeta externa y la retención. La carpeta externa puede ser un volumen de red o un almacenamiento remoto montado por la plataforma; el script nunca recibe credenciales del proveedor.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-cycle.ps1 `
+  -EncryptionCertificate C:\ruta-segura\mokka-backup-public.cer `
+  -MirrorDirectory X:\respaldos-mokkalab `
+  -RetentionDays 30
+```
+
+Sin `EncryptionCertificate` el ciclo puede crear y probar un respaldo local, pero se niega a copiar SQL sin cifrar fuera del directorio. Después de verificar el archivo CMS elimina el SQL plano salvo que se indique `-KeepPlaintext`. Conserva el certificado privado fuera del servidor y prueba periódicamente el archivo externo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test-encrypted-backup-restore.ps1 `
+  -EncryptedBackup X:\respaldos-mokkalab\mokka-lab-AAAAMMDD-HHMMSS.sql.p7m
+```
+
+La prueba de descifrado requiere que el certificado con su clave privada esté instalado para el usuario que la ejecuta. La tarea programada, el destino externo y la custodia de esa clave son decisiones del ambiente real y no se simulan en el repositorio.

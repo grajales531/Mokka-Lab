@@ -56,6 +56,7 @@ import { persistentRateLimit } from "./src/security/persistent-rate-limit.js";
 import { runtimeConfiguration } from "./src/config/runtime.js";
 import { registerFrontendRoutes, registerPlatformRoutes } from "./src/http/frontend-routes.js";
 import { buildOperationalHealth } from "./src/operations/health-report.js";
+import { createOperationalMetrics, monitoringTokenGuard, prometheusMetrics, requestMetricsMiddleware } from "./src/operations/metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -64,7 +65,7 @@ const mercadoPago = createMercadoPagoGateway(process.env, { isProduction });
 const mfaRequired = isProduction || String(process.env.MFA_REQUIRED || "false").toLowerCase() === "true";
 const mfaMasterSecret = process.env.SESSION_SECRET || "development-only-session-secret";
 const emailTransport = createEmailTransport({ isProduction });
-const operationalMetrics = { startedAt: new Date(), requests: 0, errors: 0, totalDurationMs: 0, status: { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0 } };
+const operationalMetrics = createOperationalMetrics();
 const productImages = createProductImageUpload(__dirname);
 const productImageUpload = productImages.middleware;
 
@@ -87,19 +88,7 @@ app.use(securityHeaders({
   imageSources: productImages.configuration.mode === "s3" ? [new URL(productImages.configuration.publicBaseUrl).origin] : [],
 }));
 
-app.use((req, res, next) => {
-  const started = process.hrtime.bigint();
-  res.once("finish", () => {
-    const durationMs = Number(process.hrtime.bigint() - started) / 1e6;
-    operationalMetrics.requests += 1;
-    operationalMetrics.totalDurationMs += durationMs;
-    const statusGroup = `${Math.floor(res.statusCode / 100)}xx`;
-    operationalMetrics.status[statusGroup] = (operationalMetrics.status[statusGroup] || 0) + 1;
-    if (res.statusCode >= 500) operationalMetrics.errors += 1;
-    if (requestLogMode === "all" || (requestLogMode === "errors" && res.statusCode >= 500)) console.log(JSON.stringify({ type: "http_request", correlationId: req.correlationId, method: req.method, path: req.path.replace(/\d+/g, ":id"), status: res.statusCode, durationMs: Number(durationMs.toFixed(2)), at: new Date().toISOString() }));
-  });
-  next();
-});
+app.use(requestMetricsMiddleware(operationalMetrics, { logMode: requestLogMode }));
 
 app.use(bodyParser.json({ limit: "1mb" }));
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -1855,7 +1844,15 @@ async function processNotificationQueue(db, { limit = 100, now = new Date() } = 
 }
 
 registerFrontendRoutes(app, { rootDir: __dirname, productImageDirectory: productImages.localDir, requireAdmin, noStore });
-registerPlatformRoutes(app, { rootDir: __dirname, db: prisma, asyncRoute, noStore });
+registerPlatformRoutes(app, {
+  rootDir: __dirname,
+  db: prisma,
+  asyncRoute,
+  noStore,
+  monitoringTokenGuard: monitoringTokenGuard(process.env.MONITORING_TOKEN),
+  metrics: operationalMetrics,
+  prometheusMetrics,
+});
 
 app.get("/api/admin/operacion/salud", requireReportsRead, noStore, asyncRoute(async (_req, res) => {
   res.json(await buildOperationalHealth(prisma, operationalMetrics));

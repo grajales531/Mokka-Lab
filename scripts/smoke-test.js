@@ -5,6 +5,7 @@ import { encryptTotpSecret, totpCode } from "../src/security/totp.js";
 import { syncLegacyProductStockProjection } from "../src/catalog/stock.js";
 
 process.env.PORT = "0";
+process.env.MONITORING_TOKEN = "smoke-monitoring-token-that-is-long-enough";
 
 const marker = `smoke-${Date.now()}`;
 const email = `${marker}@mokka.local`;
@@ -85,6 +86,12 @@ try {
   assert.equal(health.baseDeDatos, "mysql");
   const versionedHealth = await customer.request("/api/v1/salud");
   assert.equal(versionedHealth.baseDeDatos, "mysql");
+  const liveness = await customer.request("/api/salud/vivo");
+  assert.equal(liveness.proceso, "activo");
+  await customer.request("/api/metricas", { expected: 401 });
+  const metricsResponse = await fetch(`${baseUrl}/api/metricas`, { headers: { Authorization: `Bearer ${process.env.MONITORING_TOKEN}` } });
+  assert.equal(metricsResponse.status, 200);
+  assert.match(await metricsResponse.text(), /mokkalab_http_requests_total/);
   const apiIndex = await customer.request("/api/v1");
   assert.equal(apiIndex.version, "1");
   const openapi = await customer.request("/api/v1/openapi.json");
