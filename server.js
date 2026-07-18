@@ -57,6 +57,7 @@ import { runtimeConfiguration } from "./src/config/runtime.js";
 import { registerFrontendRoutes, registerPlatformRoutes } from "./src/http/frontend-routes.js";
 import { buildOperationalHealth } from "./src/operations/health-report.js";
 import { createOperationalMetrics, monitoringTokenGuard, prometheusMetrics, requestMetricsMiddleware } from "./src/operations/metrics.js";
+import { registerEngagementRoutes } from "./src/routes/engagement.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -5442,127 +5443,21 @@ app.post(
   }),
 );
 
-app.post(
-  "/api/productos/:id/like",
+registerEngagementRoutes(app, {
+  asyncRoute,
+  db: prisma,
+  getCatalog,
+  parseId,
+  productDto,
+  productInclude,
+  recordAudit,
+  refreshAutomaticFeatured,
   requireRegisteredUser,
-  asyncRoute(async (req, res) => {
-    const productId = parseId(req.params.id);
-    const product = await prisma.product.findFirst({ where: { id: productId, active: true } });
-    if (!product) return res.status(404).json({ error: "Producto no encontrado." });
-    const key = { productId_userId: { productId, userId: req.session.userId } };
-    const existing = await prisma.productLike.findUnique({ where: key });
-    if (existing) await prisma.productLike.delete({ where: key });
-    else await prisma.productLike.create({ data: { productId, userId: req.session.userId } });
-    await refreshAutomaticFeatured();
-    const count = await prisma.productLike.count({ where: { productId } });
-    res.json({ success: true, liked: !existing, likes: count });
-  }),
-);
-
-app.post(
-  "/api/productos/:id/favorito",
+  requireReviewsModerate,
   requireUser,
-  asyncRoute(async (req, res) => {
-    const productId = parseId(req.params.id);
-    const key = { productId_userId: { productId, userId: req.session.userId } };
-    const existing = await prisma.productFavorite.findUnique({ where: key });
-    if (existing) await prisma.productFavorite.delete({ where: key });
-    else await prisma.productFavorite.create({ data: { productId, userId: req.session.userId } });
-    res.json({ success: true, favorite: !existing });
-  }),
-);
-
-app.post(
-  "/api/productos/:id/resenas",
-  requireRegisteredUser,
-  asyncRoute(async (req, res) => {
-    const productId = parseId(req.params.id);
-    const rating = Number.parseInt(req.body.estrellas || req.body.calificacion, 10);
-    const comment = String(req.body.comentario || "").trim();
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      return res.status(400).json({ error: "La calificación debe estar entre 1 y 5." });
-    }
-    if (comment.length < 3 || comment.length > 1000) return res.status(400).json({ error: "La reseÃ±a debe tener entre 3 y 1000 caracteres." });
-    const [product, user, deliveredOrder] = await Promise.all([
-      prisma.product.findFirst({ where: { id: productId, active: true } }),
-      prisma.user.findUnique({ where: { id: req.session.userId } }),
-      prisma.order.findFirst({ where: { userId: req.session.userId, status: "DELIVERED", items: { some: { productId } } }, orderBy: { createdAt: "desc" }, select: { id: true } }),
-    ]);
-    if (!product) return res.status(404).json({ error: "Producto no encontrado." });
-    if (!deliveredOrder) return res.status(409).json({ error: "Puedes reseÃ±ar este producto despuÃ©s de recibir un pedido que lo incluya." });
-    await prisma.productReview.upsert({
-      where: { userId_productId: { userId: user.id, productId } },
-      update: { orderId: deliveredOrder.id, displayName: user.name, photo: user.photo || null, rating, comment, verifiedPurchase: true, status: "PUBLISHED", moderationReason: null, moderatedById: null, moderatedAt: null },
-      create: { productId, userId: user.id, orderId: deliveredOrder.id, displayName: user.name, photo: user.photo || null, rating, comment, verifiedPurchase: true },
-    });
-    const updated = await prisma.product.findUnique({ where: { id: productId }, include: productInclude(req.session.userId) });
-    res.json(productDto(updated));
-  }),
-);
-
-app.get(
-  "/api/admin/productos/:id/resenas",
-  requireReviewsModerate,
-  asyncRoute(async (req, res) => {
-    const productId = parseId(req.params.id);
-    if (!await prisma.product.findUnique({ where: { id: productId } })) return res.status(404).json({ error: "Producto no encontrado." });
-    const reviews = await prisma.productReview.findMany({ where: { productId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-    res.json(reviews.map(reviewDto));
-  }),
-);
-
-app.put(
-  "/api/admin/productos/:productId/resenas/:reviewId/moderar",
-  requireReviewsModerate,
-  asyncRoute(async (req, res) => {
-    const productId = parseId(req.params.productId), reviewId = parseId(req.params.reviewId);
-    const status = String(req.body.estado || "").toUpperCase();
-    const reason = String(req.body.motivo || "").trim();
-    if (!new Set(["PUBLISHED", "HIDDEN"]).has(status)) return res.status(400).json({ error: "Estado de moderaciÃ³n no vÃ¡lido." });
-    if (status === "HIDDEN" && reason.length < 5) return res.status(400).json({ error: "Indica un motivo de al menos 5 caracteres para ocultar la reseÃ±a." });
-    const review = await prisma.productReview.findFirst({ where: { id: reviewId, productId } });
-    if (!review) return res.status(404).json({ error: "ReseÃ±a no encontrada." });
-    await prisma.$transaction(async (tx) => {
-      await tx.productReview.update({ where: { id: reviewId }, data: { status, moderationReason: status === "HIDDEN" ? reason : null, moderatedById: req.session.userId, moderatedAt: new Date() } });
-      await recordAudit(tx, req, { action: status === "HIDDEN" ? "PRODUCT_REVIEW_HIDDEN" : "PRODUCT_REVIEW_RESTORED", entityType: "ProductReview", entityId: reviewId, metadata: { productId, reason: status === "HIDDEN" ? reason : null } });
-    });
-    const reviews = await prisma.productReview.findMany({ where: { productId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-    res.json(reviews.map(reviewDto));
-  }),
-);
-
-app.delete(
-  "/api/admin/productos/:id/resenas",
-  requireReviewsModerate,
-  asyncRoute(async (req, res) => {
-    const productId = parseId(req.params.id);
-    if (!req.body.fecha) return res.status(400).json({ error: "Falta la fecha de la reseña." });
-    await prisma.$transaction(async (tx) => {
-      const deleted = await tx.productReview.updateMany({ where: { productId, createdAt: new Date(req.body.fecha) }, data: { status: "HIDDEN", moderationReason: "Ocultada desde endpoint de moderaciÃ³n legado", moderatedById: req.session.userId, moderatedAt: new Date() } });
-      await recordAudit(tx, req, {
-        action: "PRODUCT_REVIEW_HIDDEN_LEGACY",
-        entityType: "ProductReview",
-        entityId: `${productId}:${req.body.fecha}`,
-        metadata: { productId, deletedCount: deleted.count },
-      });
-    });
-    res.json(await getCatalog(req.session.userId));
-  }),
-);
-
-app.post(
-  "/api/sugerencias",
-  requireUser,
-  asyncRoute(async (req, res) => {
-    const comment = String(req.body.comentario || "").trim();
-    if (!comment) return res.status(400).json({ error: "El comentario no puede estar vacío." });
-    const suggestion = await prisma.customerSuggestion.create({
-      data: { userId: req.session.userId, comment },
-    });
-    res.json({ success: true, sugerencia: suggestionDto(suggestion) });
-  }),
-);
-
+  reviewDto,
+  suggestionDto,
+});
 app.use("/api", (_req, res) => res.status(404).json({ error: "Ruta de API no encontrada." }));
 
 app.use((error, _req, res, _next) => {

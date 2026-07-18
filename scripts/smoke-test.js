@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
 import { encryptTotpSecret, totpCode } from "../src/security/totp.js";
 import { syncLegacyProductStockProjection } from "../src/catalog/stock.js";
+import { ApiSession } from "./smoke/api-session.js";
+import { verifyPlatform } from "./smoke/platform.js";
 
 process.env.PORT = "0";
 process.env.MONITORING_TOKEN = "smoke-monitoring-token-that-is-long-enough";
@@ -44,59 +46,14 @@ const operationalPauseIds = [];
 const { startServer, stopServer } = await import("../server.js");
 const { prisma } = await import("../db/prisma.js");
 
-class ApiSession {
-  constructor(baseUrl) {
-    this.baseUrl = baseUrl;
-    this.cookie = "";
-  }
-
-  async request(path, { method = "GET", body, expected = 200, headers: extraHeaders = {} } = {}) {
-    const headers = { Accept: "application/json", ...extraHeaders };
-    if (body !== undefined) headers["Content-Type"] = "application/json; charset=utf-8";
-    if (this.cookie) headers.Cookie = this.cookie;
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const setCookie = response.headers.get("set-cookie");
-    if (setCookie) this.cookie = setCookie.split(";", 1)[0];
-    const correlationId = response.headers.get("x-correlation-id");
-    if (correlationId) auditCorrelationIds.add(correlationId);
-    const payload = await response.json();
-    assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(payload)}`);
-    return payload;
-  }
-}
-
 let server;
 try {
   server = await startServer();
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
-  const customer = new ApiSession(baseUrl);
-
-  const homeResponse = await fetch(baseUrl);
-  assert.equal(homeResponse.status, 200);
-  assert.match(homeResponse.headers.get("content-security-policy") || "", /script-src-attr 'none'/);
-  assert.equal(homeResponse.headers.get("x-content-type-options"), "nosniff");
-  assert.equal(homeResponse.headers.get("cross-origin-opener-policy"), "same-origin-allow-popups");
-
-  const health = await customer.request("/api/salud");
-  assert.equal(health.baseDeDatos, "mysql");
-  const versionedHealth = await customer.request("/api/v1/salud");
-  assert.equal(versionedHealth.baseDeDatos, "mysql");
-  const liveness = await customer.request("/api/salud/vivo");
-  assert.equal(liveness.proceso, "activo");
-  await customer.request("/api/metricas", { expected: 401 });
-  const metricsResponse = await fetch(`${baseUrl}/api/metricas`, { headers: { Authorization: `Bearer ${process.env.MONITORING_TOKEN}` } });
-  assert.equal(metricsResponse.status, 200);
-  assert.match(await metricsResponse.text(), /mokkalab_http_requests_total/);
-  const apiIndex = await customer.request("/api/v1");
-  assert.equal(apiIndex.version, "1");
-  const openapi = await customer.request("/api/v1/openapi.json");
-  assert.equal(openapi.openapi, "3.1.0");
-  assert.ok(Object.keys(openapi.paths).length >= 100, "OpenAPI debe inventariar las rutas versionadas.");
+  const createSession = () => new ApiSession(baseUrl, { onCorrelationId: (id) => auditCorrelationIds.add(id) });
+  const customer = createSession();
+  await verifyPlatform({ baseUrl, session: customer, monitoringToken: process.env.MONITORING_TOKEN });
   await customer.request("/api/usuarios/sesion", { method: "POST", expected: 403, headers: { Origin: "https://sitio-no-autorizado.example", "Sec-Fetch-Site": "cross-site" }, body: { tipo: "invitado" } });
   const rateLimitEmail = `${marker}-rate-limit@mokka.local`;
   for (let attempt = 0; attempt < 12; attempt += 1) await customer.request("/api/usuarios/login", { method: "POST", expected: 401, body: { email: rateLimitEmail, contrasena: "Incorrecta123" } });
@@ -202,7 +159,7 @@ try {
   const privacyExport = await customer.request("/api/usuarios/privacidad/exportar");
   assert.equal(privacyExport.perfil.email, email);
   assert.ok(Array.isArray(privacyExport.pedidos));
-  const privacySession = new ApiSession(baseUrl);
+  const privacySession = createSession();
   const privacyEmail = `${marker}-privacy@mokka.local`;
   const privacyRegistration = await privacySession.request("/api/usuarios/registro", { method: "POST", expected: 201, body: { nombre: "Privacidad Smoke", email: privacyEmail, contrasena: "PrivacySmoke123" } });
   temporaryPrivacyUserId = privacyRegistration.usuario.id;
@@ -273,7 +230,7 @@ try {
   await customer.request("/api/carrito/checkout", { method: "POST", expected: 409, headers: { "Idempotency-Key": checkoutKey }, body: { ...checkoutBody, propinaPorcentaje: 15 } });
   const tracking = await customer.request(`/api/pedidos/${orderId}/seguimiento`);
   assert.equal(tracking.folio, checkout.pedido.folio);
-  const publicVisitor = new ApiSession(baseUrl);
+  const publicVisitor = createSession();
   const publicTracking = await publicVisitor.request(`/api/pedidos/seguimiento/publico/${checkout.seguimientoToken}`);
   assert.equal(publicTracking.folio, checkout.pedido.folio);
   assert.equal(publicTracking.estado, checkout.pedido.estado);
@@ -299,7 +256,7 @@ try {
   }
 
   await customer.request("/api/usuarios/logout", { method: "POST" });
-  const relogin = new ApiSession(baseUrl);
+  const relogin = createSession();
   await relogin.request("/api/usuarios/login", {
     method: "POST",
     body: { email, contrasena: updatedPassword },
@@ -307,7 +264,7 @@ try {
   const historyAfterLogin = await relogin.request("/api/pedidos/historial");
   assert.ok(historyAfterLogin.some((order) => order.id === orderId));
 
-  const admin = new ApiSession(baseUrl);
+  const admin = createSession();
   await admin.request("/api/admin/login", {
     method: "POST",
     body: { usuario: process.env.ADMIN_USERNAME, contrasena: process.env.ADMIN_PASSWORD },
@@ -324,7 +281,7 @@ try {
   const mfaSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", mfaUsername = `${marker}-mfa`.slice(0,100);
   const mfaUser = await prisma.user.create({ data: { name:"MFA Smoke",username:mfaUsername,passwordHash:await bcrypt.hash("MfaSmoke123",12),provider:"LOCAL",role:"MANAGER",active:true,mfaSecretCipher:encryptTotpSecret(mfaSecret,process.env.SESSION_SECRET||"development-only-session-secret"),mfaEnabledAt:new Date() } });
   temporaryMfaUserId=mfaUser.id;
-  const mfaSession=new ApiSession(baseUrl);
+  const mfaSession=createSession();
   const mfaChallenge=await mfaSession.request("/api/admin/login",{method:"POST",expected:202,body:{usuario:mfaUsername,contrasena:"MfaSmoke123"}});
   assert.equal(mfaChallenge.mfaRequerido,true);
   await mfaSession.request("/api/admin/login",{method:"POST",body:{usuario:mfaUsername,contrasena:"MfaSmoke123",codigoMfa:totpCode(mfaSecret)}});
@@ -334,7 +291,7 @@ try {
   const staffUsername=`${marker}-staff`.slice(0,100);
   let temporaryStaff=await admin.request("/api/admin/personal",{method:"POST",expected:201,body:{nombre:"Personal Smoke",usuario:staffUsername,telefono:"9991114444",contrasena:"StaffSmoke123",rol:"CASHIER"}});temporaryStaffUserId=temporaryStaff.id;assert.equal(temporaryStaff.rol,"CASHIER");
   await prisma.user.update({where:{id:temporaryStaffUserId},data:{mfaSecretCipher:encryptTotpSecret(mfaSecret,process.env.SESSION_SECRET||"development-only-session-secret"),mfaRecoveryCodeHashes:["hash-temporal"],mfaEnabledAt:new Date()}});
-  const staffSession=new ApiSession(baseUrl);
+  const staffSession=createSession();
   const staffChallenge=await staffSession.request("/api/admin/login",{method:"POST",expected:202,body:{usuario:staffUsername,contrasena:"StaffSmoke123"}});assert.equal(staffChallenge.mfaRequerido,true);
   await staffSession.request("/api/admin/login",{method:"POST",body:{usuario:staffUsername,contrasena:"StaffSmoke123",codigoMfa:totpCode(mfaSecret)}});
   const staffBackofficeSession=await staffSession.request("/api/admin/sesion");assert.equal(staffBackofficeSession.rol,"CASHIER");assert.ok(staffBackofficeSession.capacidades.includes("backoffice.access"));assert.ok(staffBackofficeSession.capacidades.includes("cash_shifts.manage"));assert.equal(staffBackofficeSession.capacidades.includes("users.manage"),false);assert.equal(staffBackofficeSession.capacidades.includes("settings.manage"),false);
@@ -729,7 +686,7 @@ try {
   const courier = await admin.request("/api/admin/repartidores", { method: "POST", expected: 201, body: { sucursalId: adminBranch.id, nombre: "Repartidor Smoke", usuario: temporaryCourierUsername, telefono: "9991113333", contrasena: "SmokeCourier123", vehiculo: "Bicicleta" } });
   const assignedDelivery = await admin.request(`/api/admin/pedidos/${deliveryOrderId}/asignar-repartidor`, { method: "POST", body: { repartidorId: courier.id } });
   assert.equal(assignedDelivery.estado, "ASSIGNED");
-  const courierSession = new ApiSession(baseUrl);
+  const courierSession = createSession();
   await courierSession.request("/api/admin/login", { method: "POST", body: { usuario: temporaryCourierUsername, contrasena: "SmokeCourier123" } });
   const courierDeliveries = await courierSession.request("/api/repartidor/entregas");
   const courierDelivery = courierDeliveries.find((entry) => entry.id === assignedDelivery.id);
