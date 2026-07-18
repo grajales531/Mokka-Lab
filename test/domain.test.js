@@ -25,6 +25,7 @@ import {
   slugifyCategory,
 } from "../src/catalog/context.js";
 import { MODIFIER_GROUPS, PRODUCT_VARIANTS } from "../src/catalog/default-configuration.js";
+import { authoritativeAddonIds, validateAddonSelection } from "../src/catalog/addons.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -265,6 +266,26 @@ test("la categoría relacional manda sobre la proyección textual", () => {
   assert.equal(categoryAvailableForContext(product), true);
   assert.equal(categoryAvailableForContext({ ...product, categoryEntity: { ...product.categoryEntity, active: false } }), false);
   assert.equal(categoryAvailableForContext({ ...product, categoryEntity: { ...product.categoryEntity, branchRules: [] } }), false);
+});
+
+test("valida complementos vendibles con los límites del grupo autoritativo", () => {
+  const product = {
+    allowedExtrasFrom: [{ extraId: 99 }],
+    addonGroups: [{
+      group: {
+        active: true,
+        name: "Toppings",
+        minSelections: 1,
+        maxSelections: 2,
+        required: true,
+        items: [{ extraProductId: 25, active: true }, { extraProductId: 26, active: true }, { extraProductId: 27, active: false }],
+      },
+    }],
+  };
+  assert.deepEqual(authoritativeAddonIds(product), [25, 26]);
+  assert.equal(validateAddonSelection(product, []).valid, false);
+  assert.equal(validateAddonSelection(product, [25]).valid, true);
+  assert.equal(validateAddonSelection(product, [25, 26, 99]).valid, false);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

@@ -442,6 +442,9 @@ model Product {
   orderItemExtras    OrderItemExtra[]
   suggestionsFrom    ProductSuggestion[]    @relation("SuggestionSource")
   suggestionsTo      ProductSuggestion[]    @relation("SuggestionTarget")
+  addonGroups        ProductAddonGroup[]
+  addonGroupItems    AddonGroupItem[]        @relation("AddonExtraProduct")
+  // Compatibility projection. ProductAddonGroup/AddonGroupItem are authoritative.
   allowedExtrasFrom  ProductAllowedExtra[]  @relation("AllowedExtraSource")
   allowedExtrasTo    ProductAllowedExtra[]  @relation("AllowedExtraTarget")
   categoryEntity     Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -1050,6 +1053,49 @@ model ProductModifierGroup {
   @@id([productId, groupId])
   @@index([groupId])
   @@map("product_modifier_groups")
+}
+
+model AddonGroup {
+  id            Int                 @id @default(autoincrement())
+  code          String              @unique @db.VarChar(80)
+  name          String              @db.VarChar(100)
+  description   String?             @db.VarChar(500)
+  minSelections Int                 @default(0)
+  maxSelections Int                 @default(1)
+  required      Boolean             @default(false)
+  active        Boolean             @default(true)
+  sortOrder     Int                 @default(0)
+  items         AddonGroupItem[]
+  products      ProductAddonGroup[]
+
+  @@index([active, sortOrder])
+  @@map("addon_groups")
+}
+
+model AddonGroupItem {
+  groupId       Int
+  extraProductId Int
+  priceOverride Decimal?   @db.Decimal(10, 2)
+  active        Boolean    @default(true)
+  sortOrder     Int        @default(0)
+  group         AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  extraProduct  Product    @relation("AddonExtraProduct", fields: [extraProductId], references: [id], onDelete: Restrict)
+
+  @@id([groupId, extraProductId])
+  @@index([extraProductId, active])
+  @@map("addon_group_items")
+}
+
+model ProductAddonGroup {
+  productId Int
+  groupId   Int
+  sortOrder Int        @default(0)
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  group     AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([productId, groupId])
+  @@index([groupId])
+  @@map("product_addon_groups")
 }
 
 model Allergen {

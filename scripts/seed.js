@@ -12,6 +12,7 @@ import {
   PRODUCT_DIETARY_TAGS,
   PRODUCT_VARIANTS,
 } from "../src/catalog/default-configuration.js";
+import { syncDefaultAddonGroup } from "../src/catalog/addons.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -136,7 +137,6 @@ async function seedProducts() {
   for (const product of products) {
     const productId = Number(product.id);
     await prisma.productSuggestion.deleteMany({ where: { productId } });
-    await prisma.productAllowedExtra.deleteMany({ where: { productId } });
 
     const suggestions = [...new Set((product.sugerencias || []).map(Number))];
     for (const [position, suggestedId] of suggestions.entries()) {
@@ -146,11 +146,11 @@ async function seedProducts() {
     }
 
     const allowedExtras = [...new Set((product.extrasPermitidos || []).map(Number))];
-    for (const extraId of allowedExtras) {
-      if (products.some((candidate) => Number(candidate.id) === extraId)) {
-        await prisma.productAllowedExtra.create({ data: { productId, extraId } });
-      }
-    }
+    await prisma.$transaction((tx) => syncDefaultAddonGroup(tx, {
+      productId,
+      productName: product.nombre,
+      extraIds: allowedExtras.filter((extraId) => products.some((candidate) => Number(candidate.id) === extraId)),
+    }));
 
     for (const review of uniqueReviews(product)) {
       const createdAt = review.fecha ? new Date(review.fecha) : new Date();

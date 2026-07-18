@@ -50,6 +50,7 @@ import {
   slugifyCategory,
 } from "./src/catalog/context.js";
 import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
+import { authoritativeAddonGroups, authoritativeAddonIds, syncDefaultAddonGroup, validateAddonSelection } from "./src/catalog/addons.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -321,6 +322,7 @@ function productDto(product) {
   const ingredientAvailable = recipeCapacity === null || recipeCapacity > 0;
   const available = effective.available && ingredientAvailable && categoryAvailableForContext(product);
   const effectiveStock = recipeCapacity === null ? effective.stock : Math.min(effective.stock, recipeCapacity);
+  const addonGroups = authoritativeAddonGroups(product);
   return {
     id: product.id,
     nombre: product.name,
@@ -369,7 +371,20 @@ function productDto(product) {
       nombre: entry.tag.name,
     })),
     sugerencias: (product.suggestionsFrom || []).map((entry) => entry.suggestedId),
-    extrasPermitidos: (product.allowedExtrasFrom || []).map((entry) => entry.extraId),
+    extrasPermitidos: authoritativeAddonIds(product),
+    gruposExtras: addonGroups.map((group) => ({
+      id: group.id,
+      codigo: group.code,
+      nombre: group.name,
+      descripcion: group.description,
+      minimo: group.minSelections,
+      maximo: group.maxSelections,
+      obligatorio: group.required,
+      opciones: group.items.filter((item) => item.active !== false).map((item) => ({
+        productoId: item.extraProductId,
+        precioAlternativo: item.priceOverride === null || item.priceOverride === undefined ? null : Number(item.priceOverride),
+      })),
+    })),
     likes: Number(product.legacyLikeCount || 0) + relationLikeCount,
     likedByMe: Boolean(product.likes?.length),
     favoritedByMe: Boolean(product.favorites?.length),
@@ -382,6 +397,14 @@ function productInclude(userId, context = {}) {
   return {
     suggestionsFrom: { orderBy: { position: "asc" } },
     allowedExtrasFrom: true,
+    addonGroups: {
+      orderBy: { sortOrder: "asc" },
+      include: {
+        group: {
+          include: { items: { where: { active: true }, orderBy: [{ sortOrder: "asc" }, { extraProductId: "asc" }] } },
+        },
+      },
+    },
     reviews: { where: { status: "PUBLISHED" }, orderBy: { createdAt: "desc" } },
     _count: { select: { likes: true } },
     likes: userId ? { where: { userId }, select: { userId: true } } : false,
@@ -854,7 +877,7 @@ async function prepareRepeatedOrder(order, userId) {
       continue;
     }
 
-    const allowedExtraIds = new Set((product.allowedExtrasFrom || []).map((entry) => entry.extraId));
+    const allowedExtraIds = new Set(authoritativeAddonIds(product));
     const extras = [];
     for (const historicalExtra of historical.extras || []) {
       const extra = historicalExtra.productId ? productsById.get(historicalExtra.productId) : null;
@@ -2507,11 +2530,38 @@ app.get(
         allowedExtrasFrom: {
           include: { extra: { include: productInclude(req.session?.userId, context) } },
         },
+        addonGroups: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            group: {
+              include: {
+                items: {
+                  where: { active: true },
+                  orderBy: [{ sortOrder: "asc" }, { extraProductId: "asc" }],
+                  include: { extraProduct: { include: productInclude(req.session?.userId, context) } },
+                },
+              },
+            },
+          },
+        },
       },
     });
     if (!product) return res.status(404).json({ error: "Producto principal no encontrado." });
     const suggestions = product.suggestionsFrom.map((entry) => productDto(entry.suggested));
-    let extras = product.allowedExtrasFrom.map((entry) => productDto(entry.extra));
+    const addonGroups = authoritativeAddonGroups(product).map((group) => ({
+      id: group.id,
+      codigo: group.code,
+      nombre: group.name,
+      descripcion: group.description,
+      minimo: group.minSelections,
+      maximo: group.maxSelections,
+      obligatorio: group.required,
+      opciones: group.items
+        .filter((item) => item.active !== false)
+        .map((item) => ({ ...productDto(item.extraProduct), precioAlternativo: item.priceOverride === null ? null : Number(item.priceOverride) })),
+    }));
+    let extras = addonGroups.flatMap((group) => group.opciones);
+    if (!extras.length) extras = product.allowedExtrasFrom.map((entry) => productDto(entry.extra));
     if (!extras.length && !productBelongsToCategory(product, "extras")) {
       extras = (
         await prisma.product.findMany({
@@ -2523,7 +2573,7 @@ app.get(
         })
       ).map(productDto);
     }
-    res.json({ productoPrincipal: productDto(product), sugerencias: suggestions, extras });
+    res.json({ productoPrincipal: productDto(product), sugerencias: suggestions, gruposExtras: addonGroups, extras });
   }),
 );
 
@@ -2579,6 +2629,11 @@ app.post(
       where: { id: { in: ids }, active: true },
       include: {
         categoryEntity: true,
+        allowedExtrasFrom: true,
+        addonGroups: {
+          orderBy: { sortOrder: "asc" },
+          include: { group: { include: { items: { where: { active: true }, orderBy: [{ sortOrder: "asc" }, { extraProductId: "asc" }] } } } },
+        },
         branchOffers: { where: { branchId: cart.branchId, channel: cart.channel }, take: 1 },
       },
     });
@@ -2605,6 +2660,11 @@ app.post(
         where: { id: selectedId },
         include: {
           categoryEntity: true,
+          allowedExtrasFrom: true,
+          addonGroups: {
+            orderBy: { sortOrder: "asc" },
+            include: { group: { include: { items: { where: { active: true }, orderBy: [{ sortOrder: "asc" }, { extraProductId: "asc" }] } } } },
+          },
           branchOffers: { where: { branchId: cart.branchId, channel: cart.channel }, take: 1 },
         },
       });
@@ -2614,13 +2674,8 @@ app.post(
       }
     }
 
-    const allowedExtras = await prisma.productAllowedExtra.findMany({ where: { productId }, select: { extraId: true } });
-    if (allowedExtras.length) {
-      const allowedIds = new Set(allowedExtras.map((entry) => entry.extraId));
-      if (extraIds.some((id) => !allowedIds.has(id))) {
-        return res.status(400).json({ error: "Uno de los extras no está permitido para este producto." });
-      }
-    }
+    const addonValidation = validateAddonSelection(main, extraIds);
+    if (!addonValidation.valid) return res.status(400).json({ error: addonValidation.errors[0] });
 
     const configuredSuggestions = await prisma.productSuggestion.findMany({ where: { productId }, select: { suggestedId: true } });
     if (configuredSuggestions.length) {
@@ -4315,8 +4370,8 @@ app.post(
       if (!product || !effective?.available) return res.status(409).json({ error: `El producto ${product?.name || productId} no está disponible en mostrador.` });
       const configuration = await resolveProductConfiguration(productId, raw.varianteId ? parseId(raw.varianteId, "varianteId") : null, parseIdList(raw.modificadoresIds || [], "modificadoresIds"));
       const extraIds = parseIdList(raw.extrasIds || [], "extrasIds");
-      const allowed = new Set(product.allowedExtrasFrom.map((entry) => entry.extraId));
-      if (extraIds.some((id) => !allowed.has(id))) return res.status(400).json({ error: `Uno de los extras no está permitido para ${product.name}.` });
+      const addonValidation = validateAddonSelection(product, extraIds);
+      if (!addonValidation.valid) return res.status(400).json({ error: `${product.name}: ${addonValidation.errors[0]}` });
       const extras = extraIds.length ? await prisma.product.findMany({ where: { id: { in: extraIds }, active: true }, include: { branchOffers: { where: { branchId, channel: "COUNTER" }, take: 1 } } }) : [];
       if (extras.length !== extraIds.length || extras.some((extra) => !effectiveProductOffer(extra).available)) return res.status(409).json({ error: `Uno de los extras de ${product.name} no está disponible.` });
       const configuredBase = effective.price + Number(configuration.variant?.priceDelta || 0);
@@ -5004,9 +5059,9 @@ app.post(
         discountPercent: numericDiscount,
         stock: numericStock,
         suggestionsFrom: { create: suggestionIds.map((suggestedId, position) => ({ suggestedId, position })) },
-          allowedExtrasFrom: { create: extraIds.map((extraId) => ({ extraId })) },
         },
       });
+      await syncDefaultAddonGroup(tx, { productId: product.id, productName: product.name, extraIds });
       const branches = await tx.branch.findMany({ where: { active: true }, select: { id: true } });
       if (branches.length) {
         await tx.branchProductOffer.createMany({
@@ -5079,10 +5134,7 @@ app.put(
         create: ids.map((suggestedId, position) => ({ suggestedId, position })),
       };
     }
-    if (req.body.extrasPermitidos !== undefined) {
-      const ids = parseIdList(req.body.extrasPermitidos);
-      data.allowedExtrasFrom = { deleteMany: {}, create: ids.map((extraId) => ({ extraId })) };
-    }
+    const requestedExtraIds = req.body.extrasPermitidos === undefined ? null : parseIdList(req.body.extrasPermitidos);
     await prisma.$transaction(async (tx) => {
       if (req.body.categoria !== undefined) {
         const categoryEntity = await tx.category.upsert({
@@ -5092,7 +5144,14 @@ app.put(
         });
         data.categoryId = categoryEntity.id;
       }
-      await tx.product.update({ where: { id }, data });
+      const updatedProduct = await tx.product.update({ where: { id }, data });
+      if (requestedExtraIds) {
+        await syncDefaultAddonGroup(tx, {
+          productId: id,
+          productName: updatedProduct.name,
+          extraIds: requestedExtraIds,
+        });
+      }
       if (data.stock !== undefined) {
         await tx.branchProductOffer.updateMany({ where: { productId: id }, data: { stock: data.stock } });
       }

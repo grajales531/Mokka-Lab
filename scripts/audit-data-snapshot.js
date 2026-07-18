@@ -23,15 +23,18 @@ const products = await prisma.product.findMany({
     stock: true,
     legacyLikeCount: true,
     featuredAutomatic: true,
+    allowedExtrasFrom: { select: { extraId: true } },
     _count: {
       select: {
         likes: true,
         allowedExtrasFrom: true,
+        addonGroups: true,
         modifierGroups: true,
         recipeVersions: true,
       },
     },
     branchOffers: { select: { stock: true, branchId: true, channel: true, active: true } },
+    addonGroups: { select: { group: { select: { active: true, items: { where: { active: true }, select: { extraProductId: true } } } } } },
   },
 });
 
@@ -54,6 +57,13 @@ const snapshot = {
       })),
     productsWithAllowedExtras: products.filter((product) => product._count.allowedExtrasFrom > 0).length,
     allowedExtraLinks: products.reduce((sum, product) => sum + product._count.allowedExtrasFrom, 0),
+    productsWithAddonGroups: products.filter((product) => product._count.addonGroups > 0).length,
+    addonGroupLinks: products.reduce((sum, product) => sum + product._count.addonGroups, 0),
+    addonProjectionDrift: products.filter((product) => {
+      const projected = [...new Set(product.addonGroups.flatMap((link) => link.group.active ? link.group.items.map((item) => item.extraProductId) : []))].sort((a, b) => a - b);
+      const legacy = product.allowedExtrasFrom.map((entry) => entry.extraId).sort((a, b) => a - b);
+      return projected.length !== legacy.length || projected.some((id, index) => id !== legacy[index]);
+    }).length,
     productsWithModifierGroups: products.filter((product) => product._count.modifierGroups > 0).length,
     productsWithRecipes: products.filter((product) => product._count.recipeVersions > 0).length,
     stockProjectionDrift: products.filter((product) => {

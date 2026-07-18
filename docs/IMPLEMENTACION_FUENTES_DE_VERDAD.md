@@ -56,3 +56,29 @@ La relación es obligatoria y usa borrado restringido. Esto impide dejar product
 - Smoke test MySQL/API aprobado, incluida la sincronización al renombrar y la inicialización de una sucursal.
 - Auditoría de datos: 0 productos sin categoría y 0 divergencias de proyección.
 - 29 migraciones aplicadas correctamente en MySQL.
+
+## Complementos vendibles y modificadores
+
+Fecha de cierre de la fase: 17 de julio de 2026.
+
+### Decisión
+
+Los modificadores de receta (`ModifierGroup`) y los complementos vendibles no son el mismo concepto. Un modificador como "sin cebolla" o "leche de avena" altera la preparación; un complemento como "papas extra" es otro producto con precio, receta, existencias y trazabilidad propios. Convertir ambos en opciones simples habría perdido control de inventario e historial.
+
+La nueva fuente autoritativa para complementos vendibles es `ProductAddonGroup` + `AddonGroup` + `AddonGroupItem`. Permite agrupar, ordenar y establecer mínimos/máximos mientras cada opción sigue apuntando a un producto real. `ProductAllowedExtra` se conserva temporalmente como proyección plana para clientes anteriores.
+
+### Cambios realizados
+
+- Los 30 vínculos históricos de 15 productos se migraron a 15 grupos autoritativos sin descartar ninguno.
+- Catálogo y endpoint de complementos publican `gruposExtras`; `extras` y `extrasPermitidos` continúan como compatibilidad.
+- Carrito y POS validan pertenencia y límites contra los grupos autoritativos.
+- Repetir pedido consulta primero los grupos y conserva el retiro seguro de opciones descontinuadas.
+- Crear/editar/sembrar productos sincroniza atómicamente la proyección plana y el grupo autoritativo.
+- La migración `20260718040000_add_authoritative_addon_groups` es aditiva y reversible a nivel de lectura: no elimina la tabla histórica.
+
+### Evidencia
+
+- 31 pruebas unitarias aprobadas, incluida validación de mínimo, máximo y opciones no autorizadas.
+- Smoke test MySQL/API aprobado, incluida publicación agrupada y rechazo de un extra fuera del grupo.
+- Auditoría de datos: 15 productos agrupados, 15 enlaces de grupo y 0 divergencias contra los 30 vínculos compatibles.
+- 30 migraciones aplicadas correctamente en MySQL.

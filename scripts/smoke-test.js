@@ -120,6 +120,21 @@ try {
 
   const guest = await customer.request("/api/usuarios/sesion", { method: "POST", body: { tipo: "invitado" } });
   guestId = guest.usuario.id;
+  const complements = await customer.request(`/api/productos/${available.id}/complementos?sucursal=${branch.codigo}&canal=WEB&modalidad=PICKUP`);
+  if (available.extrasPermitidos?.length) {
+    assert.ok(complements.gruposExtras.length > 0, "Los extras vendibles deben publicarse en grupos autoritativos.");
+    assert.deepEqual(
+      [...new Set(complements.gruposExtras.flatMap((group) => group.opciones.map((option) => option.id)))].sort((a, b) => a - b),
+      [...available.extrasPermitidos].sort((a, b) => a - b),
+    );
+    const disallowedExtra = catalog.find((product) => product.categoria === "Extras" && !available.extrasPermitidos.includes(product.id));
+    if (disallowedExtra) {
+      await customer.request("/api/carrito/agregar-pedido", {
+        method: "POST", expected: 400,
+        body: { productoPrincipalId: available.id, productosAdicionalesIds: [], extrasIds: [disallowedExtra.id] },
+      });
+    }
+  }
   if (unavailable) {
     await customer.request("/api/carrito/agregar-pedido", {
       method: "POST",
