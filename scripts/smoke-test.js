@@ -97,9 +97,9 @@ try {
     "El catálogo sólo debe exponer imágenes locales o del origen remoto aprobado.",
   );
   assert.ok(catalog.filter((product) => product.destacadoAutomatico).every((product) => product.destacadoCalculadoEn), "Todo destacado automático debe registrar cuándo fue calculado.");
-  const available = catalog.find((product) => product.stock > 0 && product.categoria !== "Extras" && product.variantes?.length && product.gruposModificadores?.length)
-    || catalog.find((product) => product.stock > 0 && product.categoria !== "Extras");
-  assert.ok(available, "Se necesita al menos un producto disponible para la prueba.");
+  const available = catalog.find((product) => product.stock > 1 && product.categoria !== "Extras" && product.variantes?.length && product.gruposModificadores?.length)
+    || catalog.find((product) => product.stock > 1 && product.categoria !== "Extras");
+  assert.ok(available, "Se necesita un producto con al menos dos unidades para probar compra y repetición sin alterar la regla de agotados.");
   authoritativeStockProductId = available.id;
   const unavailable = catalog.find((product) => product.stock === 0);
 

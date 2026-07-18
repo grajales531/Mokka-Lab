@@ -43,6 +43,14 @@ const products = await prisma.product.findMany({
   },
 });
 
+const automatedTestUserWhere = {
+  OR: [
+    { email: { startsWith: "smoke-" } },
+    { username: { startsWith: "smoke-" } },
+    { username: { startsWith: "mfa-enroll-" } },
+  ],
+};
+
 const snapshot = {
   generatedAt: new Date().toISOString(),
   counts,
@@ -86,6 +94,16 @@ const snapshot = {
   cardTest: {
     payments: await prisma.payment.count({ where: { method: "CARD_TEST" } }),
     paid: await prisma.payment.count({ where: { method: "CARD_TEST", status: "PAID" } }),
+  },
+  automatedTestResidue: {
+    users: await prisma.user.count({ where: automatedTestUserWhere }),
+    orders: await prisma.order.count({ where: { user: automatedTestUserWhere } }),
+    products: await prisma.product.count({ where: { name: { startsWith: "smoke-" } } }),
+    categories: await prisma.category.count({ where: { slug: { startsWith: "smoke-" } } }),
+    modifierGroups: await prisma.modifierGroup.count({ where: { code: { startsWith: "smoke-" } } }),
+    ingredients: await prisma.ingredient.count({ where: { sku: { startsWith: "smoke-" } } }),
+    suppliers: await prisma.supplier.count({ where: { code: { startsWith: "smoke-" } } }),
+    promotions: await prisma.promotion.count({ where: { code: { startsWith: "smoke-" } } }),
   },
   suggestionStatus: await prisma.customerSuggestion.groupBy({ by: ["status"], _count: { _all: true } }),
   supportTypes: await prisma.supportTicket.groupBy({ by: ["type"], _count: { _all: true } }),
