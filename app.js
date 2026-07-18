@@ -139,6 +139,7 @@ const btnSuccessTracking = document.getElementById('btnSuccessTracking');
 
 // Inicializar la aplicación
 document.addEventListener('DOMContentLoaded', async () => {
+    window.MokkaSounds?.init();
     await cargarContextoCatalogo();
     await inicializarSesionYCarrito();
     if (!productos.length) await cargarProductos();
@@ -657,6 +658,7 @@ async function agregarExtraDirecto(id) {
 
         carrito = await response.json();
         renderizarCarrito();
+        window.MokkaSounds?.play('add');
         mostrarToast('Extra agregado al carrito', 'success');
     } catch (error) {
         console.error(error);
@@ -995,6 +997,7 @@ async function confirmarPedidoPersonalizado() {
         carrito = await response.json();
         renderizarCarrito();
         cerrarModal();
+        window.MokkaSounds?.play('add');
         mostrarToast('Pedido personalizado agregado al carrito', 'success');
         
         if (!cartSidebar.classList.contains('open')) {
@@ -1253,6 +1256,8 @@ function mostrarToast(mensaje, tipo = 'info') {
 
     toastContainer.appendChild(toast);
 
+    if (tipo === 'error') window.MokkaSounds?.play('error');
+
     setTimeout(() => {
         toast.classList.add('fade-out');
         toast.addEventListener('transitionend', () => {
@@ -1455,6 +1460,7 @@ function mostrarPantallaExito(pedido, seguimientoUrl) {
     successModalOverlay.classList.add('open');
     overlayBackdrop.classList.add('open');
     btnSuccessTracking.hidden = !seguimientoUrl;
+    window.MokkaSounds?.play('purchase');
 
     // Activar animación stroke SVG
     setTimeout(() => {
@@ -1872,6 +1878,7 @@ async function darLike(event, id) {
             product.likedByMe = data.liked;
         }
         filtrarProductos();
+        window.MokkaSounds?.play(data.liked ? 'like' : 'toggle');
         mostrarToast(data.liked ? '¡Gracias por tu voto!' : 'Like retirado', data.liked ? 'success' : 'info');
     } catch (error) {
         console.error(error);
@@ -1889,6 +1896,7 @@ async function toggleFavorito(event, id) {
         const product = productos.find(prod => prod.id === id);
         if (product) product.favoritedByMe = data.favorite;
         filtrarProductos();
+        window.MokkaSounds?.play(data.favorite ? 'favorite' : 'toggle');
         mostrarToast(data.favorite ? '¡Guardado en tus favoritos!' : 'Eliminado de tus favoritos', data.favorite ? 'success' : 'info');
     } catch (error) {
         console.error(error);

@@ -2,6 +2,8 @@
 
 Aplicación web de cafetería con catálogo, personalización de productos, carrito, pedidos, pagos con Mercado Pago, cocina, inventario, ventas, reseñas, favoritos, likes y sugerencias. La persistencia y las sesiones se almacenan en MySQL; los archivos JSON del repositorio se usan solamente como fuente de importación inicial.
 
+La tienda incluye retroalimentación sonora discreta para carrito, favoritos, errores y compras. Los tonos se generan localmente con Web Audio, no cargan archivos ni servicios externos, y pueden silenciarse desde el botón de altavoz; la preferencia se conserva en el navegador sin datos personales.
+
 ## Requisitos
 
 - Node.js 20 o superior.

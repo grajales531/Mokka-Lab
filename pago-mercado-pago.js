@@ -54,6 +54,7 @@ async function verifyPayment() {
     if (order.pago.estado === 'PAID') {
       eyebrow.textContent = 'Pago confirmado';
       showState('success', 'Tu pago fue aprobado', 'El pedido ya está registrado y la cafetería puede continuar con su preparación.');
+      window.MokkaSounds?.play('purchase');
     } else if (['FAILED','CANCELLED'].includes(order.pago.estado)) {
       eyebrow.textContent = 'Pago no completado';
       showState('failure', 'El pago no fue aprobado', 'Tu pedido conserva el estado pendiente. Puedes volver a Mokka Lab para reintentar sin duplicarlo.');

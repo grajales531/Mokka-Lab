@@ -7,6 +7,7 @@ export function registerFrontendRoutes(app, { rootDir, productImageDirectory = p
   app.get("/", send("index.html"));
   app.get("/styles.css", send("styles.css"));
   app.get("/app.js", send("app.js"));
+  app.get("/sound-feedback.js", noStore, send("sound-feedback.js"));
   app.get("/seguimiento.js", noStore, send("seguimiento.js"));
   app.get(["/seguimiento", "/seguimiento.html"], noStore, send("seguimiento.html"));
   app.get("/pago/mercado-pago", noStore, send("pago-mercado-pago.html"));

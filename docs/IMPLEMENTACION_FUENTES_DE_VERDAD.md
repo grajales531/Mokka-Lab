@@ -171,7 +171,7 @@ Si falta el perfil de cualquier producto o extra, el resultado es `DATOS_INCOMPL
 
 ## Corte técnico actual
 
-- 40 pruebas unitarias aprobadas.
+- 42 pruebas unitarias aprobadas.
 - Smoke MySQL/API aprobado.
 - 136 rutas versionadas y verificadas en OpenAPI.
 - 34 migraciones aplicadas; Prisma reporta el esquema al día.
