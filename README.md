@@ -41,9 +41,10 @@ La tienda queda en `http://localhost:3000`, el acceso administrativo en `http://
 | --- | --- |
 | `npm start` | Ejecuta el servidor. |
 | `npm run dev` | Ejecuta el servidor con recarga por cambios. |
-| `npm run check` | Valida sintaxis y la trazabilidad de CU-01 a CU-45. |
+| `npm run check` | Valida sintaxis, OpenAPI y la cobertura de CU-01–CU-45 y CU-001–CU-2000. |
 | `npm test` | Ejecuta las pruebas unitarias de dominio, validación, permisos y auditoría. |
 | `npm run test:traceability` | Verifica que los 45 casos estén ordenados y asignados a fases. |
+| `npm run test:master-use-cases` | Comprueba que catálogo y matriz cubran CU-001–CU-2000 sin huecos, duplicados ni decisiones sin justificación. |
 | `npm run test:smoke` | Ejecuta una compra completa contra MySQL y limpia los datos de prueba. |
 | `npm run test:mfa` | Verifica el enrolamiento y acceso administrativo con MFA obligatorio. |
 | `npm run api:docs` | Regenera `docs/openapi.json` desde las rutas Express. |
@@ -72,6 +73,8 @@ La cobertura final y la evidencia de cada caso están en [`docs/AUDITORIA_CIERRE
 - Catálogo contextual por sucursal/canal con categorías normalizadas, ofertas locales, variantes y grupos de modificadores.
 - Configurador de bebidas y alimentos con tamaños/presentaciones, leches, espresso, shots, dulzor, bombas de jarabe, hielo, espuma fría, crema, drizzle, toppings, intensidad de chai/matcha, cocción, pan, queso, salsas, acompañamientos, retiros, extras y notas especiales.
 - Alérgenos y etiquetas dietéticas visibles; la personalización completa se conserva en carrito y pedido como instantánea histórica.
+- Declaración alimentaria en checkout para alergia, intolerancia o preferencia; una alergia exige confirmar el riesgo de contacto cruzado y entra a una cola operativa con aceptación, preparación y sellado auditables.
+- Información nutrimental por porción y personalización, publicada sólo cuando existe fuente HTTPS, responsable y fecha de verificación; los datos faltantes se muestran como incompletos y nunca se sustituyen por ceros inventados.
 - Configuración comercial en MySQL para moneda, impuesto incluido, tasa, propinas, compra como invitado y programación de pedidos.
 - Panel administrativo Apple Glass para asignar grupos a cada producto, crear/editar/archivar variantes y modificar la configuración comercial sin tocar código.
 - Edición administrativa de la sucursal, horario semanal, promesas por modalidad y parámetros radiales de delivery, con auditoría en MySQL.
@@ -131,6 +134,8 @@ La cobertura final y la evidencia de cada caso están en [`docs/AUDITORIA_CIERRE
 - Puertas automatizadas de accesibilidad estática y carga local; la carga base validada procesa 240 solicitudes con concurrencia 20 sin fallos y con p95 inferior a un segundo.
 - Respaldo MySQL con manifiesto SHA-256 y ensayo real de restauración en una base temporal aislada; el procedimiento verificado no sobrescribe la base activa.
 - Ciclo automatizable de respaldo, restauración, cifrado CMS, copia externa y retención; se niega a transferir un volcado SQL sin cifrar.
+- Registro administrativo de cumplimiento, inocuidad y continuidad con responsable, vencimiento, evidencia, bitácora y acciones correctivas; el seed abre 21 controles sin fingir que fueron ejecutados físicamente.
+- Retiro trazable de productos y lotes: activarlo bloquea la venta y pone lotes en cuarentena; la conciliación registra liberación, devolución o destrucción y actualiza el inventario antes del cierre.
 
 ## Decisiones de seguridad
 

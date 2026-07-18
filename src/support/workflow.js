@@ -2,7 +2,7 @@ const SLA_HOURS = Object.freeze({ LOW: 72, NORMAL: 24, HIGH: 4, URGENT: 2 });
 
 export function supportSlaDueAt(priority, createdAt = new Date()) {
   const hours = SLA_HOURS[priority];
-  if (!hours) throw new RangeError("Prioridad de soporte no vÃ¡lida.");
+  if (!hours) throw new RangeError("Prioridad de soporte no válida.");
   return new Date(createdAt.getTime() + hours * 60 * 60_000);
 }
 

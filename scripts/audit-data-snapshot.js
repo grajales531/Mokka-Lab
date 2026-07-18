@@ -12,6 +12,10 @@ const counts = {
   customerSuggestions: await prisma.customerSuggestion.count(),
   supportTickets: await prisma.supportTicket.count(),
   auditEvents: await prisma.auditEvent.count(),
+  complianceControls: await prisma.complianceControl.count(),
+  foodSafetyLogs: await prisma.foodSafetyLog.count(),
+  productRecalls: await prisma.productRecall.count(),
+  nutritionProfiles: await prisma.productNutritionProfile.count(),
 };
 
 const products = await prisma.product.findMany({
@@ -85,6 +89,13 @@ const snapshot = {
   },
   suggestionStatus: await prisma.customerSuggestion.groupBy({ by: ["status"], _count: { _all: true } }),
   supportTypes: await prisma.supportTicket.groupBy({ by: ["type"], _count: { _all: true } }),
+  compliance: {
+    controlsByDomainAndStatus: await prisma.complianceControl.groupBy({ by: ["domain", "status"], _count: { _all: true } }),
+    recallsByStatus: await prisma.productRecall.groupBy({ by: ["status"], _count: { _all: true } }),
+    allergyOrdersByStatus: await prisma.order.groupBy({ where: { dietaryDeclarationType: "ALLERGY" }, by: ["allergenHandlingStatus"], _count: { _all: true } }),
+    activeProducts: await prisma.product.count({ where: { active: true } }),
+    activeProductsWithVerifiedNutrition: await prisma.product.count({ where: { active: true, nutritionProfile: { isNot: null } } }),
+  },
 };
 
 console.log(JSON.stringify(snapshot, null, 2));

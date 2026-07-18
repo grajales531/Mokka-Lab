@@ -1,13 +1,13 @@
 # Auditoría de cierre de los 45 casos de uso
 
-Fecha de corte: 2026-07-18. Esta matriz describe la cobertura implementada después de F0–F8. `IMPLEMENTADO` significa que el flujo principal, sus reglas críticas y su persistencia están disponibles en MySQL.
+Fecha de corte: 2026-07-17. Esta matriz describe la cobertura implementada después de F0–F8 y del cierre de cumplimiento. `IMPLEMENTADO` significa que el flujo principal, sus reglas críticas y su persistencia están disponibles en MySQL. No significa que credenciales, permisos, inspecciones o proveedores externos ya estén activados en un negocio real.
 
 | ID | Cobertura | Evidencia funcional | Verificación principal |
 | --- | --- | --- | --- |
 | CU-01 | IMPLEMENTADO | Inicio, destacados automáticos, categorías, buscador y estados de catálogo en `index.html` / `app.js`. | Accesibilidad estática y carga. |
 | CU-02 | IMPLEMENTADO | `GET /api/sucursales` y cambio de contexto sucursal/canal/modalidad sin mezclar carritos. | Smoke de sucursal y contexto. |
 | CU-03 | IMPLEMENTADO | Catálogo contextual, búsqueda, filtros y oferta efectiva por sucursal. | Smoke y carga de `/api/productos`. |
-| CU-04 | IMPLEMENTADO | Detalle con variantes, modificadores, extras, alérgenos, etiquetas e instrucciones. | Smoke conserva instantánea personalizada. |
+| CU-04 | IMPLEMENTADO | Detalle con variantes, modificadores, extras, alérgenos, etiquetas, instrucciones y nutrición verificada/no disponible de forma honesta. | Unitarias de nutrición, navegador y smoke conservan instantánea personalizada. |
 | CU-05 | IMPLEMENTADO | Registro local/Google, consentimiento, verificación y fusión de carrito invitado. | Smoke de registro y sesión. |
 | CU-06 | IMPLEMENTADO | Sesiones MySQL separadas para cliente/backoffice, RBAC y MFA TOTP con recuperación. | `npm run test:mfa` y smoke. |
 | CU-07 | IMPLEMENTADO | Solicitud y consumo de token de recuperación almacenado sólo como hash. | Pruebas unitarias y smoke. |
@@ -17,8 +17,8 @@ Fecha de corte: 2026-07-18. Esta matriz describe la cobertura implementada despu
 | CU-11 | IMPLEMENTADO | Alta de línea con variante, grupos, extras, instrucciones y validación de stock. | Smoke de carrito. |
 | CU-12 | IMPLEMENTADO | Edición/eliminación, combinación de líneas equivalentes y revalidación en checkout. | Smoke transaccional. |
 | CU-13 | IMPLEMENTADO | Cupón y promoción calculados por el motor compartido según alcance, vigencia y límites. | Unitarias de promociones y smoke. |
-| CU-14 | IMPLEMENTADO | Checkout invitado/registrado, inmediato/programado, propina, delivery y clave idempotente. | Smoke end-to-end. |
-| CU-15 | IMPLEMENTADO | Efectivo y Mercado Pago Checkout Pro con preferencia idempotente, retorno validado, webhook firmado, consulta autoritativa, reintento y reembolso real; `CARD_TEST` permanece sólo en desarrollo. | Unitarias del adaptador, smoke financiero y validación MySQL. |
+| CU-14 | IMPLEMENTADO | Checkout invitado/registrado, inmediato/programado, propina, delivery, declaración alimentaria y clave idempotente. | Smoke end-to-end, incluido protocolo de alergia. |
+| CU-15 | IMPLEMENTADO | Efectivo y Mercado Pago Checkout Pro con preferencia idempotente, retorno validado, webhook firmado, consulta autoritativa, reintento y reembolso; `CARD_TEST` permanece sólo en desarrollo. | Unitarias del adaptador y smoke financiero interno; una liquidación real exige credenciales/dominio del propietario. |
 | CU-16 | IMPLEMENTADO | Pedido con folio, instantáneas, desglose, reserva, promesa, versión y eventos inmutables. | Smoke MySQL. |
 | CU-17 | IMPLEMENTADO | Historial privado y seguimiento público con token opaco, expiración y rotación. | Unitarias de token y smoke. |
 | CU-18 | IMPLEMENTADO | Cancelación autoservicio dentro de ventana, restauración y reversa financiera/promocional. | Smoke de cancelación. |
@@ -44,14 +44,15 @@ Fecha de corte: 2026-07-18. Esta matriz describe la cobertura implementada despu
 | CU-38 | IMPLEMENTADO | Reembolso parcial/completo idempotente, permiso separado y conciliación de efectivo. | Smoke financiero/caja. |
 | CU-39 | IMPLEMENTADO | Backoffice de tickets con SLA, asignación, estado, respuesta pública y nota interna privada. | Smoke de soporte admin. |
 | CU-40 | IMPLEMENTADO | KPIs, venta neta, puntualidad, excepciones, conciliación, filtros y CSV auditado. | Smoke de reportes. |
-| CU-41 | IMPLEMENTADO | Preferencias, plantillas versionadas, cola idempotente, SMTP neutral, referencia de entrega y recuperación de trabajos atascados. | Unitarias de transporte y smoke de entrega/recuperación. |
+| CU-41 | IMPLEMENTADO | Preferencias, plantillas versionadas, cola idempotente, SMTP neutral, referencia de entrega y recuperación de trabajos atascados. | Unitarias de transporte y smoke de entrega/recuperación; la entrega real depende de un SMTP contratado. |
 | CU-42 | IMPLEMENTADO | Auditoría inmutable filtrable con actor, entidad, correlación y metadata segura. | Smoke de auditoría. |
 | CU-43 | IMPLEMENTADO | Apertura, libro, entradas/salidas, venta/reembolso, conteo, diferencia y cierre versionado. | Unitarias de arqueo y smoke. |
 | CU-44 | IMPLEMENTADO | Capacidad por intervalo/estación y pausas de sucursal, modalidad o estación. | Unitarias y smoke de concurrencia. |
-| CU-45 | IMPLEMENTADO | Configuración comercial/fidelidad/notificaciones, API v1/OpenAPI, salud, secretos por entorno, backup y restauración. | Check documental, carga, MFA y restore test. |
+| CU-45 | IMPLEMENTADO | Configuración comercial/fidelidad/notificaciones, API v1/OpenAPI, salud viva/lista, métricas protegidas, secretos por entorno, almacenamiento persistente, backup cifrado y restauración. | Check, OpenAPI, carga, MFA, npm audit, restore test y navegador responsive. |
 
 ## Resultado
 
-- 45 casos implementados de forma interna y verificable.
-- CU-15 usa Mercado Pago; la activación de un despliegue requiere credenciales propias, dominio HTTPS y secreto de webhook, no cambios de código.
-- El transporte SMTP ya está implementado; producción sólo necesita credenciales de un servicio contratado. Dominio/HTTPS, almacenamiento externo y política legal siguen siendo dependencias del despliegue objetivo.
+- 45 casos implementados de forma interna y verificable; la trazabilidad automatizada reporta 45/45 y 0 condicionados en código.
+- CU-15 usa Mercado Pago; la activación de un despliegue requiere credenciales propias, dominio HTTPS y secreto de webhook, no una segunda implementación.
+- El transporte SMTP ya está implementado; producción necesita credenciales de un servicio contratado.
+- Dominio/HTTPS, almacenamiento externo, monitoreo, datos nutricionales, ejecución de controles físicos y política legal siguen siendo dependencias explícitas del despliegue objetivo.

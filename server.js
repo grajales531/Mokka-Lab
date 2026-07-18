@@ -50,6 +50,7 @@ import {
 import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
 import { authoritativeAddonGroups, authoritativeAddonIds, syncDefaultAddonGroup, validateAddonSelection } from "./src/catalog/addons.js";
 import { rankAutomaticallyFeatured } from "./src/catalog/popularity.js";
+import { calculateNutritionSnapshot, nutritionProfileDto } from "./src/catalog/nutrition.js";
 import { noStore, sameOriginMutationGuard, securityHeaders, trustedProxyHops } from "./src/security/http-hardening.js";
 import { createProductImageUpload } from "./src/security/product-image-upload.js";
 import { persistentRateLimit } from "./src/security/persistent-rate-limit.js";
@@ -58,6 +59,7 @@ import { registerFrontendRoutes, registerPlatformRoutes } from "./src/http/front
 import { buildOperationalHealth } from "./src/operations/health-report.js";
 import { createOperationalMetrics, monitoringTokenGuard, prometheusMetrics, requestMetricsMiddleware } from "./src/operations/metrics.js";
 import { registerEngagementRoutes } from "./src/routes/engagement.js";
+import { registerComplianceRoutes } from "./src/routes/compliance.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -152,6 +154,9 @@ function checkoutIdempotency(req, method, tipPercent) {
     scheduledFor: req.body.programadoPara || null,
     tableReference: String(req.body.referenciaMesa || "").trim(),
     customerNotes: String(req.body.notasPedido || "").trim(),
+    dietaryDeclarationType: String(req.body.tipoDeclaracionAlimentaria || "NONE").trim().toUpperCase(),
+    dietaryDetails: String(req.body.detalleDeclaracionAlimentaria || "").trim(),
+    crossContactAcknowledged: req.body.reconoceContactoCruzado === true || String(req.body.reconoceContactoCruzado).toLowerCase() === "true",
     couponCode: String(req.body.cupon || "").trim().toUpperCase(),
     redeemPoints: Number(req.body.puntosCanjear || 0),
   })).digest("hex");
@@ -217,6 +222,8 @@ const requireSuggestionsManage = requireCapability(CAPABILITIES.SUGGESTIONS_MANA
 const requireAuditRead = requireCapability(CAPABILITIES.AUDIT_READ);
 const requireReportsRead = requireCapability(CAPABILITIES.REPORTS_READ);
 const requireReportsExport = requireCapability(CAPABILITIES.REPORTS_EXPORT);
+const requireComplianceExecute = requireCapability(CAPABILITIES.COMPLIANCE_EXECUTE);
+const requireComplianceManage = requireCapability(CAPABILITIES.COMPLIANCE_MANAGE);
 
 function customerDto(user) {
   return {
@@ -293,6 +300,7 @@ function productDto(product) {
       nombre: variant.name,
       diferenciaPrecio: Number(variant.priceDelta),
       predeterminada: variant.isDefault,
+      diferenciaNutricional: variant.nutritionDelta || null,
     })),
     gruposModificadores: (product.modifierGroups || []).map((link) => ({
       id: link.group.id,
@@ -306,6 +314,7 @@ function productDto(product) {
         nombre: option.name,
         diferenciaPrecio: Number(option.priceDelta),
         predeterminada: option.isDefault,
+        diferenciaNutricional: option.nutritionDelta || null,
       })),
     })),
     alergenos: (product.allergens || []).map((entry) => ({
@@ -313,6 +322,7 @@ function productDto(product) {
       nombre: entry.allergen.name,
       puedeContener: entry.mayContain,
     })),
+    nutricion: nutritionProfileDto(product.nutritionProfile),
     etiquetasDieteticas: (product.dietaryTags || []).map((entry) => ({
       codigo: entry.tag.code,
       nombre: entry.tag.name,
@@ -373,6 +383,7 @@ function productInclude(userId, context = {}) {
     },
     allergens: { include: { allergen: true } },
     dietaryTags: { include: { tag: true } },
+    nutritionProfile: true,
     recipeVersions: context.branchId
       ? {
           where: { status: "ACTIVE" },
@@ -790,7 +801,7 @@ async function prepareRepeatedOrder(order, userId) {
     const product = historical.productId ? productsById.get(historical.productId) : null;
     const current = product ? productDto(product) : null;
     if (!product || !current.disponible) {
-      warnings.push(`Se omitiÃ³ "${historical.name}" porque ya no estÃ¡ disponible.`);
+      warnings.push(`Se omitió "${historical.name}" porque ya no está disponible.`);
       continue;
     }
 
@@ -800,7 +811,7 @@ async function prepareRepeatedOrder(order, userId) {
       : variants.find((entry) => entry.isDefault) || variants[0] || null;
     if (historical.variantName && !variant) {
       variant = variants.find((entry) => entry.isDefault) || variants[0] || null;
-      warnings.push(`La variante "${historical.variantName}" de "${historical.name}" cambiÃ³; se usarÃ¡ "${variant?.name || "estÃ¡ndar"}".`);
+      warnings.push(`La variante "${historical.variantName}" de "${historical.name}" cambió; se usará "${variant?.name || "estándar"}".`);
     }
 
     const selectedOptionIds = [];
@@ -809,14 +820,14 @@ async function prepareRepeatedOrder(order, userId) {
         && catalogMatchKey(entry.group.name) === catalogMatchKey(historicalModifier.groupName));
       const option = link?.group.options.find((entry) => catalogMatchKey(entry.name) === catalogMatchKey(historicalModifier.optionName));
       if (option) selectedOptionIds.push(option.id);
-      else warnings.push(`Se retirÃ³ "${historicalModifier.optionName}" de "${historical.name}"; se aplicarÃ¡ la configuraciÃ³n vigente.`);
+      else warnings.push(`Se retiró "${historicalModifier.optionName}" de "${historical.name}"; se aplicará la configuración vigente.`);
     }
 
     let configuration;
     try {
       configuration = await resolveProductConfiguration(product.id, variant?.id || null, selectedOptionIds);
     } catch (error) {
-      warnings.push(`Se omitiÃ³ "${historical.name}" porque su configuraciÃ³n actual requiere revisiÃ³n: ${error.message}`);
+      warnings.push(`Se omitió "${historical.name}" porque su configuración actual requiere revisión: ${error.message}`);
       continue;
     }
 
@@ -827,17 +838,17 @@ async function prepareRepeatedOrder(order, userId) {
       const extraCurrent = extra ? productDto(extra) : null;
       const isAllowed = !allowedExtraIds.size || allowedExtraIds.has(historicalExtra.productId);
       if (extra && productBelongsToCategory(extra, "extras") && extraCurrent.disponible && isAllowed) extras.push(extra);
-      else warnings.push(`El extra "${historicalExtra.name}" de "${historical.name}" ya no estÃ¡ disponible y fue retirado.`);
+      else warnings.push(`El extra "${historicalExtra.name}" de "${historical.name}" ya no está disponible y fue retirado.`);
     }
 
     const requestedQuantity = Math.max(1, Number(historical.quantity || 1));
     const availableQuantities = [remainingStock.get(product.id) || 0, ...extras.map((extra) => remainingStock.get(extra.id) || 0)];
     const quantity = Math.max(0, Math.min(requestedQuantity, ...availableQuantities));
     if (!quantity) {
-      warnings.push(`Se omitiÃ³ "${historical.name}" por falta de existencias actuales.`);
+      warnings.push(`Se omitió "${historical.name}" por falta de existencias actuales.`);
       continue;
     }
-    if (quantity < requestedQuantity) warnings.push(`La cantidad de "${historical.name}" se ajustÃ³ de ${requestedQuantity} a ${quantity} por existencias actuales.`);
+    if (quantity < requestedQuantity) warnings.push(`La cantidad de "${historical.name}" se ajustó de ${requestedQuantity} a ${quantity} por existencias actuales.`);
     remainingStock.set(product.id, (remainingStock.get(product.id) || 0) - quantity);
     for (const extra of extras) remainingStock.set(extra.id, (remainingStock.get(extra.id) || 0) - quantity);
 
@@ -854,7 +865,7 @@ async function prepareRepeatedOrder(order, userId) {
     });
   }
 
-  if (!lines.length) throw Object.assign(new Error("NingÃºn producto del pedido anterior estÃ¡ disponible actualmente."), { status: 409 });
+  if (!lines.length) throw Object.assign(new Error("Ningún producto del pedido anterior está disponible actualmente."), { status: 409 });
   return { context, lines, warnings };
 }
 
@@ -1055,6 +1066,14 @@ function orderDto(order) {
       eventos: (order.deliveryAssignment.events || []).map((event) => ({ estado: event.status, fecha: event.createdAt.toISOString() })),
     } : null,
     notasPedido: order.customerNotes || "",
+    declaracionAlimentaria: {
+      tipo: order.dietaryDeclarationType,
+      detalle: order.dietaryDetails || "",
+      reconoceContactoCruzado: order.crossContactAcknowledged,
+      estadoManejoAlergenos: order.allergenHandlingStatus,
+      actualizadoEn: order.allergenHandlingAt?.toISOString() || null,
+    },
+    nutricion: order.nutritionSnapshot || { disponible: false, motivo: "SIN_INSTANTANEA" },
     seguimientoPublicoDisponible: Boolean(order.trackingTokenHash && order.trackingTokenExpiresAt && order.trackingTokenExpiresAt > new Date()),
     produccion: order.production ? {
       id: order.production.id,
@@ -1149,6 +1168,25 @@ function publicOrderTrackingDto(order) {
   };
 }
 
+function resolveDietaryDeclaration(body = {}) {
+  const type = String(body.tipoDeclaracionAlimentaria || "NONE").trim().toUpperCase();
+  const allowed = new Set(["NONE", "ALLERGY", "INTOLERANCE", "PREFERENCE"]);
+  if (!allowed.has(type)) throw Object.assign(new Error("El tipo de declaración alimentaria no es válido."), { status: 400 });
+  const details = String(body.detalleDeclaracionAlimentaria || "").trim();
+  if (details.length > 500) throw Object.assign(new Error("La declaración alimentaria no puede superar 500 caracteres."), { status: 400 });
+  if (type !== "NONE" && details.length < 3) throw Object.assign(new Error("Describe la alergia, intolerancia o preferencia alimentaria."), { status: 400 });
+  const crossContactAcknowledged = body.reconoceContactoCruzado === true || String(body.reconoceContactoCruzado).toLowerCase() === "true";
+  if (type === "ALLERGY" && !crossContactAcknowledged) {
+    throw Object.assign(new Error("Para registrar una alergia debes confirmar que comprendes el riesgo de contacto cruzado y que la sucursal validará si puede atenderla."), { status: 400 });
+  }
+  return {
+    dietaryDeclarationType: type,
+    dietaryDetails: type === "NONE" ? null : details,
+    crossContactAcknowledged: type === "ALLERGY" && crossContactAcknowledged,
+    allergenHandlingStatus: type === "ALLERGY" ? "DECLARED" : "NOT_REQUIRED",
+  };
+}
+
 async function resolveCheckoutFulfillment(tx, cart, user, settings, channelSettings, body) {
   if (!channelSettings) {
     throw Object.assign(new Error("La modalidad seleccionada ya no está disponible."), { status: 409 });
@@ -1178,7 +1216,7 @@ async function resolveCheckoutFulfillment(tx, cart, user, settings, channelSetti
       channelSettings.deliveryRadiusKm,
     ) : null;
     if (!address) throw Object.assign(new Error("Selecciona una dirección guardada que pertenezca a tu cuenta."), { status: 400 });
-    if (coverage.status === "OUT_OF_RANGE") throw Object.assign(new Error(`La direcciÃ³n estÃ¡ a ${coverage.distanceKm} km y excede el radio de ${coverage.radiusKm} km.`), { status: 409 });
+    if (coverage.status === "OUT_OF_RANGE") throw Object.assign(new Error(`La dirección está a ${coverage.distanceKm} km y excede el radio de ${coverage.radiusKm} km.`), { status: 409 });
     if (coverage.status === "COVERED" && !address.validatedAt) await tx.userAddress.update({ where: { id: address.id }, data: { validatedAt: new Date() } });
     fulfillmentDetails = {
       type: "DELIVERY",
@@ -1224,7 +1262,7 @@ async function resolveCheckoutFulfillment(tx, cart, user, settings, channelSetti
     }
   }
 
-  return { ...schedule, fulfillmentDetails, customerNotes: customerNotes || null };
+  return { ...schedule, fulfillmentDetails, customerNotes: customerNotes || null, dietary: resolveDietaryDeclaration(body) };
 }
 
 async function restoreOrderStock(tx, order) {
@@ -1608,7 +1646,7 @@ async function cancelOrRefundPayment(tx, order, actorUserId, reason, idempotency
 
 async function createMercadoPagoPreferenceForOrder(order, idempotencyKey) {
   if (!mercadoPago.configuration.enabled) {
-    throw Object.assign(new Error("Mercado Pago aÃºn no estÃ¡ configurado. Agrega las credenciales y una APP_BASE_URL HTTPS pÃºblica."), { status: 503 });
+    throw Object.assign(new Error("Mercado Pago aún no está configurado. Agrega las credenciales y una APP_BASE_URL HTTPS pública."), { status: 503 });
   }
   const attempt = await prisma.paymentAttempt.upsert({
     where: { paymentId_idempotencyKey: { paymentId: order.payment.id, idempotencyKey } },
@@ -1649,7 +1687,7 @@ function mercadoPagoOrderId(remotePayment) {
 async function reconcileMercadoPagoPayment(paymentId, { source = "API", requestId = null } = {}) {
   const remote = await mercadoPago.getPayment(paymentId);
   const orderId = mercadoPagoOrderId(remote);
-  if (!orderId) throw Object.assign(new Error("La notificaciÃ³n no contiene una referencia de pedido vÃ¡lida."), { status: 409 });
+  if (!orderId) throw Object.assign(new Error("La notificación no contiene una referencia de pedido válida."), { status: 409 });
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
   if (!order || order.payment?.provider !== "MERCADO_PAGO") throw Object.assign(new Error("Pago de Mercado Pago no vinculado a un pedido."), { status: 404 });
   const verified = validateMercadoPagoPayment(remote, { orderId, amount: order.payment.amount, currency: order.currency });
@@ -2742,10 +2780,10 @@ app.post(
           branch: { include: { channels: true, regularHours: true, specialHours: true } },
           items: {
             include: {
-              product: true,
+              product: { include: { nutritionProfile: true } },
               variant: true,
               modifiers: { include: { option: { include: { group: true } } } },
-              extras: { include: { product: true } },
+              extras: { include: { product: { include: { nutritionProfile: true } } } },
             },
           },
         },
@@ -2804,6 +2842,7 @@ app.post(
       const loyaltyQuote = await quoteLoyaltyRedemption(tx, { user, settings, requestedPoints: req.body.puntosCanjear, payableTotal: promotionTotals.total });
       const totals = loyaltyQuote ? { ...promotionTotals, discountTotal: roundMoney(promotionTotals.discountTotal + loyaltyQuote.discount), total: roundMoney(promotionTotals.total - loyaltyQuote.discount), loyaltyDiscount: loyaltyQuote.discount } : promotionTotals;
       const fulfillment = await resolveCheckoutFulfillment(tx, cart, user, settings, channelSettings, req.body);
+      const nutritionSnapshot = calculateNutritionSnapshot(cart.items);
       const paymentProvider = paymentProviderForMethod(method);
       const paymentReference = method === "CARD_TEST" ? `TEST-${randomUUID()}` : null;
       const tracking = createTrackingToken();
@@ -2828,6 +2867,11 @@ app.post(
           promisedAt: fulfillment.promisedAt,
           fulfillmentDetails: fulfillment.fulfillmentDetails,
           customerNotes: fulfillment.customerNotes,
+          dietaryDeclarationType: fulfillment.dietary.dietaryDeclarationType,
+          dietaryDetails: fulfillment.dietary.dietaryDetails,
+          crossContactAcknowledged: fulfillment.dietary.crossContactAcknowledged,
+          allergenHandlingStatus: fulfillment.dietary.allergenHandlingStatus,
+          nutritionSnapshot,
           trackingTokenHash: tracking.tokenHash,
           trackingTokenExpiresAt: tracking.expiresAt,
           payment: {
@@ -2904,6 +2948,8 @@ app.post(
                   scheduledFor: fulfillment.scheduledFor?.toISOString() || null,
                   addressId: fulfillment.fulfillmentDetails.addressId || null,
                   tableReference: fulfillment.fulfillmentDetails.tableReference || null,
+                  dietaryDeclarationType: fulfillment.dietary.dietaryDeclarationType,
+                  allergenHandlingStatus: fulfillment.dietary.allergenHandlingStatus,
                 },
               },
               {
@@ -3036,12 +3082,12 @@ app.post(
 
     const cart = await ensureCart(req.session.userId);
     const currentItemCount = await prisma.cartItem.count({ where: { cartId: cart.id } });
-    if (currentItemCount) return res.status(409).json({ error: "VacÃ­a tu carrito antes de repetir un pedido anterior." });
+    if (currentItemCount) return res.status(409).json({ error: "Vacía tu carrito antes de repetir un pedido anterior." });
     const prepared = await prepareRepeatedOrder(order, req.session.userId);
 
     await prisma.$transaction(async (tx) => {
       const itemCount = await tx.cartItem.count({ where: { cartId: cart.id } });
-      if (itemCount) throw Object.assign(new Error("El carrito cambiÃ³ mientras reconstruÃ­amos el pedido. IntÃ©ntalo de nuevo."), { status: 409 });
+      if (itemCount) throw Object.assign(new Error("El carrito cambió mientras reconstruíamos el pedido. Inténtalo de nuevo."), { status: 409 });
       await tx.cart.update({
         where: { id: cart.id },
         data: {
@@ -3284,12 +3330,12 @@ app.post("/api/entrega/cobertura", requireRegisteredUser, asyncRoute(async (req,
     ensureCart(req.session.userId),
     prisma.userAddress.findFirst({ where: { id: addressId, userId: req.session.userId } }),
   ]);
-  if (!address) return res.status(404).json({ error: "DirecciÃ³n no encontrada." });
+  if (!address) return res.status(404).json({ error: "Dirección no encontrada." });
   const branch = await prisma.branch.findUnique({ where: { id: cart.branchId }, include: { channels: true } });
   const channel = branch?.channels.find((entry) => entry.enabled && entry.fulfillmentMode === "DELIVERY");
   if (!branch || !channel) return res.status(409).json({ error: "La sucursal no ofrece entrega a domicilio." });
   const coverage = evaluateDeliveryCoverage(branch, address, channel.deliveryRadiusKm);
-  res.json({ ...coverage, mensaje: coverage.status === "COVERED" ? "DirecciÃ³n dentro de cobertura." : coverage.status === "OUT_OF_RANGE" ? "DirecciÃ³n fuera de cobertura." : "Faltan coordenadas reales; el pedido requerirÃ¡ revisiÃ³n de cobertura." });
+  res.json({ ...coverage, mensaje: coverage.status === "COVERED" ? "Dirección dentro de cobertura." : coverage.status === "OUT_OF_RANGE" ? "Dirección fuera de cobertura." : "Faltan coordenadas reales; el pedido requerirá revisión de cobertura." });
 }));
 
 const deliveryAdminInclude = {
@@ -3325,7 +3371,7 @@ app.get("/api/admin/entregas", requireDeliveryManage, asyncRoute(async (req, res
 
 app.post("/api/admin/repartidores", requireDeliveryManage, asyncRoute(async (req, res) => {
   const branchId = parseId(req.body.sucursalId, "sucursalId"), name = String(req.body.nombre || "").trim(), username = String(req.body.usuario || "").trim().toLowerCase(), password = String(req.body.contrasena || ""), phone = String(req.body.telefono || "").trim();
-  if (name.length < 3 || !/^[a-z0-9._-]{3,100}$/.test(username) || !validatePassword(password) || phone.length < 7) return res.status(400).json({ error: "Nombre, usuario, telÃ©fono o contraseÃ±a de repartidor no vÃ¡lidos." });
+  if (name.length < 3 || !/^[a-z0-9._-]{3,100}$/.test(username) || !validatePassword(password) || phone.length < 7) return res.status(400).json({ error: "Nombre, usuario, teléfono o contraseña de repartidor no válidos." });
   if (!await prisma.branch.findFirst({ where: { id: branchId, active: true } })) return res.status(404).json({ error: "Sucursal no encontrada." });
   const profile = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({ data: { name, username, phone, passwordHash: await bcrypt.hash(password, 12), provider: "LOCAL", role: "DELIVERY", active: true } });
@@ -3342,8 +3388,8 @@ app.post("/api/admin/pedidos/:id/asignar-repartidor", requireDeliveryManage, asy
     prisma.order.findUnique({ where: { id: orderId }, include: { deliveryAssignment: true } }),
     prisma.courierProfile.findUnique({ where: { id: courierProfileId }, include: { user: true } }),
   ]);
-  if (!order || order.fulfillmentMode !== "DELIVERY" || order.status === "CANCELLED") return res.status(409).json({ error: "El pedido no admite asignaciÃ³n de entrega." });
-  if (!courier?.active || !courier.user.active || courier.branchId !== order.branchId || courier.availability === "OFFLINE") return res.status(409).json({ error: "El repartidor no estÃ¡ disponible para esta sucursal." });
+  if (!order || order.fulfillmentMode !== "DELIVERY" || order.status === "CANCELLED") return res.status(409).json({ error: "El pedido no admite asignación de entrega." });
+  if (!courier?.active || !courier.user.active || courier.branchId !== order.branchId || courier.availability === "OFFLINE") return res.status(409).json({ error: "El repartidor no está disponible para esta sucursal." });
   const assignment = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM courier_profiles WHERE id = ${courierProfileId} FOR UPDATE`;
     const lockedCourier = await tx.courierProfile.findUnique({ where: { id: courierProfileId } });
@@ -3375,8 +3421,8 @@ app.put("/api/admin/entregas/:id/estado", requireDeliveryExecute, asyncRoute(asy
   const assignment = await prisma.deliveryAssignment.findUnique({ where: { id }, include: deliveryAdminInclude });
   if (!assignment) return res.status(404).json({ error: "Entrega no encontrada." });
   const isManager = hasCapability(req.session.userRole, CAPABILITIES.DELIVERY_MANAGE);
-  if (!isManager && assignment.courierProfile?.userId !== req.session.userId) return res.status(403).json({ error: "La entrega no estÃ¡ asignada a este repartidor." });
-  if (!Number.isInteger(expectedVersion) || expectedVersion !== assignment.version) return res.status(409).json({ error: "La entrega cambiÃ³. Recarga antes de actualizar." });
+  if (!isManager && assignment.courierProfile?.userId !== req.session.userId) return res.status(403).json({ error: "La entrega no está asignada a este repartidor." });
+  if (!Number.isInteger(expectedVersion) || expectedVersion !== assignment.version) return res.status(409).json({ error: "La entrega cambió. Recarga antes de actualizar." });
   if (!canTransitionDelivery(assignment.status, requested)) return res.status(409).json({ error: `No se puede cambiar la entrega de ${assignment.status} a ${requested}.` });
   const reason = String(req.body.motivo || "").trim();
   if (requested === "FAILED" && reason.length < 5) return res.status(400).json({ error: "Explica el fallo de entrega." });
@@ -3384,7 +3430,7 @@ app.put("/api/admin/entregas/:id/estado", requireDeliveryExecute, asyncRoute(asy
   const updated = await prisma.$transaction(async (tx) => {
     const timestampFields = requested === "PICKED_UP" ? { pickedUpAt: new Date() } : requested === "IN_TRANSIT" ? { inTransitAt: new Date() } : requested === "DELIVERED" ? { deliveredAt: new Date(), accessExpiresAt: new Date() } : requested === "FAILED" ? { failedAt: new Date(), accessExpiresAt: new Date(), failureReason: reason } : {};
     const changed = await tx.deliveryAssignment.updateMany({ where: { id, version: expectedVersion, status: assignment.status }, data: { status: requested, ...timestampFields, deliveryNotes: String(req.body.notas || assignment.deliveryNotes || "").trim().slice(0, 500) || null, version: { increment: 1 } } });
-    if (!changed.count) throw Object.assign(new Error("La entrega cambiÃ³. Recarga antes de actualizar."), { status: 409 });
+    if (!changed.count) throw Object.assign(new Error("La entrega cambió. Recarga antes de actualizar."), { status: 409 });
     await tx.deliveryEvent.create({ data: { deliveryAssignmentId: id, status: requested, actorUserId: req.session.userId, metadata: { reason: reason || null } } });
     await enqueueNotification(tx, { userId: assignment.order.userId, eventType: "DELIVERY_STATUS", idempotencyKey: `DELIVERY-${id}-${requested}-${expectedVersion + 1}`, payload: { orderId: assignment.order.id, folio: assignment.order.folio, estado: requested } });
     if (new Set(["DELIVERED", "FAILED", "CANCELLED"]).has(requested) && assignment.courierProfileId) await tx.courierProfile.update({ where: { id: assignment.courierProfileId }, data: { availability: "AVAILABLE" } });
@@ -3933,7 +3979,7 @@ app.put(
     if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) return res.status(400).json({ error: "La tasa de impuesto no es válida." });
     if (!tips.length) return res.status(400).json({ error: "Configura al menos una opción de propina." });
     const pointsPerCurrency = Number(req.body.puntosPorMoneda ?? 1), currencyPerPoint = Number(req.body.valorMonedaPorPunto ?? 0.1), minimumRedeemPoints = Number(req.body.minimoCanjePuntos ?? 10), maximumRedeemPercent = Number(req.body.maximoCanjePorcentaje ?? 50), pointsExpirationDays = Number(req.body.vencimientoPuntosDias ?? 365);
-    if (!Number.isInteger(pointsExpirationDays) || pointsExpirationDays < 30 || pointsExpirationDays > 3650) return res.status(400).json({ error: "El vencimiento de puntos debe estar entre 30 y 3650 dÃ­as." });
+    if (!Number.isInteger(pointsExpirationDays) || pointsExpirationDays < 30 || pointsExpirationDays > 3650) return res.status(400).json({ error: "El vencimiento de puntos debe estar entre 30 y 3650 días." });
     if (![pointsPerCurrency, currencyPerPoint, maximumRedeemPercent].every(Number.isFinite) || pointsPerCurrency < 0 || currencyPerPoint <= 0 || maximumRedeemPercent <= 0 || maximumRedeemPercent > 100 || !Number.isInteger(minimumRedeemPoints) || minimumRedeemPoints < 1) return res.status(400).json({ error: "La configuración de fidelidad no es válida." });
     await prisma.$transaction(async (tx) => {
       await tx.commerceSettings.upsert({
@@ -4239,7 +4285,8 @@ app.post(
     if (!rawItems.length || rawItems.length > 100) return res.status(400).json({ error: "Agrega entre 1 y 100 líneas al pedido POS." });
     const key = String(req.get("Idempotency-Key") || req.body.claveIdempotencia || "").trim();
     if (key.length < 8 || key.length > 100 || !/^[A-Za-z0-9._:-]+$/.test(key)) return res.status(400).json({ error: "La clave de idempotencia no es válida." });
-    const requestHash = createHash("sha256").update(JSON.stringify({ branchId, fulfillmentMode, method, customerId: req.body.clienteId || null, table: req.body.referenciaMesa || "", couponCode: String(req.body.cupon || "").trim().toUpperCase(), redeemPoints: Number(req.body.puntosCanjear || 0), tipPercent: Number(req.body.propinaPorcentaje || 0), items: rawItems })).digest("hex");
+    const dietary = resolveDietaryDeclaration(req.body);
+    const requestHash = createHash("sha256").update(JSON.stringify({ branchId, fulfillmentMode, method, customerId: req.body.clienteId || null, table: req.body.referenciaMesa || "", couponCode: String(req.body.cupon || "").trim().toUpperCase(), redeemPoints: Number(req.body.puntosCanjear || 0), tipPercent: Number(req.body.propinaPorcentaje || 0), dietary, items: rawItems })).digest("hex");
     const previous = await prisma.idempotencyKey.findUnique({ where: { userId_scope_key: { userId: req.session.userId, scope: "POS_SALE", key } } });
     if (previous) {
       if (previous.requestHash !== requestHash) return res.status(409).json({ error: "La clave ya fue usada con otra venta POS." });
@@ -4264,7 +4311,7 @@ app.post(
       const extraIds = parseIdList(raw.extrasIds || [], "extrasIds");
       const addonValidation = validateAddonSelection(product, extraIds);
       if (!addonValidation.valid) return res.status(400).json({ error: `${product.name}: ${addonValidation.errors[0]}` });
-      const extras = extraIds.length ? await prisma.product.findMany({ where: { id: { in: extraIds }, active: true }, include: { branchOffers: { where: { branchId, channel: "COUNTER" }, take: 1 } } }) : [];
+      const extras = extraIds.length ? await prisma.product.findMany({ where: { id: { in: extraIds }, active: true }, include: { nutritionProfile: true, branchOffers: { where: { branchId, channel: "COUNTER" }, take: 1 } } }) : [];
       if (extras.length !== extraIds.length || extras.some((extra) => !effectiveProductOffer(extra).available)) return res.status(409).json({ error: `Uno de los extras de ${product.name} no está disponible.` });
       const configuredBase = effective.price + Number(configuration.variant?.priceDelta || 0);
       const finalPrice = discountedPrice({ price: configuredBase, discountPercent: product.discountPercent });
@@ -4286,6 +4333,13 @@ app.post(
     const paymentProvider = paymentProviderForMethod(method);
     const paymentReference = method === "CARD_TEST" ? `POS-TEST-${randomUUID()}` : `POS-CASH-${randomUUID()}`;
     const promisedAt = new Date(Date.now() + Number(channelSettings?.leadTimeMinutes || 35) * 60_000);
+    const nutritionSnapshot = calculateNutritionSnapshot(preparedItems.map((line) => ({
+      product: line.product,
+      quantity: line.quantity,
+      variant: line.configuration.variant,
+      modifiers: line.configuration.selectedOptions.map((option) => ({ option, quantity: 1 })),
+      extras: line.extras.map((product) => ({ product })),
+    })));
     const response = await prisma.$transaction(async (tx) => {
       await tx.idempotencyKey.create({ data: { userId: req.session.userId, scope: "POS_SALE", key, requestHash, status: "PROCESSING", expiresAt: new Date(Date.now() + 86_400_000) } });
       const reservedProductIds = [];
@@ -4311,10 +4365,16 @@ app.post(
           folio: generateOrderFolio(), userId: customer?.id || null, email: customer?.email || null, branchId, branchName: context.branch.name, channel: "COUNTER", fulfillmentMode,
           status: "PENDING", itemsSubtotal: totals.itemsSubtotal, discountTotal: totals.discountTotal, taxTotal: totals.taxTotal, deliveryFee: 0, tipTotal: totals.tipTotal, currency: settings?.currency || "MXN", total: totals.total,
           promisedAt, fulfillmentDetails: fulfillmentMode === "DINE_IN" ? { type: "DINE_IN", tableReference: String(req.body.referenciaMesa || "").trim() || null } : { type: "PICKUP", recipientName: customer?.name || String(req.body.nombreCliente || "Venta mostrador").trim() },
-          customerNotes: String(req.body.notasPedido || "").trim().slice(0, 500) || null, trackingTokenHash: tracking.tokenHash, trackingTokenExpiresAt: tracking.expiresAt,
+          customerNotes: String(req.body.notasPedido || "").trim().slice(0, 500) || null,
+          dietaryDeclarationType: dietary.dietaryDeclarationType,
+          dietaryDetails: dietary.dietaryDetails,
+          crossContactAcknowledged: dietary.crossContactAcknowledged,
+          allergenHandlingStatus: dietary.allergenHandlingStatus,
+          nutritionSnapshot,
+          trackingTokenHash: tracking.tokenHash, trackingTokenExpiresAt: tracking.expiresAt,
           payment: { create: { method, status: "PAID", provider: paymentProvider, amount: totals.total, externalReference: paymentReference, paidAt: new Date(), attempts: { create: { idempotencyKey: key, provider: paymentProvider, providerReference: paymentReference, status: "SUCCEEDED", amount: totals.total, currency: settings?.currency || "MXN", metadata: { channel: "COUNTER", pos: true }, completedAt: new Date() } }, events: { create: { type: "PAYMENT_CAPTURED", payload: { method, provider: paymentProvider, amount: totals.total, channel: "COUNTER" } } } } },
           items: { create: preparedItems.map((line, index) => { const extras = calculationItems[index].extras; const modifiers = line.configuration.selectedOptions; const unitPrice = line.finalPrice + extras.reduce((sum, extra) => sum + Number(extra.price), 0) + modifiers.reduce((sum, option) => sum + Number(option.priceDelta), 0); return { productId: line.product.id, name: line.product.name, variantName: line.configuration.variant?.name || null, variantPriceDelta: Number(line.configuration.variant?.priceDelta || 0), specialInstructions: line.notes || null, unitPrice, quantity: line.quantity, subtotal: Number((unitPrice * line.quantity).toFixed(2)), extras: { create: line.extras.map((extra, extraIndex) => ({ productId: extra.id, name: extra.name, price: extras[extraIndex].price })) }, modifiers: { create: modifiers.map((option) => ({ groupName: option.group.name, optionName: option.name, priceDelta: Number(option.priceDelta), quantity: 1 })) } }; }) },
-          events: { create: [{ type: "ORDER_CREATED", toStatus: "PENDING", actorUserId: req.session.userId, metadata: { channel: "COUNTER", fulfillmentMode, source: "POS", customerId: customer?.id || null } }, { type: "PAYMENT_CAPTURED", actorUserId: req.session.userId, metadata: { method, amount: totals.total, cashShiftId: cashShift?.id || null } }] },
+          events: { create: [{ type: "ORDER_CREATED", toStatus: "PENDING", actorUserId: req.session.userId, metadata: { channel: "COUNTER", fulfillmentMode, source: "POS", customerId: customer?.id || null, dietaryDeclarationType: dietary.dietaryDeclarationType, allergenHandlingStatus: dietary.allergenHandlingStatus } }, { type: "PAYMENT_CAPTURED", actorUserId: req.session.userId, metadata: { method, amount: totals.total, cashShiftId: cashShift?.id || null } }] },
           promotionRedemptions: appliedPromotions.length ? { create: appliedPromotions.map((entry) => ({ promotionId: entry.promotion.id, userId: customer?.id || null, discountAmount: entry.discount, couponCode: entry.promotion.couponRequired ? String(req.body.cupon || "").trim().toUpperCase() : null })) } : undefined,
         }, include: orderInclude,
       });
@@ -4631,7 +4691,7 @@ app.put(
         await settleOrderIngredients(tx, { orderId: id, actorUserId: req.session.userId, action: "RELEASE" });
         await reverseOrderPromotions(tx, id);
         await releaseOrderLoyalty(tx, id, req.session.userId);
-        await cancelOrderDelivery(tx, id, req.session.userId, String(req.body.motivo || "Pedido cancelado por administraciÃ³n").trim());
+        await cancelOrderDelivery(tx, id, req.session.userId, String(req.body.motivo || "Pedido cancelado por administración").trim());
         await cancelOrRefundPayment(tx, order, req.session.userId, "Cancelación administrativa", `ADMIN-CANCEL-${id}`);
       }
       if (requested === "DELIVERED") {
@@ -4768,7 +4828,7 @@ app.get("/api/usuarios/notificaciones", requireRegisteredUser, noStore, asyncRou
 
 app.post("/api/usuarios/notificaciones/:id/leer", requireRegisteredUser, asyncRoute(async (req, res) => {
   const id = parseId(req.params.id); const updated = await prisma.notificationDelivery.updateMany({ where: { id, userId: req.session.userId, channel: "IN_APP", status: "SENT" }, data: { readAt: new Date() } });
-  if (!updated.count) return res.status(404).json({ error: "NotificaciÃ³n no encontrada." }); res.json({ success: true });
+  if (!updated.count) return res.status(404).json({ error: "Notificación no encontrada." }); res.json({ success: true });
 }));
 
 app.get("/api/admin/notificaciones", requireNotificationsManage, asyncRoute(async (_req, res) => {
@@ -4778,7 +4838,7 @@ app.get("/api/admin/notificaciones", requireNotificationsManage, asyncRoute(asyn
 
 app.put("/api/admin/notificaciones/plantillas/:id", requireNotificationsManage, asyncRoute(async (req, res) => {
   const id = parseId(req.params.id), subject = req.body.asunto === null ? null : String(req.body.asunto || "").trim(), body = String(req.body.cuerpo || "").trim();
-  if (!body || body.length > 10000 || (subject && subject.length > 255)) return res.status(400).json({ error: "La plantilla no es vÃ¡lida." });
+  if (!body || body.length > 10000 || (subject && subject.length > 255)) return res.status(400).json({ error: "La plantilla no es válida." });
   await prisma.$transaction(async (tx) => { await tx.notificationTemplate.update({ where: { id }, data: { subjectTemplate: subject || null, bodyTemplate: body, active: req.body.activa !== false, version: { increment: 1 } } }); await recordAudit(tx, req, { action: "NOTIFICATION_TEMPLATE_UPDATED", entityType: "NotificationTemplate", entityId: id }); }); res.json({ success: true });
 }));
 
@@ -4795,7 +4855,7 @@ app.get("/api/soporte/tickets", requireRegisteredUser, asyncRoute(async (req, re
 
 app.post("/api/soporte/tickets", requireRegisteredUser, asyncRoute(async (req, res) => {
   const type = String(req.body.tipo || "GENERAL").toUpperCase(), subject = String(req.body.asunto || "").trim(), description = String(req.body.descripcion || "").trim();
-  if (!new Set(["GENERAL", "ORDER_ISSUE", "PAYMENT", "DELIVERY", "PRODUCT_QUALITY", "ACCOUNT"]).has(type) || subject.length < 5 || subject.length > 180 || description.length < 10 || description.length > 5000) return res.status(400).json({ error: "Tipo, asunto o descripciÃ³n del ticket no vÃ¡lidos." });
+  if (!new Set(["GENERAL", "ORDER_ISSUE", "PAYMENT", "DELIVERY", "PRODUCT_QUALITY", "ACCOUNT"]).has(type) || subject.length < 5 || subject.length > 180 || description.length < 10 || description.length > 5000) return res.status(400).json({ error: "Tipo, asunto o descripción del ticket no válidos." });
   const orderId = req.body.pedidoId ? parseId(req.body.pedidoId, "pedidoId") : null;
   const order = orderId ? await prisma.order.findFirst({ where: { id: orderId, userId: req.session.userId } }) : null;
   if (orderId && !order) return res.status(404).json({ error: "Pedido no encontrado." });
@@ -4806,10 +4866,10 @@ app.post("/api/soporte/tickets", requireRegisteredUser, asyncRoute(async (req, r
 
 app.post("/api/soporte/tickets/:id/mensajes", requireRegisteredUser, asyncRoute(async (req, res) => {
   const id = parseId(req.params.id), body = String(req.body.mensaje || "").trim();
-  if (body.length < 1 || body.length > 5000) return res.status(400).json({ error: "El mensaje no es vÃ¡lido." });
+  if (body.length < 1 || body.length > 5000) return res.status(400).json({ error: "El mensaje no es válido." });
   const ticket = await prisma.supportTicket.findFirst({ where: { id, userId: req.session.userId } });
   if (!ticket) return res.status(404).json({ error: "Ticket no encontrado." });
-  if (ticket.status === "CLOSED") return res.status(409).json({ error: "El ticket estÃ¡ cerrado." });
+  if (ticket.status === "CLOSED") return res.status(409).json({ error: "El ticket está cerrado." });
   await prisma.$transaction(async (tx) => { await tx.supportMessage.create({ data: { ticketId: id, authorId: req.session.userId, visibility: "PUBLIC", body } }); await tx.supportTicket.update({ where: { id }, data: { status: ticket.status === "WAITING_CUSTOMER" ? "IN_PROGRESS" : ticket.status } }); });
   const updated = await prisma.supportTicket.findUnique({ where: { id }, include: supportTicketInclude });
   res.json(supportTicketDto(updated));
@@ -4827,10 +4887,10 @@ app.put("/api/admin/soporte/tickets/:id", requireSupportManage, asyncRoute(async
   const id = parseId(req.params.id), ticket = await prisma.supportTicket.findUnique({ where: { id } });
   if (!ticket) return res.status(404).json({ error: "Ticket no encontrado." });
   const status = req.body.estado ? String(req.body.estado).toUpperCase() : ticket.status, priority = req.body.prioridad ? String(req.body.prioridad).toUpperCase() : ticket.priority;
-  if (!new Set(["OPEN", "IN_PROGRESS", "WAITING_CUSTOMER", "RESOLVED", "CLOSED"]).has(status) || !new Set(["LOW", "NORMAL", "HIGH", "URGENT"]).has(priority)) return res.status(400).json({ error: "Estado o prioridad no vÃ¡lidos." });
+  if (!new Set(["OPEN", "IN_PROGRESS", "WAITING_CUSTOMER", "RESOLVED", "CLOSED"]).has(status) || !new Set(["LOW", "NORMAL", "HIGH", "URGENT"]).has(priority)) return res.status(400).json({ error: "Estado o prioridad no válidos." });
   const assignedToId = req.body.asignadoAId ? parseId(req.body.asignadoAId, "asignadoAId") : req.session.userId;
   const assignee = await prisma.user.findFirst({ where: { id: assignedToId, active: true } });
-  if (!assignee || !hasCapability(assignee.role, CAPABILITIES.SUPPORT_MANAGE)) return res.status(400).json({ error: "Responsable de soporte no vÃ¡lido." });
+  if (!assignee || !hasCapability(assignee.role, CAPABILITIES.SUPPORT_MANAGE)) return res.status(400).json({ error: "Responsable de soporte no válido." });
   await prisma.$transaction(async (tx) => {
     await tx.supportTicket.update({ where: { id }, data: { status, priority, assignedToId, slaDueAt: priority !== ticket.priority ? supportSlaDueAt(priority, ticket.createdAt) : ticket.slaDueAt, resolvedAt: status === "RESOLVED" ? new Date() : ticket.resolvedAt, closedAt: status === "CLOSED" ? new Date() : null } });
     await recordAudit(tx, req, { action: "SUPPORT_TICKET_UPDATED", entityType: "SupportTicket", entityId: id, metadata: { previousStatus: ticket.status, status, priority, assignedToId } });
@@ -4841,7 +4901,7 @@ app.put("/api/admin/soporte/tickets/:id", requireSupportManage, asyncRoute(async
 
 app.post("/api/admin/soporte/tickets/:id/mensajes", requireSupportManage, asyncRoute(async (req, res) => {
   const id = parseId(req.params.id), body = String(req.body.mensaje || "").trim(), visibility = req.body.interna ? "INTERNAL" : "PUBLIC";
-  if (body.length < 1 || body.length > 5000) return res.status(400).json({ error: "El mensaje no es vÃ¡lido." });
+  if (body.length < 1 || body.length > 5000) return res.status(400).json({ error: "El mensaje no es válido." });
   const ticket = await prisma.supportTicket.findUnique({ where: { id } });
   if (!ticket) return res.status(404).json({ error: "Ticket no encontrado." });
   await prisma.$transaction(async (tx) => {
@@ -5457,6 +5517,15 @@ registerEngagementRoutes(app, {
   requireUser,
   reviewDto,
   suggestionDto,
+});
+
+registerComplianceRoutes(app, {
+  asyncRoute,
+  db: prisma,
+  parseId,
+  recordAudit,
+  requireComplianceExecute,
+  requireComplianceManage,
 });
 app.use("/api", (_req, res) => res.status(404).json({ error: "Ruta de API no encontrada." }));
 

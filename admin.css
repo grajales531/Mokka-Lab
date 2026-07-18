@@ -328,6 +328,79 @@ body {
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
 }
 
+.compliance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 18px;
+    margin: 18px 0;
+}
+
+.compliance-form { display: flex; flex-direction: column; gap: 16px; }
+.compliance-recall-form { grid-column: 1 / -1; }
+#tab-cumplimiento .inventory-glass-card { color: #30231b; }
+#tab-cumplimiento .inventory-glass-card .configurator-panel-heading h3 { color: #30231b; }
+#tab-cumplimiento .inventory-glass-card label { color: #6f625a; }
+#tab-cumplimiento .inventory-glass-card input,
+#tab-cumplimiento .inventory-glass-card select,
+#tab-cumplimiento .inventory-glass-card textarea {
+    color: #342820;
+    background: rgba(255, 255, 255, .7);
+    border-color: rgba(91, 67, 51, .16);
+}
+#tab-cumplimiento .inventory-glass-card input::placeholder,
+#tab-cumplimiento .inventory-glass-card textarea::placeholder { color: #94877e; }
+#tab-cumplimiento .inventory-glass-card input:focus,
+#tab-cumplimiento .inventory-glass-card select:focus,
+#tab-cumplimiento .inventory-glass-card textarea:focus {
+    background: rgba(255, 255, 255, .9);
+    border-color: rgba(153, 104, 67, .5);
+    box-shadow: 0 0 0 4px rgba(153, 104, 67, .1);
+}
+#tab-cumplimiento .inventory-glass-card .checkbox-group span { color: #5f534c; }
+#tab-cumplimiento .inventory-glass-card .settings-note { color: #6f625a; background: rgba(197, 160, 89, .1); }
+.compliance-list { display: grid; gap: 12px; margin-top: 14px; }
+.compliance-row, .recall-card {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--primary);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.035);
+}
+.compliance-row > div:first-child, .recall-card header > div { display: grid; gap: 4px; min-width: 0; }
+.compliance-row span, .recall-card header span { font-size: 10px; letter-spacing: .08em; color: var(--text-secondary); }
+.compliance-row small, .recall-card small { color: var(--text-secondary); line-height: 1.4; }
+.compliance-row a { color: var(--primary); font-size: 12px; }
+.compliance-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.severity-low { border-left-color: #30d158; }
+.severity-medium { border-left-color: #ffd60a; }
+.severity-high { border-left-color: #ff9f0a; }
+.severity-critical { border-left-color: #ff453a; }
+.recall-card { display: grid; align-items: stretch; }
+.recall-card header, .recall-card footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.recall-lots { display: grid; gap: 8px; }
+.recall-lots > div { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(90px, .3fr) minmax(120px, .4fr) auto; gap: 8px; align-items: center; padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, .16); }
+.recall-lots > div > div { display: grid; gap: 2px; }
+#tab-cumplimiento .inventory-glass-card .compliance-row,
+#tab-cumplimiento .inventory-glass-card .recall-card { background: rgba(255, 255, 255, .6); border-color: rgba(91, 67, 51, .14); }
+#tab-cumplimiento .inventory-glass-card .compliance-row strong,
+#tab-cumplimiento .inventory-glass-card .recall-card strong { color: #30231b; }
+#tab-cumplimiento .inventory-glass-card .compliance-row span,
+#tab-cumplimiento .inventory-glass-card .recall-card header span { color: #8c6b55; }
+#tab-cumplimiento .inventory-glass-card .compliance-row small,
+#tab-cumplimiento .inventory-glass-card .recall-card small,
+#tab-cumplimiento .inventory-glass-card .recall-card p { color: #6f625a; }
+#tab-cumplimiento .inventory-glass-card .chart-unavailable { color: #6f625a; }
+
+@media (max-width: 760px) {
+    .compliance-row, .recall-card header, .recall-card footer { align-items: stretch; flex-direction: column; }
+    .compliance-actions { justify-content: flex-start; }
+    .recall-lots > div { grid-template-columns: 1fr; }
+}
+
 :where(button,a,input,select,textarea,[tabindex]):focus-visible { outline: 3px solid rgba(100,181,255,.9); outline-offset: 3px; }
 
 .commerce-settings-card {
@@ -467,13 +540,20 @@ body {
 }
 
 @media (max-width: 760px) {
-    body { overflow: auto; }
-    .dashboard-layout { min-height: 100vh; height: auto; }
-    .sidebar { width: 190px; }
-    .main-content { padding: 20px 14px; }
+    body { overflow: hidden; }
+    .dashboard-layout { min-height: 100vh; height: 100vh; flex-direction: column; }
+    .sidebar { width: 100%; padding: 10px 10px 8px; border-right: 0; border-bottom: 1px solid var(--border-color); }
+    .sidebar-brand { margin-bottom: 8px; font-size: 14px; }
+    .sidebar-menu { flex-grow: 0; flex-direction: row; gap: 6px; overflow-x: auto; padding: 2px 1px 6px; scrollbar-width: thin; }
+    .menu-item { flex: 0 0 auto; min-height: 38px; padding: 8px 10px; white-space: nowrap; }
+    .sidebar-footer { flex-direction: row; justify-content: center; padding-top: 7px; }
+    .view-store-link, .btn-logout { min-height: 32px; padding: 7px 10px; }
+    .main-content { width: 100%; min-width: 0; height: auto; flex: 1; padding: 18px 12px; }
     .configurator-toolbar { align-items: stretch; flex-direction: column; }
     .variant-editor-row { grid-template-columns: 1fr 100px; }
     .variant-editor-row .compact-check, .variant-editor-row .variant-remove { align-self: center; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full-width { grid-column: auto; }
 }
 
 .form-grid {
@@ -1400,3 +1480,10 @@ input:focus, select:focus, textarea:focus {
 @media(max-width:1050px){.notification-admin-grid{grid-template-columns:1fr}.operational-health-summary{grid-template-columns:repeat(3,1fr)}}
 .staff-admin-grid{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.5fr);gap:18px;align-items:start}.staff-admin-grid .field-help{display:block;margin-top:4px}.staff-admin-grid .actions-cell{flex-wrap:wrap}.staff-admin-grid button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:1050px){.staff-admin-grid{grid-template-columns:1fr}}
+
+@media (max-width: 520px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full-width, .checkbox-group { grid-column: auto; }
+    #tab-cumplimiento .inventory-glass-card { padding: 16px; border-radius: 20px; }
+    #tab-cumplimiento .operational-health-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

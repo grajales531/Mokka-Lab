@@ -30,6 +30,7 @@ let adminSessionRole = null;
 let adminSessionCapabilities = new Set();
 let pendingStaffMfaResetId = null;
 let pendingStaffMfaResetTimer = null;
+let complianceState = { controles: [], bitacora: [], retiros: [], sucursales: [], lotes: [], personal: [], pedidosAlergia: [], nutricion: { totalProductos: 0, perfilesVerificados: 0, productos: [] } };
 
 const ADMIN_TAB_CAPABILITIES = Object.freeze({
     'tab-inventario': ['products.manage'],
@@ -46,6 +47,7 @@ const ADMIN_TAB_CAPABILITIES = Object.freeze({
     'tab-promociones': ['promotions.manage'],
     'tab-entregas': ['delivery.manage', 'delivery.execute'],
     'tab-personal': ['users.manage'],
+    'tab-cumplimiento': ['compliance.execute'],
     'tab-configuracion': ['settings.manage'],
 });
 
@@ -267,6 +269,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnReloadNotificationsAdmin').addEventListener('click', cargarNotificacionesAdmin);
     document.getElementById('btnProcessNotificationsAdmin').addEventListener('click', procesarNotificacionesAdmin);
     document.getElementById('btnReloadOperationalHealth').addEventListener('click', cargarSaludOperativaAdmin);
+    document.getElementById('btnReloadCompliance').addEventListener('click', cargarCumplimientoAdmin);
+    document.getElementById('foodSafetyLogForm').addEventListener('submit', registrarBitacoraInocuidad);
+    document.getElementById('complianceControlForm').addEventListener('submit', crearControlCumplimiento);
+    document.getElementById('productRecallForm').addEventListener('submit', crearRetiroProducto);
+    document.getElementById('nutritionProfileForm').addEventListener('submit', guardarPerfilNutricional);
+    document.getElementById('nutritionProduct').addEventListener('change', cargarPerfilNutricionalEnFormulario);
     document.getElementById('notificationTemplatesAdmin').addEventListener('submit', guardarPlantillaNotificacionAdmin);
     productConfiguratorForm.addEventListener('submit', guardarConfiguradorProducto);
     configuratorProductSelect.addEventListener('change', renderizarConfiguradorProducto);
@@ -345,7 +353,7 @@ async function prepararVistaInicialAdmin() {
     try {
         const response = await fetch('/api/admin/sesion');
         const session = await response.json();
-        if (!response.ok) throw new Error(session.error || 'SesiÃ³n no disponible.');
+        if (!response.ok) throw new Error(session.error || 'Sesión no disponible.');
         adminSessionRole = session.rol;
         adminSessionCapabilities = new Set(Array.isArray(session.capacidades) ? session.capacidades : []);
         menuButtons.forEach(button => {
@@ -353,9 +361,12 @@ async function prepararVistaInicialAdmin() {
             button.hidden = requirements.length === 0 || !requirements.some(capability => adminSessionCapabilities.has(capability));
             button.classList.remove('active');
         });
+        document.querySelectorAll('[data-requires-capability]').forEach(element => {
+            element.hidden = !adminSessionCapabilities.has(element.dataset.requiresCapability);
+        });
         tabs.forEach(tab => tab.classList.remove('active'));
         const firstAllowedTab = [...menuButtons].find(button => !button.hidden);
-        if (!firstAllowedTab) throw new Error(`El rol ${adminSessionRole || 'desconocido'} no tiene un mÃ³dulo de backoffice asignado.`);
+        if (!firstAllowedTab) throw new Error(`El rol ${adminSessionRole || 'desconocido'} no tiene un módulo de backoffice asignado.`);
         firstAllowedTab.click();
     } catch (error) {
         console.error(error);
@@ -413,6 +424,8 @@ function inicializarNavegacion() {
                 cargarSaludOperativaAdmin();
             } else if (targetTab === 'tab-personal') {
                 cargarPersonalAdmin();
+            } else if (targetTab === 'tab-cumplimiento') {
+                cargarCumplimientoAdmin();
             } else if (targetTab === 'tab-configurador') {
                 cargarConfigurador();
             } else if (targetTab === 'tab-sucursales') {
@@ -831,7 +844,7 @@ async function cargarEntregasAdmin() {
     try {
         const sessionResponse = await fetch('/api/admin/sesion');
         const session = await sessionResponse.json();
-        if (!sessionResponse.ok) throw new Error(session.error || 'SesiÃ³n no disponible.');
+        if (!sessionResponse.ok) throw new Error(session.error || 'Sesión no disponible.');
         const courierMode = session.rol === 'DELIVERY';
         courierCreateForm.hidden = courierMode;
         deliveryBranchSelect.closest('.inventory-branch-control').hidden = courierMode;
@@ -866,14 +879,14 @@ async function cargarEntregasAdmin() {
 function renderizarEntregasAdmin() {
     const courierList = document.getElementById('courierList');
     courierList.innerHTML = deliveryState.courierMode
-        ? '<p class="chart-unavailable">Vista personal de repartidor: sÃ³lo se muestran tus entregas.</p>'
-        : deliveryState.repartidores.length ? deliveryState.repartidores.map(item => `<article class="courier-row"><div><strong>${escaparAdminHtml(item.nombre)}</strong><small>${escaparAdminHtml(item.vehiculo || 'VehÃ­culo no indicado')} ${item.placa ? `Â· ${escaparAdminHtml(item.placa)}` : ''}</small></div><span class="delivery-status status-${item.disponibilidad.toLowerCase()}">${item.disponibilidad}</span></article>`).join('') : '<p class="chart-unavailable">AÃºn no hay repartidores.</p>';
+        ? '<p class="chart-unavailable">Vista personal de repartidor: sólo se muestran tus entregas.</p>'
+        : deliveryState.repartidores.length ? deliveryState.repartidores.map(item => `<article class="courier-row"><div><strong>${escaparAdminHtml(item.nombre)}</strong><small>${escaparAdminHtml(item.vehiculo || 'Vehículo no indicado')} ${item.placa ? `· ${escaparAdminHtml(item.placa)}` : ''}</small></div><span class="delivery-status status-${item.disponibilidad.toLowerCase()}">${item.disponibilidad}</span></article>`).join('') : '<p class="chart-unavailable">Aún no hay repartidores.</p>';
     const availableCouriers = deliveryState.repartidores.filter(item => item.activa && item.disponibilidad !== 'OFFLINE');
     document.getElementById('deliveryList').innerHTML = deliveryState.entregas.length ? deliveryState.entregas.map(item => {
         const transitions = item.estado === 'ASSIGNED' ? ['PICKED_UP'] : item.estado === 'PICKED_UP' ? ['IN_TRANSIT', 'FAILED'] : item.estado === 'IN_TRANSIT' ? ['DELIVERED', 'FAILED'] : [];
         const recipient = item.destinatario ? `<div class="delivery-recipient"><strong>${escaparAdminHtml(item.destinatario.recipientName || '')}</strong><span>${escaparAdminHtml(item.destinatario.phone || '')}</span><small>${escaparAdminHtml(item.destinatario.line1 || '')}</small></div>` : '';
-        const assignment = !deliveryState.courierMode && new Set(['PENDING_ASSIGNMENT', 'FAILED']).has(item.estado) ? `<div class="delivery-assign"><select data-courier-for="${item.pedido.id}">${availableCouriers.map(courier => `<option value="${courier.id}">${escaparAdminHtml(courier.nombre)} Â· ${courier.disponibilidad}</option>`).join('')}</select><button class="btn-submit" data-admin-action="assign-courier" data-order-id="${item.pedido.id}" ${availableCouriers.length ? '' : 'disabled'}>Asignar</button></div>` : '';
-        return `<article class="delivery-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(item.pedido.folio)}</span><h3>${item.pedido.productos.map(product => `${product.cantidad}Ã— ${escaparAdminHtml(product.nombre)}`).join(', ')}</h3></div><span class="delivery-status status-${item.estado.toLowerCase()}">${item.estado}</span></div><div class="delivery-meta"><span>Pedido: ${item.pedido.estado}</span><span>Total: $${item.pedido.total.toFixed(2)}</span><span>Repartidor: ${escaparAdminHtml(item.repartidor?.nombre || 'Sin asignar')}</span></div>${recipient}${assignment}<div class="delivery-actions">${transitions.map(status => `<button class="${status === 'FAILED' ? 'btn-delete' : 'btn-submit'}" data-admin-action="delivery-status" data-delivery-id="${item.id}" data-status="${status}" data-version="${item.version}">${status === 'PICKED_UP' ? 'Recogido' : status === 'IN_TRANSIT' ? 'En ruta' : status === 'DELIVERED' ? 'Entregado' : 'Reportar fallo'}</button>`).join('')}</div></article>`;
+        const assignment = !deliveryState.courierMode && new Set(['PENDING_ASSIGNMENT', 'FAILED']).has(item.estado) ? `<div class="delivery-assign"><select data-courier-for="${item.pedido.id}">${availableCouriers.map(courier => `<option value="${courier.id}">${escaparAdminHtml(courier.nombre)} · ${courier.disponibilidad}</option>`).join('')}</select><button class="btn-submit" data-admin-action="assign-courier" data-order-id="${item.pedido.id}" ${availableCouriers.length ? '' : 'disabled'}>Asignar</button></div>` : '';
+        return `<article class="delivery-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(item.pedido.folio)}</span><h3>${item.pedido.productos.map(product => `${product.cantidad}× ${escaparAdminHtml(product.nombre)}`).join(', ')}</h3></div><span class="delivery-status status-${item.estado.toLowerCase()}">${item.estado}</span></div><div class="delivery-meta"><span>Pedido: ${item.pedido.estado}</span><span>Total: $${item.pedido.total.toFixed(2)}</span><span>Repartidor: ${escaparAdminHtml(item.repartidor?.nombre || 'Sin asignar')}</span></div>${recipient}${assignment}<div class="delivery-actions">${transitions.map(status => `<button class="${status === 'FAILED' ? 'btn-delete' : 'btn-submit'}" data-admin-action="delivery-status" data-delivery-id="${item.id}" data-status="${status}" data-version="${item.version}">${status === 'PICKED_UP' ? 'Recogido' : status === 'IN_TRANSIT' ? 'En ruta' : status === 'DELIVERED' ? 'Entregado' : 'Reportar fallo'}</button>`).join('')}</div></article>`;
     }).join('') : '<p class="chart-unavailable">No hay pedidos de entrega.</p>';
 }
 
@@ -1624,7 +1637,7 @@ async function guardarConfiguracionComercial(event) {
 async function procesarVencimientosFidelidad() {
     const original = btnProcessLoyaltyExpirations.textContent;
     btnProcessLoyaltyExpirations.disabled = true;
-    btnProcessLoyaltyExpirations.textContent = 'Procesandoâ€¦';
+    btnProcessLoyaltyExpirations.textContent = 'Procesando…';
     try {
         const response = await fetch('/api/admin/fidelidad/vencimientos/procesar', { method: 'POST' });
         const result = await response.json();
@@ -2764,12 +2777,12 @@ async function abrirModeracionResenas(productId) {
 
     title.textContent = `💬 Moderar Reseñas - ${prod.nombre}`;
     overlay.style.display = 'flex';
-    list.innerHTML = '<div style="padding:20px; color:var(--text-secondary);">Cargando reseÃ±asâ€¦</div>';
+    list.innerHTML = '<div style="padding:20px; color:var(--text-secondary);">Cargando reseñas…</div>';
     try {
         const response = await fetch(`/api/admin/productos/${productId}/resenas`);
         const reviews = await response.json();
-        if (!response.ok) throw new Error(reviews.error || 'No se pudieron cargar las reseÃ±as.');
-        activeProductForReviews = { ...prod, resenas: reviews, 'reseÃ±as': reviews };
+        if (!response.ok) throw new Error(reviews.error || 'No se pudieron cargar las reseñas.');
+        activeProductForReviews = { ...prod, resenas: reviews, 'reseñas': reviews };
         renderListadoResenasModal();
     } catch (error) {
         list.innerHTML = `<div style="padding:20px; color:var(--danger);">${error.message}</div>`;
@@ -2803,7 +2816,7 @@ function renderListadoResenasModal() {
             </div>
             <p style="color:var(--text-secondary); line-height:1.3; margin:2px 0;">"${r.comentario || '(Sin comentario)'}"</p>
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.05); padding-top:6px; margin-top:2px;">
-                <span style="font-size:10px; color:var(--text-secondary);">${dateStr} Â· ${r.estado === 'HIDDEN' ? 'Oculta' : 'Publicada'}</span>
+                <span style="font-size:10px; color:var(--text-secondary);">${dateStr} · ${r.estado === 'HIDDEN' ? 'Oculta' : 'Publicada'}</span>
                 <button class="${r.estado === 'HIDDEN' ? 'btn-submit' : 'btn-delete'}" data-admin-action="moderate-review" data-product-id="${activeProductForReviews.id}" data-review-id="${r.id}" data-status="${r.estado === 'HIDDEN' ? 'PUBLISHED' : 'HIDDEN'}" style="padding:4px 8px; font-size:10px; border-radius:12px;">${r.estado === 'HIDDEN' ? 'Restaurar' : 'Ocultar'}</button>
             </div>
             ${r.motivoModeracion ? `<small style="color:var(--text-secondary);">Motivo: ${r.motivoModeracion}</small>` : ''}
@@ -2819,7 +2832,7 @@ function cerrarReviewsModal() {
 }
 
 async function moderarResena(productId, reviewId, estado) {
-    const motivo = estado === 'HIDDEN' ? prompt('Motivo para ocultar la reseÃ±a (mÃ­nimo 5 caracteres):') : '';
+    const motivo = estado === 'HIDDEN' ? prompt('Motivo para ocultar la reseña (mínimo 5 caracteres):') : '';
     if (estado === 'HIDDEN' && (!motivo || motivo.trim().length < 5)) return;
     try {
         const response = await fetch(`/api/admin/productos/${productId}/resenas/${reviewId}/moderar`, {
@@ -2828,11 +2841,11 @@ async function moderarResena(productId, reviewId, estado) {
             body: JSON.stringify({ estado, motivo: motivo?.trim() || '' }),
         });
         const reviews = await response.json();
-        if (!response.ok) throw new Error(reviews.error || 'No se pudo moderar la reseÃ±a.');
-        activeProductForReviews = { ...activeProductForReviews, resenas: reviews, 'reseÃ±as': reviews };
+        if (!response.ok) throw new Error(reviews.error || 'No se pudo moderar la reseña.');
+        activeProductForReviews = { ...activeProductForReviews, resenas: reviews, 'reseñas': reviews };
         renderListadoResenasModal();
         await cargarInventario();
-        mostrarToast(estado === 'HIDDEN' ? 'ReseÃ±a ocultada y auditada.' : 'ReseÃ±a restaurada y auditada.', 'success');
+        mostrarToast(estado === 'HIDDEN' ? 'Reseña ocultada y auditada.' : 'Reseña restaurada y auditada.', 'success');
     } catch (error) {
         console.error(error);
         mostrarToast(error.message, 'error');
@@ -2842,13 +2855,13 @@ async function moderarResena(productId, reviewId, estado) {
 let supportTicketsAdmin = [];
 async function cargarTicketsSoporteAdmin() {
     const container = document.getElementById('supportTicketsAdminContainer'); if(!container) return;
-    container.innerHTML = '<p class="chart-unavailable">Cargando ticketsâ€¦</p>';
+    container.innerHTML = '<p class="chart-unavailable">Cargando tickets…</p>';
     try { const response=await fetch('/api/admin/soporte/tickets'); const data=await response.json(); if(!response.ok) throw new Error(data.error||'No se pudieron cargar tickets.'); supportTicketsAdmin=data; renderizarTicketsSoporteAdmin(); } catch(error){ container.innerHTML=`<p class="chart-unavailable">${escaparAdminHtml(error.message)}</p>`; }
 }
 
 function renderizarTicketsSoporteAdmin() {
     const container=document.getElementById('supportTicketsAdminContainer');
-    container.innerHTML=supportTicketsAdmin.length?supportTicketsAdmin.map(ticket=>`<article class="support-admin-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(ticket.folio)} Â· ${ticket.tipo}</span><h3>${escaparAdminHtml(ticket.asunto)}</h3></div><span class="delivery-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparAdminHtml(ticket.descripcion)}</p><div class="delivery-meta"><span>${escaparAdminHtml(ticket.cliente.nombre)}</span><span>Prioridad ${ticket.prioridad}</span><span class="sla-${ticket.slaEstado.toLowerCase()}">SLA ${ticket.slaEstado}</span></div><div class="support-admin-messages">${ticket.mensajes.map(message=>`<div class="${message.visibilidad.toLowerCase()}"><strong>${escaparAdminHtml(message.autor?.nombre||'Sistema')} Â· ${message.visibilidad}</strong><span>${escaparAdminHtml(message.texto)}</span></div>`).join('')}</div><div class="delivery-actions"><button class="btn-cancel" data-admin-action="support-message" data-ticket-id="${ticket.id}" data-internal="true">Nota interna</button><button class="btn-submit" data-admin-action="support-message" data-ticket-id="${ticket.id}" data-internal="false">Responder</button>${!['RESOLVED','CLOSED'].includes(ticket.estado)?`<button class="btn-submit" data-admin-action="support-resolve" data-ticket-id="${ticket.id}" data-priority="${ticket.prioridad}">Resolver</button>`:''}</div></article>`).join(''):'<p class="chart-unavailable">No hay tickets.</p>';
+    container.innerHTML=supportTicketsAdmin.length?supportTicketsAdmin.map(ticket=>`<article class="support-admin-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(ticket.folio)} · ${ticket.tipo}</span><h3>${escaparAdminHtml(ticket.asunto)}</h3></div><span class="delivery-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparAdminHtml(ticket.descripcion)}</p><div class="delivery-meta"><span>${escaparAdminHtml(ticket.cliente.nombre)}</span><span>Prioridad ${ticket.prioridad}</span><span class="sla-${ticket.slaEstado.toLowerCase()}">SLA ${ticket.slaEstado}</span></div><div class="support-admin-messages">${ticket.mensajes.map(message=>`<div class="${message.visibilidad.toLowerCase()}"><strong>${escaparAdminHtml(message.autor?.nombre||'Sistema')} · ${message.visibilidad}</strong><span>${escaparAdminHtml(message.texto)}</span></div>`).join('')}</div><div class="delivery-actions"><button class="btn-cancel" data-admin-action="support-message" data-ticket-id="${ticket.id}" data-internal="true">Nota interna</button><button class="btn-submit" data-admin-action="support-message" data-ticket-id="${ticket.id}" data-internal="false">Responder</button>${!['RESOLVED','CLOSED'].includes(ticket.estado)?`<button class="btn-submit" data-admin-action="support-resolve" data-ticket-id="${ticket.id}" data-priority="${ticket.prioridad}">Resolver</button>`:''}</div></article>`).join(''):'<p class="chart-unavailable">No hay tickets.</p>';
 }
 
 async function mensajeTicketSoporteAdmin(id,interna){const mensaje=prompt(interna?'Nota interna:':'Respuesta para el cliente:');if(!mensaje?.trim())return;try{const response=await fetch(`/api/admin/soporte/tickets/${id}/mensajes`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensaje:mensaje.trim(),interna})});const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo enviar.');await cargarTicketsSoporteAdmin();mostrarToast(interna?'Nota interna guardada.':'Respuesta enviada.','success');}catch(error){mostrarToast(error.message,'error');}}
@@ -2885,6 +2898,148 @@ async function eliminarResena(productId, fecha) {
     }
 }
 
+const COMPLIANCE_DOMAIN_LABELS = { FOOD_SAFETY: 'Inocuidad', ACCESSIBILITY: 'Accesibilidad', CYBERSECURITY: 'Ciberseguridad', REGULATORY: 'Regulatorio', CONTINUITY: 'Continuidad' };
+
+async function cargarCumplimientoAdmin() {
+    if (!adminSessionCapabilities.has('compliance.execute')) return;
+    const controlList = document.getElementById('complianceControlList');
+    controlList.innerHTML = '<p class="chart-unavailable">Cargando controles…</p>';
+    try {
+        const response = await fetch('/api/admin/cumplimiento');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo cargar cumplimiento.');
+        complianceState = data;
+        const branchOptions = data.sucursales.map(branch => `<option value="${branch.id}">${escaparAdminHtml(branch.nombre)}</option>`).join('');
+        document.getElementById('foodSafetyBranch').innerHTML = branchOptions;
+        const lotOptions = data.lotes.map(lot => `<option value="${lot.id}">${escaparAdminHtml(lot.codigo)} · ${escaparAdminHtml(lot.ingrediente)} · ${escaparAdminHtml(lot.sucursal)}</option>`).join('');
+        document.getElementById('foodSafetyLot').innerHTML = `<option value="">Sin lote</option>${lotOptions}`;
+        document.getElementById('recallLots').innerHTML = lotOptions;
+        document.getElementById('complianceOwner').innerHTML = `<option value="">Sin asignar</option>${data.personal.map(person => `<option value="${person.id}">${escaparAdminHtml(person.nombre)} · ${escaparAdminHtml(person.rol)}</option>`).join('')}`;
+        document.getElementById('nutritionProduct').innerHTML = data.nutricion.productos.map(product => `<option value="${product.id}">${escaparAdminHtml(product.nombre)}${product.perfil.disponible ? ' · verificado' : ' · pendiente'}</option>`).join('');
+        cargarPerfilNutricionalEnFormulario();
+        renderizarCumplimientoAdmin();
+    } catch (error) {
+        controlList.innerHTML = `<p class="chart-unavailable">${escaparAdminHtml(error.message)}</p>`;
+        mostrarToast(error.message, 'error');
+    }
+}
+
+function renderizarCumplimientoAdmin() {
+    const now = Date.now();
+    const activeControls = complianceState.controles.filter(control => !['COMPLETED', 'CANCELLED'].includes(control.estado));
+    const overdue = activeControls.filter(control => control.venceEn && new Date(control.venceEn).getTime() < now).length;
+    const failedLogs = complianceState.bitacora.filter(entry => !entry.aprobado).length;
+    const activeRecalls = complianceState.retiros.filter(recall => recall.estado === 'ACTIVE').length;
+    const allergyOrders = complianceState.pedidosAlergia || [];
+    const nutrition = complianceState.nutricion || { totalProductos: 0, perfilesVerificados: 0, productos: [] };
+    document.getElementById('complianceSummary').innerHTML = [
+        ['Controles abiertos', activeControls.length, `${overdue} vencidos`],
+        ['Resultados fallidos', failedLogs, 'requieren corrección'],
+        ['Retiros activos', activeRecalls, 'lotes en cuarentena'],
+        ['Evidencias recientes', complianceState.bitacora.length, 'máximo 100'],
+        ['Alergias pendientes', allergyOrders.filter(order => order.estado !== 'INCIDENT').length, 'protocolo obligatorio'],
+        ['Nutrición verificada', nutrition.perfilesVerificados, `de ${nutrition.totalProductos} productos`],
+    ].map(([label, value, detail]) => `<article><span>${label}</span><strong>${value}</strong><small>${detail}</small></article>`).join('');
+
+    const nextAllergenStatus = { DECLARED: 'ACCEPTED', ACCEPTED: 'PREPARED', PREPARED: 'SEALED' };
+    const nextAllergenLabel = { DECLARED: 'Aceptar protocolo', ACCEPTED: 'Confirmar preparación', PREPARED: 'Sellar y liberar' };
+    document.getElementById('allergyOrderList').innerHTML = allergyOrders.length ? allergyOrders.map(order => `<article class="compliance-row ${order.estado === 'INCIDENT' ? 'severity-critical' : 'severity-high'}"><div><span>${escaparAdminHtml(order.folio)} · ${escaparAdminHtml(order.sucursal?.nombre || 'Sin sucursal')}</span><strong>${escaparAdminHtml(order.detalle)}</strong><small>${order.productos.map(escaparAdminHtml).join(' · ')}</small><small>Declarada ${new Date(order.creadoEn).toLocaleString('es-MX')}</small></div><div class="compliance-actions"><span class="purchase-status status-${order.estado.toLowerCase()}">${escaparAdminHtml(order.estado)}</span>${nextAllergenStatus[order.estado] ? `<button type="button" class="btn-submit compact-action" data-admin-action="allergen-status" data-order-id="${order.id}" data-status="${nextAllergenStatus[order.estado]}">${nextAllergenLabel[order.estado]}</button>` : ''}${order.estado !== 'INCIDENT' ? `<button type="button" class="btn-delete compact-action" data-admin-action="allergen-incident" data-order-id="${order.id}">Reportar incidente</button>` : ''}</div></article>`).join('') : '<p class="chart-unavailable">No hay pedidos activos con alergia declarada.</p>';
+
+    document.getElementById('nutritionCoverageList').innerHTML = nutrition.productos.length ? nutrition.productos.map(product => `<article class="compliance-row ${product.perfil.disponible ? 'severity-low' : 'severity-medium'}"><div><span>Producto #${product.id}</span><strong>${escaparAdminHtml(product.nombre)}</strong><small>${product.perfil.disponible ? `Verificado ${new Date(product.perfil.verificadoEn).toLocaleDateString('es-MX')} · ${escaparAdminHtml(product.perfil.porcion.descripcion)}` : 'Pendiente de una fuente y valores verificables; la tienda no mostrará estimaciones.'}</small></div><span class="purchase-status status-${product.perfil.disponible ? 'completed' : 'open'}">${product.perfil.disponible ? 'VERIFICADO' : 'PENDIENTE'}</span></article>`).join('') : '<p class="chart-unavailable">No hay productos activos.</p>';
+
+    document.getElementById('complianceControlList').innerHTML = complianceState.controles.length ? complianceState.controles.map(control => `<article class="compliance-row severity-${control.severidad.toLowerCase()}"><div><span>${escaparAdminHtml(control.codigo)} · ${escaparAdminHtml(COMPLIANCE_DOMAIN_LABELS[control.dominio] || control.dominio)}</span><strong>${escaparAdminHtml(control.titulo)}</strong><small>${escaparAdminHtml(control.descripcion)}</small><small>${control.responsable ? `Responsable: ${escaparAdminHtml(control.responsable.nombre)} · ` : ''}${control.venceEn ? `vence ${new Date(control.venceEn).toLocaleString('es-MX')}` : 'sin vencimiento'}${control.siguienteRevision ? ` · próxima revisión ${new Date(control.siguienteRevision).toLocaleDateString('es-MX')}` : ''}</small>${control.evidenciaUrl ? `<a href="${escaparAdminHtml(control.evidenciaUrl)}" target="_blank" rel="noopener noreferrer">Abrir evidencia</a>` : ''}</div><div class="compliance-actions"><span class="purchase-status status-${control.estado.toLowerCase()}">${escaparAdminHtml(control.estado)}</span>${!['COMPLETED','CANCELLED'].includes(control.estado) ? `<button type="button" class="btn-cancel compact-action" data-admin-action="compliance-progress" data-control-id="${control.id}">En curso</button><button type="button" class="btn-submit compact-action" data-admin-action="compliance-complete" data-control-id="${control.id}">Completar</button>` : ''}</div></article>`).join('') : '<p class="chart-unavailable">No hay controles.</p>';
+
+    document.getElementById('foodSafetyLogList').innerHTML = complianceState.bitacora.length ? complianceState.bitacora.map(entry => `<article class="compliance-row ${entry.aprobado ? 'severity-low' : 'severity-critical'}"><div><span>${escaparAdminHtml(entry.tipo)} · ${new Date(entry.ocurridoEn).toLocaleString('es-MX')}</span><strong>${escaparAdminHtml(entry.sucursal.nombre)}${entry.lote ? ` · ${escaparAdminHtml(entry.lote.ingrediente)} / ${escaparAdminHtml(entry.lote.codigo)}` : ''}</strong><small>${escaparAdminHtml(entry.detalle)}</small>${entry.valor !== null ? `<small>Medición: ${entry.valor} ${escaparAdminHtml(entry.unidad || '')} · límites ${entry.minimo ?? '—'} a ${entry.maximo ?? '—'}</small>` : ''}${entry.accionCorrectiva ? `<small>Acción: ${escaparAdminHtml(entry.accionCorrectiva)}</small>` : ''}</div><span class="purchase-status status-${entry.aprobado ? 'received' : 'cancelled'}">${entry.aprobado ? 'APROBADO' : 'FALLIDO'}</span></article>`).join('') : '<p class="chart-unavailable">No hay registros de inocuidad.</p>';
+
+    document.getElementById('productRecallList').innerHTML = complianceState.retiros.length ? complianceState.retiros.map(recall => `<article class="recall-card severity-${recall.severidad.toLowerCase()}"><header><div><span>${escaparAdminHtml(recall.folio)} · ${escaparAdminHtml(recall.severidad)}</span><strong>${escaparAdminHtml(recall.titulo)}</strong><small>${escaparAdminHtml(recall.motivo)}</small></div><span class="purchase-status status-${recall.estado.toLowerCase()}">${escaparAdminHtml(recall.estado)}</span></header>${recall.instruccionesVerificadas ? `<p><b>Instrucciones verificadas:</b> ${escaparAdminHtml(recall.instruccionesVerificadas)}</p>` : '<p class="notification-error">Faltan instrucciones verificadas; no puede activarse.</p>'}<div class="recall-lots">${recall.lotes.map(lot => `<div data-recall-lot-row><div><strong>${escaparAdminHtml(lot.codigo)} · ${escaparAdminHtml(lot.ingrediente)}</strong><small>${escaparAdminHtml(lot.sucursal)} · actual ${lot.cantidadActual} / inicial ${lot.cantidadInicial}</small></div>${recall.estado === 'ACTIVE' ? `<input data-recovered type="number" min="0" max="${lot.cantidadInicial}" step="0.0001" value="${lot.cantidadRecuperada}"><select data-disposition><option value="">Disposición</option><option value="RELEASED" ${lot.disposicion === 'RELEASED' ? 'selected' : ''}>Liberado</option><option value="RETURNED" ${lot.disposicion === 'RETURNED' ? 'selected' : ''}>Devuelto</option><option value="DESTROYED" ${lot.disposicion === 'DESTROYED' ? 'selected' : ''}>Destruido</option></select><button type="button" class="btn-cancel compact-action" data-admin-action="recall-reconcile" data-recall-id="${recall.id}" data-lot-id="${lot.id}">Conciliar</button>` : `<span>${escaparAdminHtml(lot.disposicion || lot.estado)}</span>`}</div>`).join('')}</div><footer>${recall.estado === 'DRAFT' ? `<button type="button" class="btn-submit" data-admin-action="recall-activate" data-recall-id="${recall.id}">Activar y poner lotes en cuarentena</button>` : ''}${recall.estado === 'ACTIVE' ? `<button type="button" class="btn-submit" data-admin-action="recall-close" data-recall-id="${recall.id}">Cerrar retiro</button>` : ''}${recall.causaRaiz ? `<small>Causa: ${escaparAdminHtml(recall.causaRaiz)} · acción: ${escaparAdminHtml(recall.accionCorrectiva || '')}</small>` : ''}</footer></article>`).join('') : '<p class="chart-unavailable">No hay retiros.</p>';
+}
+
+async function enviarCumplimiento(url, options, successMessage) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'No se pudo guardar el registro.');
+    await cargarCumplimientoAdmin();
+    mostrarToast(successMessage, 'success');
+    return data;
+}
+
+async function registrarBitacoraInocuidad(event) {
+    event.preventDefault();
+    const body = { tipo: document.getElementById('foodSafetyType').value, sucursalId: Number(document.getElementById('foodSafetyBranch').value), loteId: document.getElementById('foodSafetyLot').value || null, valor: document.getElementById('foodSafetyValue').value, unidad: document.getElementById('foodSafetyUnit').value, minimo: document.getElementById('foodSafetyMinimum').value, maximo: document.getElementById('foodSafetyMaximum').value, aprobado: document.getElementById('foodSafetyPassed').checked, detalle: document.getElementById('foodSafetyDetails').value, accionCorrectiva: document.getElementById('foodSafetyCorrective').value, evidenciaUrl: document.getElementById('foodSafetyEvidence').value };
+    try { await enviarCumplimiento('/api/admin/inocuidad/bitacora', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Control de inocuidad registrado.'); event.target.reset(); document.getElementById('foodSafetyPassed').checked = true; } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function crearControlCumplimiento(event) {
+    event.preventDefault();
+    const body = { codigo: document.getElementById('complianceCode').value, dominio: document.getElementById('complianceDomain').value, severidad: document.getElementById('complianceSeverity').value, frecuenciaDias: document.getElementById('complianceFrequency').value || null, titulo: document.getElementById('complianceTitle').value, descripcion: document.getElementById('complianceDescription').value, responsableId: document.getElementById('complianceOwner').value || null, venceEn: document.getElementById('complianceDueAt').value ? new Date(document.getElementById('complianceDueAt').value).toISOString() : null };
+    try { await enviarCumplimiento('/api/admin/cumplimiento/controles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Control creado y auditado.'); event.target.reset(); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function crearRetiroProducto(event) {
+    event.preventDefault();
+    const body = { severidad: document.getElementById('recallSeverity').value, titulo: document.getElementById('recallTitle').value, motivo: document.getElementById('recallReason').value, instruccionesVerificadas: document.getElementById('recallInstructions').value, referenciaAutoridad: document.getElementById('recallAuthority').value, lotesIds: [...document.getElementById('recallLots').selectedOptions].map(option => Number(option.value)) };
+    try { await enviarCumplimiento('/api/admin/inocuidad/retiros', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Borrador de retiro creado.'); event.target.reset(); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+function cargarPerfilNutricionalEnFormulario() {
+    const product = complianceState.nutricion?.productos?.find(item => item.id === Number(document.getElementById('nutritionProduct').value));
+    const profile = product?.perfil?.disponible ? product.perfil : null;
+    document.getElementById('nutritionServingDescription').value = profile?.porcion.descripcion || '';
+    document.getElementById('nutritionServingQuantity').value = profile?.porcion.cantidad ?? '';
+    document.getElementById('nutritionServingUnit').value = profile?.porcion.unidad || '';
+    const fields = { nutritionCalories: 'caloriesKcal', nutritionProtein: 'proteinG', nutritionCarbs: 'carbohydratesG', nutritionSugars: 'sugarsG', nutritionFat: 'fatG', nutritionSaturatedFat: 'saturatedFatG', nutritionFiber: 'fiberG', nutritionSodium: 'sodiumMg', nutritionCaffeine: 'caffeineMg' };
+    Object.entries(fields).forEach(([id, key]) => { document.getElementById(id).value = profile?.nutrientes?.[key] ?? ''; });
+    document.getElementById('nutritionSource').value = profile?.fuenteUrl || '';
+    document.getElementById('nutritionMethodology').value = profile?.metodologia || '';
+}
+
+async function guardarPerfilNutricional(event) {
+    event.preventDefault();
+    const productId = Number(document.getElementById('nutritionProduct').value);
+    const value = id => document.getElementById(id).value;
+    const body = {
+        descripcionPorcion: value('nutritionServingDescription'), cantidadPorcion: value('nutritionServingQuantity'), unidadPorcion: value('nutritionServingUnit'),
+        caloriesKcal: value('nutritionCalories'), proteinG: value('nutritionProtein'), carbohydratesG: value('nutritionCarbs'), sugarsG: value('nutritionSugars'), fatG: value('nutritionFat'), saturatedFatG: value('nutritionSaturatedFat'), fiberG: value('nutritionFiber'), sodiumMg: value('nutritionSodium'), caffeineMg: value('nutritionCaffeine'),
+        fuenteUrl: value('nutritionSource'), metodologia: value('nutritionMethodology'), pais: 'MX', verificadoEn: new Date().toISOString(),
+    };
+    try { await enviarCumplimiento(`/api/admin/cumplimiento/nutricion/productos/${productId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Perfil nutricional verificado y publicado.'); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function actualizarManejoAlergenos(orderId, status) {
+    const notes = prompt('Notas verificables de la acción realizada:');
+    if (!notes || notes.trim().length < 5) return;
+    const evidenceUrl = prompt('URL HTTPS de evidencia (opcional):') || '';
+    try { await enviarCumplimiento(`/api/admin/inocuidad/pedidos/${orderId}/alergenos`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado: status, notas: notes.trim(), evidenciaUrl: evidenceUrl.trim() }) }, 'Protocolo de alérgenos actualizado.'); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function reportarIncidenteAlergenos(orderId) {
+    const notes = prompt('Describe el incidente con detalle verificable:'); if (!notes || notes.trim().length < 5) return;
+    const correctiveAction = prompt('Acción correctiva inmediata:'); if (!correctiveAction || correctiveAction.trim().length < 5) return;
+    const evidenceUrl = prompt('URL HTTPS de evidencia (opcional):') || '';
+    try { await enviarCumplimiento(`/api/admin/inocuidad/pedidos/${orderId}/alergenos`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado: 'INCIDENT', notas: notes.trim(), accionCorrectiva: correctiveAction.trim(), evidenciaUrl: evidenceUrl.trim() }) }, 'Incidente registrado; se abrió un control crítico.'); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function actualizarControlCumplimiento(id, estado) {
+    const notas = prompt(estado === 'COMPLETED' ? 'Notas verificables del resultado (o agrega después una URL HTTPS):' : 'Notas de avance:');
+    if (notas === null || (estado === 'COMPLETED' && notas.trim().length < 5)) return;
+    const evidenciaUrl = estado === 'COMPLETED' ? (prompt('URL HTTPS de evidencia (opcional si las notas son suficientes):') || '') : '';
+    try { await enviarCumplimiento(`/api/admin/cumplimiento/controles/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado, notas: notas.trim(), evidenciaUrl: evidenciaUrl.trim() }) }, 'Control actualizado.'); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function activarRetiroProducto(id) { if (!confirm('Esto pondrá inmediatamente todos los lotes en cuarentena. ¿Continuar?')) return; try { await enviarCumplimiento(`/api/admin/inocuidad/retiros/${id}/activar`, { method: 'POST' }, 'Retiro activado; lotes en cuarentena.'); } catch (error) { mostrarToast(error.message, 'error'); } }
+
+async function conciliarLoteRetiro(control) {
+    const row = control.closest('[data-recall-lot-row]');
+    const body = { cantidadRecuperada: Number(row.querySelector('[data-recovered]').value || 0), disposicion: row.querySelector('[data-disposition]').value, notas: '' };
+    try { await enviarCumplimiento(`/api/admin/inocuidad/retiros/${control.dataset.recallId}/lotes/${control.dataset.lotId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Lote conciliado.'); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function cerrarRetiroProducto(id) {
+    const causaRaiz = prompt('Causa raíz verificada:'); if (!causaRaiz || causaRaiz.trim().length < 5) return;
+    const accionCorrectiva = prompt('Acción correctiva y preventiva:'); if (!accionCorrectiva || accionCorrectiva.trim().length < 5) return;
+    try { await enviarCumplimiento(`/api/admin/inocuidad/retiros/${id}/cerrar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ causaRaiz: causaRaiz.trim(), accionCorrectiva: accionCorrectiva.trim() }) }, 'Retiro cerrado y auditado.'); } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
 function handleDelegatedAdminAction(event) {
     const control = event.target.closest('[data-admin-action]');
     if (!control || control.disabled) return;
@@ -2908,4 +3063,11 @@ function handleDelegatedAdminAction(event) {
     else if (action === 'moderate-review') moderarResena(Number(control.dataset.productId), Number(control.dataset.reviewId), control.dataset.status);
     else if (action === 'support-message') mensajeTicketSoporteAdmin(Number(control.dataset.ticketId), control.dataset.internal === 'true');
     else if (action === 'support-resolve') resolverTicketSoporteAdmin(Number(control.dataset.ticketId), control.dataset.priority);
+    else if (action === 'compliance-progress') actualizarControlCumplimiento(Number(control.dataset.controlId), 'IN_PROGRESS');
+    else if (action === 'compliance-complete') actualizarControlCumplimiento(Number(control.dataset.controlId), 'COMPLETED');
+    else if (action === 'recall-activate') activarRetiroProducto(Number(control.dataset.recallId));
+    else if (action === 'recall-reconcile') conciliarLoteRetiro(control);
+    else if (action === 'recall-close') cerrarRetiroProducto(Number(control.dataset.recallId));
+    else if (action === 'allergen-status') actualizarManejoAlergenos(Number(control.dataset.orderId), control.dataset.status);
+    else if (action === 'allergen-incident') reportarIncidenteAlergenos(Number(control.dataset.orderId));
 }

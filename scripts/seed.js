@@ -86,6 +86,41 @@ async function seedUsers() {
   });
 }
 
+async function seedComplianceControls() {
+  const administrator = await prisma.user.findUnique({ where: { username: process.env.ADMIN_USERNAME || "admin" } });
+  if (!administrator) throw new Error("No existe una cuenta administrativa para crear los controles de cumplimiento.");
+  const controls = [
+    ["FS-TEMP-RECEIPT", "FOOD_SAFETY", "Temperatura en recepción", "Registrar temperatura y límites por cada recepción de alimento sensible.", "HIGH", 1],
+    ["FS-TEMP-STORAGE", "FOOD_SAFETY", "Temperatura de almacenamiento", "Verificar equipos y alimentos almacenados según límites definidos por operación.", "HIGH", 1],
+    ["FS-CLEANING", "FOOD_SAFETY", "Limpieza y sanitización", "Conservar responsable, resultado, evidencia y acción correctiva de limpieza.", "HIGH", 1],
+    ["FS-PEST", "FOOD_SAFETY", "Control de plagas", "Revisar el programa contratado y documentar cualquier indicio o tratamiento.", "HIGH", 30],
+    ["FS-ILLNESS", "FOOD_SAFETY", "Enfermedad del personal", "Mantener un canal confidencial y aplicar la política real de exclusión o reasignación.", "CRITICAL", 90],
+    ["FS-INSPECTION", "FOOD_SAFETY", "Preparación de inspección sanitaria", "Verificar bitácoras, lotes, limpieza, formación y acciones abiertas.", "HIGH", 30],
+    ["A11Y-DIGITAL", "ACCESSIBILITY", "Auditoría de accesibilidad digital", "Probar teclado, zoom, contraste, lector de pantalla y correcciones antes de cerrar hallazgos.", "HIGH", 90],
+    ["A11Y-PHYSICAL", "ACCESSIBILITY", "Ruta y atención accesibles", "Evaluar mostrador, ruta, señalización y ajustes razonables con personas usuarias.", "HIGH", 90],
+    ["A11Y-TRAINING", "ACCESSIBILITY", "Atención inclusiva", "Capacitar al personal y registrar evidencia sin afirmar capacidades no disponibles.", "MEDIUM", 180],
+    ["CYBER-ASSETS", "CYBERSECURITY", "Inventario de activos y responsables", "Mantener sistema, base, terminales, dominios, certificados y responsables reales.", "HIGH", 30],
+    ["CYBER-PATCH", "CYBERSECURITY", "Parches y dependencias", "Revisar vulnerabilidades y aplicar actualizaciones según riesgo con regresión.", "CRITICAL", 30],
+    ["CYBER-SECRETS", "CYBERSECURITY", "Rotación de secretos y certificados", "Rotar credenciales, tokens y certificados sin confirmarlos en repositorio.", "CRITICAL", 90],
+    ["CYBER-INCIDENT", "CYBERSECURITY", "Respuesta a incidentes", "Probar contención, investigación, restauración y comunicación autorizada.", "CRITICAL", 180],
+    ["BCP-RTO", "CONTINUITY", "Procesos críticos y RTO", "Definir tiempos máximos de recuperación para venta, caja, pedidos e inventario.", "HIGH", 180],
+    ["BCP-MANUAL", "CONTINUITY", "Formatos manuales vigentes", "Conservar procedimientos controlados para operar y reconciliar durante una interrupción.", "HIGH", 90],
+    ["BCP-RESTORE", "CONTINUITY", "Restauración tecnológica", "Ejecutar respaldo y restauración aislada, incluida copia externa cifrada.", "CRITICAL", 30],
+    ["BCP-DRILL", "CONTINUITY", "Simulacro de continuidad", "Registrar escenario, tiempos, comunicación, resultado y plan de mejora.", "HIGH", 180],
+    ["REG-REGISTER", "REGULATORY", "Inventario de obligaciones", "Asignar propietario, fecha, evidencia y estado a cada obligación aplicable.", "CRITICAL", 90],
+    ["REG-CHANGE", "REGULATORY", "Cambios legales y de proveedor", "Evaluar cambios antes de actualizar políticas, declaraciones o procedimientos.", "HIGH", 90],
+    ["REG-TRAINING", "REGULATORY", "Capacitación obligatoria", "Registrar población, versión, evidencia y renovación de capacitación requerida.", "HIGH", 180],
+    ["REG-INSPECTION", "REGULATORY", "Inspecciones y remediación", "Conservar requerimiento, evidencia, responsable, fecha y cierre verificado.", "CRITICAL", 90],
+  ];
+  for (const [code, domain, title, description, severity, frequencyDays] of controls) {
+    await prisma.complianceControl.upsert({
+      where: { code },
+      update: { domain, title, description, severity, frequencyDays },
+      create: { code, domain, title, description, severity, frequencyDays, createdById: administrator.id, ownerUserId: administrator.id },
+    });
+  }
+}
+
 async function seedProducts() {
   const products = await readJsonIfPresent("productos.json");
   const categories = new Map();
@@ -665,6 +700,7 @@ async function seedCarts() {
 
 async function main() {
   await seedUsers();
+  await seedComplianceControls();
   await seedProducts();
   await seedBranchAndCatalogStructure();
   await seedProductConfiguration();

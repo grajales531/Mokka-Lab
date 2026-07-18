@@ -27,6 +27,7 @@ import {
 import { MODIFIER_GROUPS, PRODUCT_VARIANTS } from "../src/catalog/default-configuration.js";
 import { authoritativeAddonIds, validateAddonSelection } from "../src/catalog/addons.js";
 import { rankAutomaticallyFeatured } from "../src/catalog/popularity.js";
+import { calculateNutritionSnapshot, normalizeNutritionValues, nutritionProfileDto } from "../src/catalog/nutrition.js";
 import { rateLimitFingerprint } from "../src/security/rate-limit.js";
 import { detectImageMime, extensionForImageMime, verifyImageUpload } from "../src/security/image-upload.js";
 import { securityHeaders, trustedProxyHops } from "../src/security/http-hardening.js";
@@ -59,7 +60,20 @@ test("calcula dinero y descuentos con dos decimales", () => {
   );
 });
 
-test("calcula cobertura y protege la instantÃ¡nea del destinatario", () => {
+test("publica nutrición sólo con fuentes verificadas y calcula una instantánea", () => {
+  const verifiedAt = new Date("2026-07-17T12:00:00.000Z");
+  const profile = { servingDescription: "Bebida preparada", servingQuantity: 355, servingUnit: "ml", caloriesKcal: 100, proteinG: 2, carbohydratesG: 20, sugarsG: 15, fatG: 1, saturatedFatG: 0.5, fiberG: null, sodiumMg: 40, caffeineMg: 80, sourceUrl: "https://example.org/ficha", methodology: "Ficha técnica", countryCode: "MX", verifiedAt };
+  assert.equal(nutritionProfileDto(null).disponible, false);
+  assert.equal(nutritionProfileDto(profile).nutrientes.caffeineMg, 80);
+  const snapshot = calculateNutritionSnapshot([{ product: { id: 1, name: "Café", nutritionProfile: profile }, quantity: 2, variant: { nutritionDelta: { caloriesKcal: 10 } }, modifiers: [{ quantity: 1, option: { nutritionDelta: { sugarsG: 2 } } }], extras: [] }]);
+  assert.equal(snapshot.disponible, true);
+  assert.equal(snapshot.nutrientes.caloriesKcal, 220);
+  assert.equal(snapshot.nutrientes.sugarsG, 34);
+  assert.equal(calculateNutritionSnapshot([{ product: { id: 2, name: "Sin ficha", nutritionProfile: null }, quantity: 1 }]).disponible, false);
+  assert.throws(() => normalizeNutritionValues({ caloriesKcal: -1 }), /no negativo/);
+});
+
+test("calcula cobertura y protege la instantánea del destinatario", () => {
   const branch = { latitude: 20.9674, longitude: -89.5926 };
   const nearby = { latitude: 20.9700, longitude: -89.5900 };
   assert.ok(haversineDistanceKm(branch, nearby) < 1);
@@ -183,6 +197,8 @@ test("define capacidades por rol sin conceder backoffice al cliente", () => {
   assert.equal(hasCapability("ADMIN", CAPABILITIES.SETTINGS_MANAGE), true);
   assert.equal(hasCapability("ADMIN", CAPABILITIES.USERS_MANAGE), true);
   assert.ok(capabilitiesForRole("ADMIN").length >= capabilitiesForRole("MANAGER").length);
+  assert.equal(hasCapability("KITCHEN", CAPABILITIES.COMPLIANCE_EXECUTE), true);
+  assert.equal(hasCapability("KITCHEN", CAPABILITIES.COMPLIANCE_MANAGE), false);
 });
 
 test("construye auditoría con actor y correlación sin depender de la interfaz", () => {
@@ -472,7 +488,7 @@ test("calcula el libro de reembolsos sin exceder el pago", () => {
   ]);
 });
 
-test("valida configuraciÃ³n y confirmaciones de Mercado Pago", () => {
+test("valida configuración y confirmaciones de Mercado Pago", () => {
   assert.equal(mercadoPagoConfiguration({}).enabled, false);
   assert.equal(mercadoPagoExternalReference(42), "ML-ORDER:42");
   assert.equal(mapMercadoPagoPaymentStatus("approved"), "PAID");

@@ -11,7 +11,7 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 3. Cuenta del cliente | CU-021–CU-030 | `EXISTE_PARCIAL` | Invitado, registro, sesión, recuperación, perfil y baja existen; faltan gestión de dispositivos, moneda y zona horaria elegibles. |
 | 4. Privacidad y preferencias | CU-031–CU-040 | `EXISTE_PARCIAL` | Consentimiento, avisos, exportación e historial existen; faltan sucursal/modalidad favorita y accesibilidad personal. |
 | 5. Consulta del menú | CU-041–CU-050 | `EXISTE_VALIDADO` | Categorías, búsqueda, fotografías, variantes, precios, disponibilidad, agotados y promociones se muestran por sucursal. |
-| 6. Información alimentaria | CU-051–CU-060 | `EXISTE_PARCIAL` | Ingredientes, alérgenos y etiquetas existen; faltan nutrición calculada, cafeína, calorías, origen y comparación. |
+| 6. Información alimentaria | CU-051–CU-060 | `EXISTE_PARCIAL` | Ingredientes, alérgenos y etiquetas existen; ahora también hay perfiles por porción, cafeína, fuente HTTPS y cálculo por personalización. Sigue parcial porque los 33 productos requieren fichas técnicas reales y la comparación/origen no debe inventarse. |
 | 7. Personalización de bebidas | CU-061–CU-070 | `EXISTE_VALIDADO` | Variantes y grupos cubren tamaño, base, leche, espresso, jarabes, toppings, hielo e instrucciones con límites. |
 | 8. Personalización de alimentos | CU-071–CU-080 | `EXISTE_VALIDADO` | El mismo configurador soporta porción, ingredientes, acompañamientos, sustituciones, incompatibilidades y precio. |
 | 9. Canales para ordenar | CU-081–CU-090 | `EXISTE_PARCIAL` | Web y POS están implementados; mesero, kiosco, QR, teléfono, mensajería, drive-thru y marketplace no deben fingirse. |
@@ -44,7 +44,7 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 36. Compras | CU-351–CU-360 | `EXISTE_VALIDADO` | Solicitud/orden, aprobación, recepción parcial, faltantes y devolución documental comparten libro de compras. |
 | 37. Proveedores | CU-361–CU-370 | `EXISTE_PARCIAL` | Alta, artículos y costos existen; contratos, certificaciones y scorecard requieren ampliación. |
 | 38. Recetas, costos y precios | CU-371–CU-380 | `EXISTE_VALIDADO` | Receta versionada, componentes, unidades, porciones, costo y distribución por producto están presentes. |
-| 39. Inocuidad | CU-381–CU-390 | `FALTA_PRIORITARIO` | Lotes/FEFO ayudan, pero temperaturas, limpieza, plagas, enfermedad y retiro sanitario son controles reales de riesgo. |
+| 39. Inocuidad | CU-381–CU-390 | `EXISTE_VALIDADO` + `DEPENDENCIA_OPERATIVA` | La bitácora cubre temperaturas, limpieza, plagas, enfermedad, inspección y alérgenos; un fallo exige acción correctiva y abre control. La medición e inspección físicas deben ejecutarlas responsables reales. |
 | 40. Recursos humanos | CU-391–CU-400 | `EXISTE_PARCIAL` | Empleados, puestos, permisos y baja existen; horarios, asistencia, ausencias y capacitación no. |
 | 41. Ejecución de turnos | CU-401–CU-410 | `EXISTE_PARCIAL` | Estaciones y caja existen; checklists, relevo, avisos, propinas laborales e incidentes faltan. |
 | 42. Caja y efectivo | CU-411–CU-420 | `EXISTE_VALIDADO` | Apertura, fondo, responsable, movimientos, cierre, conteo y conciliación están probados. |
@@ -53,10 +53,10 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 45. Finanzas y contabilidad | CU-441–CU-450 | `EXISTE_PARCIAL` | Ventas, costos, caja y reportes existen; contabilidad general, bancos, fiscalidad y periodos no. |
 | 46. Marketing y reputación | CU-451–CU-460 | `FALTA_POSTERGABLE` | Promociones y reseñas dan base; CRM, redes, campañas y atribución son otro módulo. |
 | 47. Analítica y planeación | CU-461–CU-470 | `EXISTE_PARCIAL` | KPIs y mezcla existen; pronóstico y simulación aún no tienen datos/historia suficientes. |
-| 48. Cadenas y franquicias | CU-471–CU-480 | `MIXTO` | CU-471–CU-475 son expansión multi-sucursal; CU-476–CU-480 de franquicia son `NO_APLICA` al modelo actual. |
+| 48. Cadenas y franquicias | CU-471–CU-480 | `FALTA_POSTERGABLE` + `NO_APLICA` | CU-471–CU-475 se conservan para expansión multi-sucursal; CU-476–CU-480 de franquicia no aplican al modelo actual. |
 | 49. Seguridad, cumplimiento y sostenibilidad | CU-481–CU-490 | `EXISTE_PARCIAL` | RBAC, auditoría y pagos protegidos existen; fraude, regulación y sostenibilidad requieren políticas/datos externos. |
 | 50. Especialidad y continuidad | CU-491–CU-500 | `FALTA_POSTERGABLE` | Origen, tueste y continuidad son útiles para café de especialidad/operación offline, pero no están en el alcance base. |
-| 51. Accesibilidad ampliada | CU-501–CU-510 | `FALTA_PRIORITARIO` | La revisión estática no demuestra lector, teclado, zoom, avisos multimodales ni atención asistida. |
+| 51. Accesibilidad ampliada | CU-501–CU-510 | `EXISTE_PARCIAL` | Se aprobaron 6 páginas estáticas, foco, contraste y vistas reales de 1280×720 y 390×844 sin desbordamiento. Lector de pantalla, zoom extremo y atención asistida requieren tecnologías y usuarios reales. |
 | 52. Descubrimiento avanzado de tiendas | CU-511–CU-520 | `EXISTE_PARCIAL` | Horarios/canales existen; formatos, servicios, saturación y recomendación alternativa faltan. |
 | 53. Cola y capacidad inteligentes | CU-521–CU-530 | `EXISTE_PARCIAL` | Capacidad, pausas y promesa existen; rebalanceo predictivo y cierre automático de canales se postergan. |
 | 54. Catálogo omnicanal | CU-531–CU-540 | `EXISTE_PARCIAL` | Canal/sucursal, oferta y modificadores existen; propagación completa a POS/app/kiosco/marketplace no. |
@@ -83,9 +83,9 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 75. Formación y carrera del personal | CU-741–CU-750 | `FALTA_POSTERGABLE` | Es útil al crecer el equipo, pero requiere LMS, certificaciones y evaluación fuera del núcleo. |
 | 76. Beneficios y experiencia del empleado | CU-751–CU-760 | `NO_APLICA` | Es una plataforma de RR. HH. y prestaciones, no una función necesaria de MokaLab. |
 | 77. Finanzas avanzadas y revenue management | CU-761–CU-770 | `FALTA_POSTERGABLE` | Conciliación básica existe; pasivos, intercompañía y revenue management requieren contabilidad especializada. |
-| 78. Fraude y ciberseguridad | CU-771–CU-780 | `FALTA_PRIORITARIO` | Hay controles base, pero falta monitoreo de toma de cuenta, abuso, devolución y respuesta formal. |
+| 78. Fraude y ciberseguridad | CU-771–CU-780 | `EXISTE_PARCIAL` | Idempotencia, rate limit MySQL, MFA, auditoría, validación de webhooks y permisos reducen abuso y devolución indebida. Señales de proveedor, monitoreo externo y respuesta humana requieren operación real. |
 | 79. Circularidad y operación ambiental | CU-781–CU-790 | `FALTA_POSTERGABLE` | Aporta diferenciación, pero necesita logística de envases, lavado, incentivos y medición. |
-| 80. Internacionalización, gobierno e innovación | CU-791–CU-800 | `MIXTO` | Localización MX existe parcialmente; residencia internacional y modelos corporativos no aplican; CU-800 sí guía retiros seguros. |
+| 80. Internacionalización, gobierno e innovación | CU-791–CU-800 | `EXISTE_PARCIAL` + `NO_APLICA` | La localización MX y el retiro seguro existen parcialmente; residencia internacional y modelos corporativos no aplican al alcance actual. |
 | 81. Derechos de suscripción | CU-801–CU-810 | `FALTA_POSTERGABLE` | Dependen de implementar primero suscripciones y antifraude recurrente. |
 | 82. Producción diaria de alimentos frescos | CU-811–CU-820 | `FALTA_POSTERGABLE` | Recetas/lotes dan base, pero no hay plan de exhibición ni producción por franja. |
 | 83. Rescate y venta de excedentes | CU-821–CU-830 | `FALTA_POSTERGABLE` | Requiere seguridad alimentaria, ventanas e integración con plataforma de rescate. |
@@ -123,14 +123,14 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 110. Maestro de clientes y consentimiento | CU-1091–CU-1100 | `EXISTE_PARCIAL` | Perfil, consentimiento, fusión de invitado, anonimización y auditoría existen; deduplicación general y terceros faltan. |
 | 111. Niveles de servicio al cliente | CU-1101–CU-1110 | `EXISTE_VALIDADO` | Prioridad, SLA, estados, mensajes, escalamiento y vencimiento están modelados; muestreo de calidad puede ampliarse. |
 | 112. Reembolsos y recuperación avanzada | CU-1111–CU-1120 | `EXISTE_PARCIAL` | Total/parcial, límite e idempotencia existen; pagos mixtos, combos y puntos necesitan reglas adicionales. |
-| 113. Resiliencia del enrutamiento | CU-1121–CU-1130 | `FALTA_PRIORITARIO` | La cola persiste, pero reenvío, modo manual, offline, conflictos y recuperación de estación no están demostrados. |
+| 113. Resiliencia del enrutamiento | CU-1121–CU-1130 | `EXISTE_PARCIAL` | Cola persistente, recuperación de trabajos, salud, backup/restore y controles de continuidad existen. Modo manual/offline y simulacro de estación deben ejercitarse en el ambiente operativo. |
 | 114. Pantallas de cocina y estaciones | CU-1131–CU-1140 | `EXISTE_VALIDADO` | Pantalla por estación, tareas, prioridad, incidencia, transferencia lógica y tiempos están cubiertos. |
 | 115. Oficio de barista | CU-1141–CU-1150 | `FALTA_POSTERGABLE` | Son checklists/calibración operativa útiles, no reglas transaccionales actuales. |
 | 116. Estación de bebidas frías | CU-1151–CU-1160 | `FALTA_POSTERGABLE` | Requiere lotes de bases, sanitización y par stock específicos de estación. |
 | 117. Gestión de cocina de alimentos | CU-1161–CU-1170 | `FALTA_POSTERGABLE` | Receta y lote existen; temperaturas, mise en place, aceite y conservación segura requieren módulo HACCP. |
 | 118. Administración de empaques | CU-1171–CU-1180 | `EXISTE_PARCIAL` | Pedido conoce modalidad; catálogo, lotes y sustitución de empaques no están modelados. |
-| 119. Servicio especializado de alérgenos | CU-1181–CU-1190 | `FALTA_PRIORITARIO` | Se muestran alérgenos, pero faltan declaración, límites de garantía, preparación controlada e incidente. |
-| 120. Nutrición y declaraciones | CU-1191–CU-1200 | `FALTA_PRIORITARIO` | Etiquetas manuales no sustituyen cálculo por receta/modificador ni expediente de sustento. |
+| 119. Servicio especializado de alérgenos | CU-1181–CU-1190 | `EXISTE_VALIDADO` + `DEPENDENCIA_OPERATIVA` | Checkout diferencia alergia, intolerancia y preferencia; una alergia exige detalle y aviso de contacto cruzado. Administración controla aceptación, preparación, sellado o incidente crítico con evidencia. La capacidad física de atenderla la decide la sucursal. |
+| 120. Nutrición y declaraciones | CU-1191–CU-1200 | `EXISTE_PARCIAL` | Hay expediente por porción, fuente HTTPS, verificador, cafeína, deltas de variante/modificador e instantánea. Sigue parcial deliberadamente: no hay valores reales cargados y el sistema muestra faltantes en lugar de inventarlos. |
 | 121. Pronóstico de demanda | CU-1201–CU-1210 | `FALTA_POSTERGABLE` | Requiere suficiente historia, clima/eventos y medición de error antes de automatizar. |
 | 122. Pronóstico de carga laboral | CU-1211–CU-1220 | `FALTA_POSTERGABLE` | No hay horarios/tiempos históricos maduros para estimar personal con seguridad. |
 | 123. Programación de personal | CU-1221–CU-1230 | `FALTA_POSTERGABLE` | Es valiosa al crecer, pero implica disponibilidad y legislación laboral local. |
@@ -148,7 +148,7 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 135. Verificación sanitaria | CU-1341–CU-1350 | `FALTA_POSTERGABLE` | Es relevante, pero no debe fingirse sin límites críticos, instrumentos y responsables reales. |
 | 136. Apertura detallada de tienda | CU-1351–CU-1360 | `FALTA_POSTERGABLE` | Caja/salud existen; alarma, equipos, calibración y reunión necesitan checklist operativo. |
 | 137. Cierre detallado de tienda | CU-1361–CU-1370 | `FALTA_POSTERGABLE` | Caja y pedidos cubren parte; alimentos, equipos, llaves y alarma requieren implementación física. |
-| 138. Continuidad operativa | CU-1371–CU-1380 | `FALTA_PRIORITARIO` | Hay backup probado, pero faltan RTO, formatos manuales, respaldo externo, simulacro y comunicación. |
+| 138. Continuidad operativa | CU-1371–CU-1380 | `EXISTE_PARCIAL` | Backup/restauración aislada, cifrado CMS, espejo/retención y controles de RTO, manual y simulacro están implementados. Certificado, programador, ubicación externa y ejercicio humano dependen del despliegue. |
 | 139. Respuesta a emergencias | CU-1381–CU-1390 | `NO_APLICA` | Son procedimientos humanos/locales; la app puede enlazarlos, no reemplazarlos. |
 | 140. Inmuebles y arrendamientos | CU-1391–CU-1400 | `NO_APLICA` | Es gestión inmobiliaria y contractual ajena a la cafetería operativa. |
 | 141. Maestro de ingredientes | CU-1401–CU-1410 | `EXISTE_PARCIAL` | Ingrediente, unidad, proveedor, alérgeno/lote existen; especificaciones, vida abierta y sustituto formal faltan. |
@@ -164,7 +164,7 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 151. Flota de transporte | CU-1501–CU-1510 | `NO_APLICA` | No existe flota propia ni gestión de combustible/mantenimiento vial. |
 | 152. Logística inversa | CU-1511–CU-1520 | `NO_APLICA` | Sin activos retornables ni centro logístico, no hay proceso que digitalizar. |
 | 153. Interrupciones de suministro | CU-1521–CU-1530 | `FALTA_POSTERGABLE` | Agotados/pausas existen; proveedor alterno, racionamiento y reformulación requieren gobierno adicional. |
-| 154. Retiro de producto | CU-1531–CU-1540 | `FALTA_PRIORITARIO` | Lotes permiten rastreo, pero falta flujo de bloqueo masivo, notificación, autoridad y cierre del retiro. |
+| 154. Retiro de producto | CU-1531–CU-1540 | `EXISTE_VALIDADO` + `DEPENDENCIA_OPERATIVA` | Borrador, activación, locks, cuarentena masiva, conciliación, disposición, causa raíz, acción correctiva y cierre están probados en MySQL. Aviso a proveedor/autoridad usa datos y canales externos. |
 | 155. Calidad de proveedores | CU-1541–CU-1550 | `FALTA_POSTERGABLE` | Incidencia de recepción puede iniciar la base; scorecard y acciones correctivas requieren volumen real. |
 | 156. Compra de café verde | CU-1551–CU-1560 | `NO_APLICA` | MokaLab no importa ni contrata café verde. |
 | 157. Producción de tostado | CU-1561–CU-1570 | `NO_APLICA` | No existe tostadora ni orden de producción industrial. |
@@ -199,11 +199,11 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 | 186. Donación de alimentos | CU-1851–CU-1860 | `FALTA_POSTERGABLE` | Debe implementarse con seguridad, socio real, temperatura y responsabilidad legal. |
 | 187. Abastecimiento ético | CU-1861–CU-1870 | `FALTA_POSTERGABLE` | Requiere evidencia/auditoría de proveedores; una simple casilla sería engañosa. |
 | 188. Impacto comunitario | CU-1871–CU-1880 | `FALTA_POSTERGABLE` | Sólo debe medirse cuando haya programas y socios reales. |
-| 189. Gobierno de accesibilidad | CU-1881–CU-1890 | `FALTA_PRIORITARIO` | La accesibilidad necesita auditoría dinámica, usuarios, corrección y verificación, no sólo HTML estático. |
+| 189. Gobierno de accesibilidad | CU-1881–CU-1890 | `EXISTE_PARCIAL` | Controles con responsable, frecuencia, vencimiento y evidencia ya existen y las vistas responsive fueron verificadas. Auditoría con tecnologías asistivas y usuarios reales permanece como evidencia operativa. |
 | 190. Derechos de privacidad | CU-1891–CU-1900 | `EXISTE_PARCIAL` | Exportación, corrección y baja existen; portal de solicitudes, plazos y propagación a terceros faltan. |
-| 191. Ciberseguridad | CU-1901–CU-1910 | `FALTA_PRIORITARIO` | Hay cookies, origen, MFA y auditoría; faltan inventario, CSP, parches, secretos, monitoreo y prueba formal de respuesta. |
+| 191. Ciberseguridad | CU-1901–CU-1910 | `EXISTE_PARCIAL` | CSP, HSTS, proxy explícito, firma binaria, S3, rate limit persistente, MFA, auditoría, métricas protegidas, backup cifrado y npm audit están implementados. Recolector externo y simulacro formal pertenecen al ambiente objetivo. |
 | 192. Operaciones antifraude | CU-1911–CU-1920 | `FALTA_POSTERGABLE` | Límites e idempotencia reducen abuso, pero un motor antifraude necesita volumen, señales y revisión humana. |
-| 193. Cumplimiento regulatorio | CU-1921–CU-1930 | `FALTA_PRIORITARIO` | Antes de venta real deben asignarse obligaciones fiscales, privacidad, alimentos, pagos y renovaciones. |
+| 193. Cumplimiento regulatorio | CU-1921–CU-1930 | `EXISTE_PARCIAL` | El registro vivo modela obligaciones, responsable, frecuencia, vencimiento, evidencia, capacitación e inspección. Jurisdicción, permisos, impuestos y aprobación legal sólo pueden definirlos el comprador y sus asesores. |
 | 194. Sistema de gestión alimentaria | CU-1931–CU-1940 | `FALTA_POSTERGABLE` | Es necesario para operación certificada, pero exige plan HACCP real, instrumentos y responsables. |
 | 195. Gobierno corporativo | CU-1941–CU-1950 | `NO_APLICA` | Consejo, comité y partes relacionadas pertenecen a una organización mayor; controles de permisos ya cubren lo básico. |
 | 196. Analítica empresarial | CU-1951–CU-1960 | `EXISTE_PARCIAL` | KPIs, periodos y exportación existen; presupuesto, cohortes, linaje y calidad formal faltan. |
@@ -220,3 +220,4 @@ Esta matriz cubre todos los identificadores mediante 200 familias consecutivas d
 - `FALTA_POSTERGABLE`: conservar como opción comercial futura; no implementarlo sin decidir el modelo de negocio.
 - `NO_APLICA`: excluir del alcance actual y reevaluar sólo si aparece el actor, hardware, contrato o canal correspondiente.
 - `BLOQUEADO_EXTERNO`: separar código terminado de activación/validación del proveedor.
+- `DEPENDENCIA_OPERATIVA`: el flujo de software está probado, pero la acción física, legal o humana debe ejecutarse y documentarse en un negocio real.

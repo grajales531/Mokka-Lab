@@ -63,6 +63,7 @@
                 </button>
                 <button class="menu-item" data-tab="tab-entregas">🛵 Entregas</button>
                 <button class="menu-item" data-tab="tab-personal" id="btnTabStaff">👥 Personal y roles</button>
+                <button class="menu-item" data-tab="tab-cumplimiento">🛡️ Cumplimiento</button>
                 <button class="menu-item" data-tab="tab-configuracion">
                     ⚙️ Configuración
                 </button>
@@ -536,9 +537,9 @@
                     <p class="tab-subtitle">Lee y gestiona las sugerencias o quejas anónimas que envían los estudiantes.</p>
                 </div>
                 
-                <div class="configurator-panel-heading" style="margin-top:30px"><div><span>SLA Y CONVERSACIÃ“N</span><h3>Tickets de soporte</h3><p>Las notas internas nunca se muestran al cliente.</p></div><button type="button" class="btn-cancel" id="btnReloadSupport">Actualizar tickets</button></div>
+                <div class="configurator-panel-heading" style="margin-top:30px"><div><span>SLA Y CONVERSACIÓN</span><h3>Tickets de soporte</h3><p>Las notas internas nunca se muestran al cliente.</p></div><button type="button" class="btn-cancel" id="btnReloadSupport">Actualizar tickets</button></div>
                 <div id="supportTicketsAdminContainer" class="support-admin-list"></div>
-                <div class="configurator-panel-heading" style="margin-top:30px"><div><span>RETROALIMENTACIÃ“N</span><h3>Sugerencias generales</h3></div></div>
+                <div class="configurator-panel-heading" style="margin-top:30px"><div><span>RETROALIMENTACIÓN</span><h3>Sugerencias generales</h3></div></div>
                 <div class="suggestions-container" id="suggestionsContainer" style="margin-top: 15px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
                     <!-- Carga dinámica -->
                 </div>
@@ -734,6 +735,86 @@
                 </div>
             </section>
 
+            <section class="dashboard-tab" id="tab-cumplimiento">
+                <div class="tab-header">
+                    <h2>🛡️ Cumplimiento e inocuidad</h2>
+                    <p class="tab-subtitle">Registra ejecución, evidencia y acciones correctivas. La plataforma no sustituye la inspección, capacitación ni autoridad responsable.</p>
+                </div>
+                <div id="complianceSummary" class="operational-health-summary"></div>
+                <div class="compliance-grid">
+                    <form id="foodSafetyLogForm" class="inventory-glass-card compliance-form">
+                        <div class="configurator-panel-heading"><div><span>BITÁCORA VERIFICABLE</span><h3>Inocuidad</h3></div></div>
+                        <div class="form-grid">
+                            <label class="form-group">Tipo<select id="foodSafetyType" required><option value="RECEIVING_TEMPERATURE">Temperatura de recepción</option><option value="STORAGE_TEMPERATURE">Temperatura de almacenamiento</option><option value="CLEANING_SANITIZATION">Limpieza y sanitización</option><option value="PEST_CONTROL">Control de plagas</option><option value="STAFF_ILLNESS">Enfermedad del personal</option><option value="HEALTH_INSPECTION">Inspección sanitaria</option><option value="ALLERGEN_PREPARATION">Preparación por alergia</option></select></label>
+                            <label class="form-group">Sucursal<select id="foodSafetyBranch" required></select></label>
+                            <label class="form-group full-width">Lote relacionado (opcional)<select id="foodSafetyLot"><option value="">Sin lote</option></select></label>
+                            <label class="form-group">Valor<input id="foodSafetyValue" type="number" step="0.001"></label>
+                            <label class="form-group">Unidad<input id="foodSafetyUnit" maxlength="20" placeholder="°C"></label>
+                            <label class="form-group">Mínimo<input id="foodSafetyMinimum" type="number" step="0.001"></label>
+                            <label class="form-group">Máximo<input id="foodSafetyMaximum" type="number" step="0.001"></label>
+                            <label class="form-group checkbox-group"><input id="foodSafetyPassed" type="checkbox" checked><span>Aprobado (para controles sin medición)</span></label>
+                            <label class="form-group full-width">Detalle<textarea id="foodSafetyDetails" minlength="5" maxlength="5000" required></textarea></label>
+                            <label class="form-group full-width">Acción correctiva<textarea id="foodSafetyCorrective" maxlength="5000" placeholder="Obligatoria si el resultado falla"></textarea></label>
+                            <label class="form-group full-width">Evidencia HTTPS<input id="foodSafetyEvidence" type="url" placeholder="https://..."></label>
+                        </div>
+                        <button class="btn-submit" type="submit">Registrar control</button>
+                    </form>
+                    <form id="complianceControlForm" class="inventory-glass-card compliance-form" data-requires-capability="compliance.manage">
+                        <div class="configurator-panel-heading"><div><span>GOBIERNO</span><h3>Nuevo control</h3></div></div>
+                        <div class="form-grid">
+                            <label class="form-group">Código<input id="complianceCode" maxlength="80" pattern="[A-Z0-9._-]{3,80}" required></label>
+                            <label class="form-group">Dominio<select id="complianceDomain" required><option value="FOOD_SAFETY">Inocuidad</option><option value="ACCESSIBILITY">Accesibilidad</option><option value="CYBERSECURITY">Ciberseguridad</option><option value="REGULATORY">Regulatorio</option><option value="CONTINUITY">Continuidad</option></select></label>
+                            <label class="form-group">Severidad<select id="complianceSeverity"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></label>
+                            <label class="form-group">Frecuencia (días)<input id="complianceFrequency" type="number" min="1" max="3650"></label>
+                            <label class="form-group full-width">Título<input id="complianceTitle" minlength="3" maxlength="191" required></label>
+                            <label class="form-group full-width">Descripción<textarea id="complianceDescription" minlength="5" maxlength="5000" required></textarea></label>
+                            <label class="form-group">Responsable<select id="complianceOwner"><option value="">Sin asignar</option></select></label>
+                            <label class="form-group">Vencimiento<input id="complianceDueAt" type="datetime-local"></label>
+                        </div>
+                        <button class="btn-submit" type="submit">Crear control</button>
+                    </form>
+                    <form id="productRecallForm" class="inventory-glass-card compliance-form compliance-recall-form" data-requires-capability="compliance.manage">
+                        <div class="configurator-panel-heading"><div><span>RETIRO SANITARIO</span><h3>Crear borrador</h3></div></div>
+                        <div class="form-grid">
+                            <label class="form-group">Severidad<select id="recallSeverity"><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option></select></label>
+                            <label class="form-group full-width">Título<input id="recallTitle" minlength="3" maxlength="191" required></label>
+                            <label class="form-group full-width">Motivo<textarea id="recallReason" minlength="5" required></textarea></label>
+                            <label class="form-group full-width">Instrucciones verificadas<textarea id="recallInstructions" minlength="5" placeholder="Obligatorias antes de activar"></textarea></label>
+                            <label class="form-group full-width">Referencia de proveedor o autoridad<input id="recallAuthority" maxlength="191"></label>
+                            <label class="form-group full-width">Lotes afectados<select id="recallLots" multiple size="6" required></select></label>
+                        </div>
+                        <button class="btn-submit" type="submit">Crear retiro</button>
+                    </form>
+                    <form id="nutritionProfileForm" class="inventory-glass-card compliance-form" data-requires-capability="compliance.manage">
+                        <div class="configurator-panel-heading"><div><span>INFORMACIÓN VERIFICADA</span><h3>Perfil nutricional</h3></div></div>
+                        <div class="form-grid">
+                            <label class="form-group full-width">Producto<select id="nutritionProduct" required></select></label>
+                            <label class="form-group full-width">Descripción de porción<input id="nutritionServingDescription" minlength="3" maxlength="120" placeholder="Ej. bebida preparada, tamaño grande" required></label>
+                            <label class="form-group">Cantidad<input id="nutritionServingQuantity" type="number" min="0.001" step="0.001" required></label>
+                            <label class="form-group">Unidad<input id="nutritionServingUnit" maxlength="20" placeholder="ml, g o pieza" required></label>
+                            <label class="form-group">Calorías (kcal)<input id="nutritionCalories" type="number" min="0" step="0.01"></label>
+                            <label class="form-group">Proteína (g)<input id="nutritionProtein" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Carbohidratos (g)<input id="nutritionCarbs" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Azúcares (g)<input id="nutritionSugars" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Grasa (g)<input id="nutritionFat" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Grasa saturada (g)<input id="nutritionSaturatedFat" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Fibra (g)<input id="nutritionFiber" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Sodio (mg)<input id="nutritionSodium" type="number" min="0" step="0.001"></label>
+                            <label class="form-group">Cafeína (mg)<input id="nutritionCaffeine" type="number" min="0" step="0.001"></label>
+                            <label class="form-group full-width">Fuente HTTPS<input id="nutritionSource" type="url" placeholder="https://fuente-oficial..." required></label>
+                            <label class="form-group full-width">Metodología<input id="nutritionMethodology" maxlength="500" placeholder="Ficha técnica, laboratorio o cálculo profesional"></label>
+                        </div>
+                        <div class="settings-note"><strong>No se inventan valores</strong><span>Publica únicamente cifras respaldadas por una fuente verificable. Las personalizaciones pueden cambiar el resultado.</span></div>
+                        <button class="btn-submit" type="submit">Guardar perfil verificado</button>
+                    </form>
+                </div>
+                <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>PROTOCOLO CRÍTICO</span><h3>Pedidos con alergia declarada</h3></div></div><div id="allergyOrderList" class="compliance-list"></div></section>
+                <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>COBERTURA DE DATOS</span><h3>Información nutricional</h3></div></div><div id="nutritionCoverageList" class="compliance-list"></div></section>
+                <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>PLAN VIVO</span><h3>Controles y revisiones</h3></div><button id="btnReloadCompliance" class="btn-cancel compact-action" type="button">Actualizar</button></div><div id="complianceControlList" class="compliance-list"></div></section>
+                <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>TRAZABILIDAD</span><h3>Retiros de producto</h3></div></div><div id="productRecallList" class="compliance-list"></div></section>
+                <section class="inventory-glass-card"><div class="configurator-panel-heading"><div><span>EVIDENCIA RECIENTE</span><h3>Bitácora de inocuidad</h3></div></div><div id="foodSafetyLogList" class="compliance-list"></div></section>
+            </section>
+
             <section class="dashboard-tab" id="tab-configuracion">
                 <div class="tab-header">
                     <h2>⚙️ Configuración comercial</h2>
@@ -786,14 +867,14 @@
                             </div>
                             <div class="settings-note full-width loyalty-settings-note">
                                 <strong>Programa de fidelidad</strong>
-                                <span>Define acumulaciÃ³n, canje y vencimiento. Las reservas activas se protegen durante el checkout.</span>
+                                <span>Define acumulación, canje y vencimiento. Las reservas activas se protegen durante el checkout.</span>
                             </div>
                             <label class="form-group checkbox-group" for="commerceLoyaltyEnabled"><input type="checkbox" id="commerceLoyaltyEnabled"><span>Programa de puntos habilitado</span></label>
                             <div class="form-group"><label for="commercePointsPerCurrency">Puntos por $1</label><input type="number" id="commercePointsPerCurrency" min="0" max="100" step="0.0001" required></div>
                             <div class="form-group"><label for="commerceCurrencyPerPoint">Valor de 1 punto ($)</label><input type="number" id="commerceCurrencyPerPoint" min="0.0001" max="100" step="0.0001" required></div>
-                            <div class="form-group"><label for="commerceMinimumRedeem">Canje mÃ­nimo (puntos)</label><input type="number" id="commerceMinimumRedeem" min="1" required></div>
-                            <div class="form-group"><label for="commerceMaximumRedeemPercent">MÃ¡ximo del pedido canjeable (%)</label><input type="number" id="commerceMaximumRedeemPercent" min="1" max="100" step="0.01" required></div>
-                            <div class="form-group"><label for="commercePointsExpirationDays">Vencimiento (dÃ­as)</label><input type="number" id="commercePointsExpirationDays" min="30" max="3650" required><span class="field-help">Por defecto: 365 dÃ­as desde la entrega.</span></div>
+                            <div class="form-group"><label for="commerceMinimumRedeem">Canje mínimo (puntos)</label><input type="number" id="commerceMinimumRedeem" min="1" required></div>
+                            <div class="form-group"><label for="commerceMaximumRedeemPercent">Máximo del pedido canjeable (%)</label><input type="number" id="commerceMaximumRedeemPercent" min="1" max="100" step="0.01" required></div>
+                            <div class="form-group"><label for="commercePointsExpirationDays">Vencimiento (días)</label><input type="number" id="commercePointsExpirationDays" min="30" max="3650" required><span class="field-help">Por defecto: 365 días desde la entrega.</span></div>
                         </div>
                         <div class="form-actions">
                             <button type="button" class="btn-cancel" id="btnProcessLoyaltyExpirations">Procesar vencimientos ahora</button>

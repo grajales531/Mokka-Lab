@@ -40,6 +40,9 @@ let temporaryPrivacyUserId;
 let temporaryMfaUserId;
 let temporaryStaffUserId;
 let authoritativeStockProductId;
+let temporaryComplianceControlId;
+let temporarySafetyLogIds = [];
+let temporaryRecallId;
 const auditCorrelationIds = new Set();
 const operationalPauseIds = [];
 
@@ -209,7 +212,7 @@ try {
   });
   const beforeCheckoutStock = available.stock;
   const checkoutKey = `${marker}-checkout`;
-  const checkoutBody = { metodoPago: "Tarjeta", propinaPorcentaje: 10, claveIdempotencia: checkoutKey };
+  const checkoutBody = { metodoPago: "Tarjeta", propinaPorcentaje: 10, claveIdempotencia: checkoutKey, tipoDeclaracionAlimentaria: "ALLERGY", detalleDeclaracionAlimentaria: "Alergia grave al cacahuate", reconoceContactoCruzado: true };
   const checkout = await customer.request("/api/carrito/checkout", {
     method: "POST",
     headers: { "Idempotency-Key": checkoutKey },
@@ -222,6 +225,8 @@ try {
   assert.ok(checkout.pedido.eventos.some((event) => event.tipo === "ORDER_CREATED"));
   assert.equal(checkout.pedido.pago.proveedor, "CARD_TEST");
   assert.equal(checkout.pedido.pago.intentos.at(-1).estado, "SUCCEEDED");
+  assert.deepEqual({ tipo: checkout.pedido.declaracionAlimentaria.tipo, estado: checkout.pedido.declaracionAlimentaria.estadoManejoAlergenos, reconoceContactoCruzado: checkout.pedido.declaracionAlimentaria.reconoceContactoCruzado }, { tipo: "ALLERGY", estado: "DECLARED", reconoceContactoCruzado: true });
+  assert.equal(typeof checkout.pedido.nutricion.disponible, "boolean");
   assert.match(checkout.seguimientoToken, /^[A-Za-z0-9_-]{40,}$/);
   assert.match(checkout.seguimientoUrl, /^\/seguimiento#token=/);
   const replay = await customer.request("/api/carrito/checkout", { method: "POST", headers: { "Idempotency-Key": checkoutKey }, body: checkoutBody });
@@ -247,7 +252,7 @@ try {
   const history = await customer.request("/api/pedidos/historial");
   assert.ok(history.some((order) => order.id === orderId));
   const repeatedOrder = await customer.request(`/api/pedidos/${orderId}/repetir`, { method: "POST" });
-  assert.ok(repeatedOrder.carrito.length > 0, "Repetir debe reconstruir al menos una lÃ­nea vigente.");
+  assert.ok(repeatedOrder.carrito.length > 0, "Repetir debe reconstruir al menos una línea vigente.");
   assert.equal(repeatedOrder.carrito[0].productoId, available.id);
   assert.equal(repeatedOrder.carrito[0].instrucciones, "Prueba automatizada: servir con cuidado");
   await customer.request(`/api/pedidos/${orderId}/repetir`, { method: "POST", expected: 409 });
@@ -310,7 +315,7 @@ try {
   assert.ok(supportAdmin.mensajes.some((message) => message.visibilidad === "INTERNAL"));
   const customerTicketsWithoutInternal = await relogin.request("/api/soporte/tickets");
   assert.equal(customerTicketsWithoutInternal.find((ticket) => ticket.id === temporarySupportTicketId).mensajes.some((message) => message.visibilidad === "INTERNAL"), false);
-  await admin.request(`/api/admin/soporte/tickets/${temporarySupportTicketId}/mensajes`, { method: "POST", body: { mensaje: "Respuesta pÃºblica automatizada" } });
+  await admin.request(`/api/admin/soporte/tickets/${temporarySupportTicketId}/mensajes`, { method: "POST", body: { mensaje: "Respuesta pública automatizada" } });
   const processedNotifications = await admin.request("/api/admin/notificaciones/procesar", { method: "POST", body: { limite: 100 } });
   assert.ok(processedNotifications.enviadas >= 2, "La cola debe entregar avisos internos y correo en modo de desarrollo.");
   const emailDelivery = await prisma.notificationDelivery.findFirst({ where: { userId: customerId, eventType: "ORDER_CREATED", channel: "EMAIL" } });
@@ -325,7 +330,7 @@ try {
   const notifications = await relogin.request("/api/usuarios/notificaciones");
   assert.ok(notifications.some((entry) => entry.tipo === "ORDER_CREATED" && entry.datos.orderId === orderId));
   const supportNotification = notifications.find((entry) => entry.tipo === "SUPPORT_REPLY" && entry.datos.ticketId === temporarySupportTicketId);
-  assert.ok(supportNotification, "La respuesta pÃºblica debe generar un aviso de soporte.");
+  assert.ok(supportNotification, "La respuesta pública debe generar un aviso de soporte.");
   await relogin.request(`/api/usuarios/notificaciones/${supportNotification.id}/leer`, { method: "POST" });
   const readNotifications = await relogin.request("/api/usuarios/notificaciones");
   assert.equal(readNotifications.find((entry) => entry.id === supportNotification.id).leida, true);
@@ -338,7 +343,7 @@ try {
   assert.equal(supportDeliveriesAfterOptOut, supportDeliveriesBeforeOptOut);
   const notificationAdmin = await admin.request("/api/admin/notificaciones");
   assert.ok(notificationAdmin.plantillas.some((template) => template.evento === "SUPPORT_REPLY"));
-  const customerReply = await relogin.request(`/api/soporte/tickets/${temporarySupportTicketId}/mensajes`, { method: "POST", body: { mensaje: "Confirmo recepciÃ³n de la respuesta" } });
+  const customerReply = await relogin.request(`/api/soporte/tickets/${temporarySupportTicketId}/mensajes`, { method: "POST", body: { mensaje: "Confirmo recepción de la respuesta" } });
   assert.equal(customerReply.estado, "IN_PROGRESS");
   const resolvedSupport = await admin.request(`/api/admin/soporte/tickets/${temporarySupportTicketId}`, { method: "PUT", body: { estado: "RESOLVED", prioridad: "HIGH" } });
   assert.equal(resolvedSupport.estado, "RESOLVED");
@@ -564,6 +569,38 @@ try {
   assert.ok(transferKardex.some((movement) => movement.tipo === "TRANSFER_IN" && movement.cantidad === 1.5));
   const repeatedTransferReceipt = await admin.request(`/api/admin/inventario/transferencias/${temporaryInventoryTransferId}/recibir`, { method: "POST", headers: { "Idempotency-Key": transferReceiptKey }, body: { claveIdempotencia: transferReceiptKey } });
   assert.equal(repeatedTransferReceipt.estado, "RECEIVED");
+
+  let compliance = await admin.request("/api/admin/cumplimiento");
+  assert.ok(compliance.controles.length >= 21, "El seed debe incluir controles de inocuidad, accesibilidad, seguridad, continuidad y regulación.");
+  assert.ok(compliance.pedidosAlergia.some(order => order.id === orderId && order.estado === "DECLARED"));
+  for (const status of ["ACCEPTED", "PREPARED", "SEALED"]) {
+    const handled = await admin.request(`/api/admin/inocuidad/pedidos/${orderId}/alergenos`, { method: "PUT", body: { estado: status, notas: `Evidencia automatizada para ${status}` } });
+    assert.equal(handled.estado, status);
+  }
+  const nutritionProfile = await admin.request(`/api/admin/cumplimiento/nutricion/productos/${temporaryCategoryProductId}`, { method: "PUT", body: { descripcionPorcion: "Porción automatizada", cantidadPorcion: 355, unidadPorcion: "ml", caloriesKcal: 120, proteinG: 3, carbohydratesG: 24, sugarsG: 18, fatG: 2, sodiumMg: 45, caffeineMg: 80, fuenteUrl: "https://example.org/smoke-nutrition", metodologia: "Ficha técnica de prueba", pais: "MX", verificadoEn: new Date().toISOString() } });
+  assert.equal(nutritionProfile.perfil.disponible, true);
+  assert.equal(nutritionProfile.perfil.nutrientes.caffeineMg, 80);
+  const safetyLog = await admin.request("/api/admin/inocuidad/bitacora", { method: "POST", expected: 201, body: { tipo: "RECEIVING_TEMPERATURE", sucursalId: adminBranch.id, loteId: temporaryLotId, valor: 3.5, unidad: "°C", minimo: 0, maximo: 5, detalle: "Temperatura automatizada dentro de límite" } });
+  temporarySafetyLogIds.push(safetyLog.id);
+  assert.equal(safetyLog.aprobado, true);
+  const failedSafetyLog = await admin.request("/api/admin/inocuidad/bitacora", { method: "POST", expected: 201, body: { tipo: "CLEANING_SANITIZATION", sucursalId: adminBranch.id, aprobado: false, detalle: "Superficie pendiente de sanitización", accionCorrectiva: "Sanitizar y volver a verificar" } });
+  temporarySafetyLogIds.push(failedSafetyLog.id);
+  assert.equal(failedSafetyLog.aprobado, false);
+  const complianceControl = await admin.request("/api/admin/cumplimiento/controles", { method: "POST", expected: 201, body: { codigo: `${marker}-control`, dominio: "CONTINUITY", severidad: "HIGH", titulo: "Control temporal de continuidad", descripcion: "Verificación automatizada del flujo completo", responsableId: Number(process.env.SMOKE_ADMIN_ID || 0) || undefined } });
+  temporaryComplianceControlId = complianceControl.id;
+  const completedControl = await admin.request(`/api/admin/cumplimiento/controles/${temporaryComplianceControlId}`, { method: "PUT", body: { estado: "COMPLETED", notas: "Evidencia automatizada validada por smoke" } });
+  assert.equal(completedControl.estado, "COMPLETED");
+  const recall = await admin.request("/api/admin/inocuidad/retiros", { method: "POST", expected: 201, body: { severidad: "HIGH", titulo: "Retiro automatizado de prueba", motivo: "Validar cuarentena y conciliación transaccional", instruccionesVerificadas: "Separar el lote y detener su uso", lotesIds: [temporaryLotId] } });
+  temporaryRecallId = recall.id;
+  const activeRecall = await admin.request(`/api/admin/inocuidad/retiros/${temporaryRecallId}/activar`, { method: "POST" });
+  assert.equal(activeRecall.estado, "ACTIVE");
+  assert.equal(activeRecall.lotes[0].estado, "QUARANTINED");
+  await admin.request(`/api/admin/inocuidad/retiros/${temporaryRecallId}/lotes/${temporaryLotId}`, { method: "PUT", body: { cantidadRecuperada: 0, disposicion: "RELEASED", notas: "Lote liberado después de verificación" } });
+  const closedRecall = await admin.request(`/api/admin/inocuidad/retiros/${temporaryRecallId}/cerrar`, { method: "POST", body: { causaRaiz: "Simulación controlada", accionCorrectiva: "Prueba completada sin riesgo" } });
+  assert.equal(closedRecall.estado, "CLOSED");
+  assert.equal(closedRecall.lotes[0].estado, "ACTIVE");
+  compliance = await admin.request("/api/admin/cumplimiento");
+  assert.ok(compliance.controles.some(control => control.codigo === `FS-INC-${failedSafetyLog.id}`));
 
   const temporaryPromotion = await admin.request("/api/admin/promociones", {
     method: "POST", expected: 201,
@@ -806,7 +843,7 @@ try {
   assert.equal(verifiedReview.compraVerificada, true);
   let moderatedReviews = await admin.request(`/api/admin/productos/${available.id}/resenas`);
   const reviewToModerate = moderatedReviews.find((review) => review.comentario === reviewComment);
-  moderatedReviews = await admin.request(`/api/admin/productos/${available.id}/resenas/${reviewToModerate.id}/moderar`, { method: "PUT", body: { estado: "HIDDEN", motivo: "ModeraciÃ³n automatizada" } });
+  moderatedReviews = await admin.request(`/api/admin/productos/${available.id}/resenas/${reviewToModerate.id}/moderar`, { method: "PUT", body: { estado: "HIDDEN", motivo: "Moderación automatizada" } });
   assert.equal(moderatedReviews.find((review) => review.id === reviewToModerate.id).estado, "HIDDEN");
   const productWithHiddenReview = await admin.request(`/api/productos/${available.id}`);
   assert.equal(productWithHiddenReview.resenas.some((review) => review.comentario === reviewComment), false);
@@ -901,6 +938,12 @@ try {
     await prisma.order.deleteMany({ where: { id: cleanupOrderId } });
   }
   await prisma.productReview.deleteMany({ where: { comment: reviewComment } });
+  if (temporaryRecallId) await prisma.productRecall.deleteMany({ where: { id: temporaryRecallId } });
+  if (temporarySafetyLogIds.length) {
+    await prisma.complianceControl.deleteMany({ where: { code: { in: temporarySafetyLogIds.map(id => `FS-INC-${id}`) } } });
+    await prisma.foodSafetyLog.deleteMany({ where: { id: { in: temporarySafetyLogIds } } });
+  }
+  if (temporaryComplianceControlId) await prisma.complianceControl.deleteMany({ where: { id: temporaryComplianceControlId } });
   await prisma.customerSuggestion.deleteMany({ where: { comment: suggestionComment } });
   if (temporaryGroupId) {
     await prisma.productModifierGroup.deleteMany({ where: { groupId: temporaryGroupId } });

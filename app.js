@@ -89,6 +89,7 @@ const variantsSection = document.getElementById('variantsSection');
 const variantsGrid = document.getElementById('variantsGrid');
 const modifierGroupsContainer = document.getElementById('modifierGroupsContainer');
 const productSafetyMeta = document.getElementById('productSafetyMeta');
+const productNutritionCard = document.getElementById('productNutritionCard');
 const specialInstructions = document.getElementById('specialInstructions');
 const instructionsCounter = document.getElementById('instructionsCounter');
 const btnCancelCust = document.getElementById('btnCancelCust');
@@ -124,6 +125,11 @@ const checkoutOrderNotes = document.getElementById('checkoutOrderNotes');
 const checkoutCoupon = document.getElementById('checkoutCoupon');
 const checkoutRedeemPoints = document.getElementById('checkoutRedeemPoints');
 const checkoutPointsBalance = document.getElementById('checkoutPointsBalance');
+const checkoutDietaryType = document.getElementById('checkoutDietaryType');
+const checkoutDietaryDetailsField = document.getElementById('checkoutDietaryDetailsField');
+const checkoutDietaryDetails = document.getElementById('checkoutDietaryDetails');
+const checkoutCrossContactField = document.getElementById('checkoutCrossContactField');
+const checkoutCrossContactAcknowledged = document.getElementById('checkoutCrossContactAcknowledged');
 
 // Elementos del Modal de Éxito
 const successModalOverlay = document.getElementById('successModalOverlay');
@@ -196,6 +202,7 @@ function setupEventListeners() {
     btnCancelCheckout.addEventListener('click', cerrarCheckoutModal);
     btnConfirmPay.addEventListener('click', procesarPagoFinal);
     checkoutScheduleMode.addEventListener('change', actualizarCamposProgramacionCheckout);
+    checkoutDietaryType.addEventListener('change', actualizarCamposDeclaracionAlimentaria);
     checkoutManageAddresses.addEventListener('click', async () => {
         cerrarCheckoutModal();
         await abrirHistorialModal();
@@ -687,6 +694,26 @@ function renderizarConfiguracionProducto(product) {
     productSafetyMeta.hidden = !safety.length;
     productSafetyMeta.innerHTML = safety.map(label => `<span>${escaparHtml(label)}</span>`).join('');
 
+    const nutrition = product.nutricion;
+    productNutritionCard.hidden = false;
+    if (!nutrition?.disponible) {
+        productNutritionCard.innerHTML = '<strong>Información nutricional</strong><span>Datos verificados aún no disponibles para este producto. No mostramos estimaciones inventadas.</span>';
+    } else {
+        const labels = {
+            caloriesKcal: 'Calorías', proteinG: 'Proteína', carbohydratesG: 'Carbohidratos', sugarsG: 'Azúcares',
+            fatG: 'Grasa', saturatedFatG: 'Grasa saturada', fiberG: 'Fibra', sodiumMg: 'Sodio', caffeineMg: 'Cafeína'
+        };
+        const units = { caloriesKcal: 'kcal', sodiumMg: 'mg', caffeineMg: 'mg' };
+        const values = Object.entries(nutrition.nutrientes || {})
+            .filter(([, value]) => value !== null)
+            .map(([key, value]) => `<span><b>${escaparHtml(labels[key] || key)}</b> ${Number(value).toLocaleString('es-MX')} ${units[key] || 'g'}</span>`)
+            .join('');
+        productNutritionCard.innerHTML = `
+            <div><strong>Información nutricional verificada</strong><small>Por ${escaparHtml(nutrition.porcion.descripcion)} (${nutrition.porcion.cantidad} ${escaparHtml(nutrition.porcion.unidad)})</small></div>
+            <div class="product-nutrition-values">${values}</div>
+            <a href="${escaparHtml(nutrition.fuenteUrl)}" target="_blank" rel="noopener noreferrer">Consultar fuente</a>`;
+    }
+
     (product.gruposModificadores || []).forEach(group => {
         const selected = new Set(group.opciones.filter(option => option.predeterminada).slice(0, Math.max(group.minimo, 1)).map(option => option.id));
         if (!selected.size && group.obligatorio && group.opciones.length) selected.add(group.opciones[0].id);
@@ -1114,6 +1141,10 @@ async function prepararContextoCheckout() {
     checkoutDineInFields.hidden = contextoCatalogo.modalidad !== 'DINE_IN';
     checkoutTableReference.value = '';
     checkoutOrderNotes.value = '';
+    checkoutDietaryType.value = 'NONE';
+    checkoutDietaryDetails.value = '';
+    checkoutCrossContactAcknowledged.checked = false;
+    actualizarCamposDeclaracionAlimentaria();
 
     if (contextoCatalogo.modalidad === 'DELIVERY') {
         try {
@@ -1150,6 +1181,14 @@ async function prepararContextoCheckout() {
 
 function actualizarCamposProgramacionCheckout() {
     checkoutScheduledAtField.hidden = checkoutScheduleMode.value !== 'SCHEDULED';
+}
+
+function actualizarCamposDeclaracionAlimentaria() {
+    const type = checkoutDietaryType.value;
+    checkoutDietaryDetailsField.hidden = type === 'NONE';
+    checkoutCrossContactField.hidden = type !== 'ALLERGY';
+    if (type === 'NONE') checkoutDietaryDetails.value = '';
+    if (type !== 'ALLERGY') checkoutCrossContactAcknowledged.checked = false;
 }
 
 function renderizarOpcionesPropina() {
@@ -1286,6 +1325,16 @@ async function procesarPagoFinal() {
         mostrarToast('Selecciona la fecha y hora del pedido.', 'warning');
         return;
     }
+    if (checkoutDietaryType.value !== 'NONE' && checkoutDietaryDetails.value.trim().length < 3) {
+        mostrarToast('Describe tu alergia, intolerancia o preferencia alimentaria.', 'warning');
+        checkoutDietaryDetails.focus();
+        return;
+    }
+    if (checkoutDietaryType.value === 'ALLERGY' && !checkoutCrossContactAcknowledged.checked) {
+        mostrarToast('Confirma que comprendes el riesgo de contacto cruzado para registrar la alergia.', 'warning');
+        checkoutCrossContactAcknowledged.focus();
+        return;
+    }
     const payload = {
         usuarioId: usuarioIdActivo,
         metodoPago: metodoPagoActivo,
@@ -1296,7 +1345,10 @@ async function procesarPagoFinal() {
         direccionId: contextoCatalogo.modalidad === 'DELIVERY' ? Number(checkoutAddressSelect.value) : null,
         referenciaMesa: contextoCatalogo.modalidad === 'DINE_IN' ? checkoutTableReference.value.trim() : '',
         programadoPara: checkoutScheduleMode.value === 'SCHEDULED' ? new Date(checkoutScheduledAt.value).toISOString() : null,
-        notasPedido: checkoutOrderNotes.value.trim()
+        notasPedido: checkoutOrderNotes.value.trim(),
+        tipoDeclaracionAlimentaria: checkoutDietaryType.value,
+        detalleDeclaracionAlimentaria: checkoutDietaryDetails.value.trim(),
+        reconoceContactoCruzado: checkoutCrossContactAcknowledged.checked
     };
 
     // Cambiar estado visual del botón
@@ -1490,7 +1542,7 @@ async function renovarEnlaceSeguimiento(orderId, button) {
 async function repetirPedido(orderId, button) {
     const original = button.textContent;
     button.disabled = true;
-    button.textContent = 'Reconstruyendoâ€¦';
+    button.textContent = 'Reconstruyendo…';
     try {
         const response = await fetch(`/api/pedidos/${orderId}/repetir`, { method: 'POST' });
         const data = await response.json();
@@ -2150,11 +2202,11 @@ async function leerNotificacionCuenta(event) {
 
 async function cargarTicketsSoporte() {
     const container = document.getElementById('supportTicketsContainer');
-    container.innerHTML = '<div class="account-loading">Cargando ticketsâ€¦</div>';
+    container.innerHTML = '<div class="account-loading">Cargando tickets…</div>';
     try {
         const response = await fetch('/api/soporte/tickets'); const tickets = await response.json();
         if (!response.ok) throw new Error(tickets.error || 'No se pudieron cargar los tickets.');
-        container.innerHTML = tickets.length ? tickets.map(ticket => `<article class="support-ticket-card"><div class="support-ticket-head"><div><small>${escaparHtml(ticket.folio)} Â· ${ticket.tipo}</small><strong>${escaparHtml(ticket.asunto)}</strong></div><span class="support-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparHtml(ticket.descripcion)}</p><div class="support-sla"><span>Prioridad ${ticket.prioridad}</span><span>SLA ${ticket.slaEstado}</span></div><div class="support-messages">${ticket.mensajes.map(message => `<div><strong>${escaparHtml(message.autor?.nombre || 'Sistema')}</strong><span>${escaparHtml(message.texto)}</span></div>`).join('')}</div>${ticket.estado !== 'CLOSED' ? `<button class="account-secondary-button" data-support-reply="${ticket.id}">Responder</button>` : ''}</article>`).join('') : '<div class="empty-cart-msg">No tienes tickets abiertos.</div>';
+        container.innerHTML = tickets.length ? tickets.map(ticket => `<article class="support-ticket-card"><div class="support-ticket-head"><div><small>${escaparHtml(ticket.folio)} · ${ticket.tipo}</small><strong>${escaparHtml(ticket.asunto)}</strong></div><span class="support-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparHtml(ticket.descripcion)}</p><div class="support-sla"><span>Prioridad ${ticket.prioridad}</span><span>SLA ${ticket.slaEstado}</span></div><div class="support-messages">${ticket.mensajes.map(message => `<div><strong>${escaparHtml(message.autor?.nombre || 'Sistema')}</strong><span>${escaparHtml(message.texto)}</span></div>`).join('')}</div>${ticket.estado !== 'CLOSED' ? `<button class="account-secondary-button" data-support-reply="${ticket.id}">Responder</button>` : ''}</article>`).join('') : '<div class="empty-cart-msg">No tienes tickets abiertos.</div>';
     } catch (error) { container.innerHTML = `<div class="account-error">${escaparHtml(error.message)}</div>`; }
 }
 

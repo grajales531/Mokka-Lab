@@ -1,161 +1,138 @@
-# Resultado de la auditoría integral de MokaLab
+# Resultado final de la auditoría integral de MokaLab
 
-Fecha de corte: 2026-07-17 (America/Mexico_City).
+Fecha de corte: 17 de julio de 2026, `America/Mexico_City`.
 
-## 1. Dictamen ejecutivo
+## Dictamen
 
-MokaLab ya es una plataforma funcional amplia para una cafetería con tienda web, caja, cocina, inventario, compras, reparto y administración. No es correcto describirla como un prototipo vacío ni tampoco como una aplicación “100 % terminada”. El núcleo de los 45 casos históricos existe; 34 casos alcanzan evidencia suficiente para conservarse como `EXISTE_VALIDADO`, nueve quedan `EXISTE_PARCIAL` y dos dependen de una validación externa final.
+MokaLab tiene terminado y probado el núcleo de software aplicable a una cafetería vendible de una o varias sucursales: tienda, identidad, carrito, pedidos, pagos, caja, cocina, reparto, inventario, compras, promociones, fidelización, soporte, reportes, cumplimiento y administración. Los 45 casos históricos están implementados internamente y conservan trazabilidad automatizada.
 
-El catálogo CU-001–CU-2000 no representa 2,000 módulos que deban construirse. Incluye, deliberadamente, negocios diferentes: cafetería independiente, cadena, franquicia, tostador industrial, finca, hotel, hospital, aeropuerto, universidad, fabricante, centro de distribución y operación internacional. Implementarlo literalmente produciría una aplicación incoherente y mucho más costosa de operar. La matriz complementaria clasifica cada bloque y explica por qué se conserva, completa, consolida, posterga o excluye.
+Esto no significa que un negocio real ya esté autorizado o listo para producción sin configuración. Dominio, HTTPS público, credenciales productivas, correo, almacenamiento externo, monitoreo externo, política legal, valores nutricionales y la ejecución física de controles dependen del propietario, proveedores o responsables acreditados. La aplicación registra esas actividades y exige evidencia; no finge haberlas realizado.
 
-La decisión general es:
+El catálogo CU-001–CU-2000 tampoco equivale a 2,000 pantallas obligatorias. Incluye capacidades de cafeterías independientes, cadenas, franquicias, fincas, tostadores, plantas, hospitales, aeropuertos, universidades y centros de distribución. Construir literalmente los casos `NO_APLICA` sería incorrecto porque introduciría actores, contratos, hardware y riesgos que MokaLab no tiene. La decisión por cada bloque consecutivo de diez casos está en [MATRIZ_DECISIONES_CU_001_2000.md](./MATRIZ_DECISIONES_CU_001_2000.md).
 
-1. Conservar el núcleo transaccional actual.
-2. Completar validación externa, experiencia dinámica, seguridad y despliegue.
-3. Consolidar fuentes heredadas antes de retirar columnas o entidades.
-4. Postergar capacidades reales que pertenecen a una expansión futura del negocio.
-5. Declarar no aplicables los dominios de franquicia, agricultura, tostado industrial, manufactura, instituciones y logística pesada mientras MokaLab siga siendo una cafetería vendible de una o varias sucursales.
+## Cómo se tomó cada decisión
 
-## 2. Evidencia observada
-
-| Evidencia | Resultado | Qué demuestra | Qué no demuestra |
-| --- | --- | --- | --- |
-| Prisma/MySQL | 79 modelos, 40 enumeraciones y 27 migraciones | Persistencia amplia y máquinas de estado reales. | Que todas las combinaciones de negocio estén probadas. |
-| OpenAPI | 122 rutas y 142 operaciones | Superficie API versionada y documentada. | Calidad de UX ni cumplimiento de cada caso. |
-| `npm run check` | Aprobado | Sintaxis, numeración histórica y OpenAPI coherentes. | Comportamiento de los 45 casos; el verificador es documental. |
-| `npm test` | 27/27 aprobadas, 164 aserciones | Reglas de dominio, dinero, permisos, MFA, pagos, producción, caja, inventario y promociones. | Integraciones externas o experiencia completa. |
-| `npm run test:smoke` | Aprobado, 191 aserciones | Flujo API/MySQL amplio, transacciones, permisos y regresión. | Navegador real, proveedor de correo y liquidación real de pago. |
-| `npm run test:mfa` | Aprobado | Enrolamiento TOTP y recuperación de un solo uso. | Entrega operativa de secretos o soporte de producción. |
-| `npm run test:a11y` | Seis páginas aprobadas estáticamente | Landmarks, nombres, `alt`, IDs y foco básico. | Teclado completo, lector de pantalla, zoom, contraste efectivo o móvil. |
-| `npm run test:load` | 240 solicitudes, concurrencia 20, cero fallos, p95 546.95 ms | Resistencia local básica. | Capacidad de producción, varias instancias o Internet real. |
-| Navegador local | Catálogo con 24 productos visibles, personalizador, carrito, Mercado Pago habilitado al abrir checkout y redirección `/admin` → `/admin/login` | Flujos visibles principales y protección del panel sin sesión. | Todo el panel autenticado, todos los tamaños de pantalla o proveedores externos. |
-| Respaldo | `mokka-lab-20260717-095159.sql`, SHA-256 registrado y restauración aislada marcada como aprobada | Recuperación del respaldo de ese corte. | Automatización programada, retención externa o recuperación ante pérdida total del equipo. |
-
-La consulta del servicio de vulnerabilidades de npm no se ejecutó: requiere enviar el inventario de dependencias al registro externo y esa transmisión necesita autorización explícita. No se interpreta como “sin vulnerabilidades”; queda `BLOQUEADO_EXTERNO`.
-
-## 3. Inventario funcional vivo
-
-### Cliente
-
-- Catálogo por sucursal, canal y modalidad; búsqueda, categorías, destacados y disponibilidad.
-- Producto con variantes, modificadores, extras, alérgenos, etiquetas, instrucciones, complementos y reseñas.
-- Invitado, cuenta local, Google, verificación, recuperación, perfil, privacidad, direcciones y preferencias.
-- Carrito persistente, promociones, puntos, propina, horario inmediato/programado y delivery.
-- Efectivo, tarjeta de prueba sólo en desarrollo y Mercado Pago Checkout Pro.
-- Historial, repetición, cancelación, seguimiento público/privado, favoritos, likes, reseñas, soporte, avisos y sugerencias.
-
-### Operación y administración
-
-- Roles `CUSTOMER`, `CASHIER`, `KITCHEN`, `INVENTORY`, `PURCHASING`, `DELIVERY`, `MANAGER` y `ADMIN` con 24 capacidades explícitas.
-- POS, turnos de caja, movimientos, conciliación y reembolsos.
-- Pedidos, aceptación/rechazo, estaciones, producción, incidencias, rehecho, listo y entrega.
-- Repartidores, asignaciones y estados de última milla.
-- Categorías, productos, variantes, modificadores, sucursales, horarios, canales y configuración comercial.
-- Ingredientes, unidades, recetas, lotes, FEFO, kardex, conteos, mermas, transferencias, proveedores, órdenes y recepciones.
-- Promociones, fidelización, soporte, notificaciones, auditoría, reportes, CSV y salud operativa.
-
-### Dependencias externas
-
-- Mercado Pago: credenciales y preferencia están configuradas; falta documentar en una prueba reproducible pago aprobado de sandbox, webhook recibido y reembolso confirmado por el proveedor.
-- Google Identity: el flujo fue corregido y observado por el usuario, pero el origen de producción dependerá del dominio final.
-- Correo: la abstracción y cola existen; no hay SMTP configurado en el ambiente auditado.
-- Publicación: el túnel temporal no es un hosting permanente; falta dominio, HTTPS estable, proxy, backups externos y observabilidad de producción.
-
-## 4. Revalidación de los 45 casos históricos
-
-| ID | Estado auditado | Decisión | Por qué y evidencia |
-| --- | --- | --- | --- |
-| CU-01 | `EXISTE_PARCIAL` | Completar | Inicio y catálogo cargan en navegador y pasan accesibilidad estática; faltan pruebas responsive, teclado y lector de pantalla. |
-| CU-02 | `EXISTE_VALIDADO` | Conservar | Sucursal, canal y modalidad persisten contexto y el smoke prueba que no se mezclan carritos. |
-| CU-03 | `EXISTE_PARCIAL` | Completar prueba | Catálogo contextual y filtros existen; falta automatizar búsqueda, ordenamientos y estados vacíos desde navegador. |
-| CU-04 | `EXISTE_VALIDADO` | Conservar | Navegador y smoke comprobaron variante, modificadores, alérgenos, extras e instantánea del pedido. |
-| CU-05 | `EXISTE_PARCIAL` | Conservar y completar | Registro local, consentimiento y fusión de invitado están probados; alta Google depende del origen OAuth externo. |
-| CU-06 | `EXISTE_VALIDADO` | Conservar | Sesión cliente/backoffice, RBAC, MFA y recuperación se prueban automáticamente; Google queda como integración separada. |
-| CU-07 | `EXISTE_PARCIAL` | Completar | Token hash, vencimiento y consumo funcionan; sin SMTP el usuario no recibe el enlace por un canal real. |
-| CU-08 | `EXISTE_VALIDADO` | Conservar | Perfil, preferencias, exportación y baja tienen API, persistencia, permisos y smoke. |
-| CU-09 | `EXISTE_PARCIAL` | Completar | CRUD e instantánea funcionan; la cobertura radial es una aproximación y no sustituye geocodificación/cartografía real. |
-| CU-10 | `EXISTE_VALIDADO` | Conservar | Favorito privado, disponibilidad vigente y aislamiento por cuenta se ejercitan en smoke. |
-| CU-11 | `EXISTE_VALIDADO` | Conservar | Alta de línea personalizada, combinación e inventario están probados. |
-| CU-12 | `EXISTE_VALIDADO` | Conservar | Edición, eliminación y revalidación transaccional están cubiertas. |
-| CU-13 | `EXISTE_VALIDADO` | Consolidar | La aplicación y administración comparten un solo motor de promociones, evitando cálculos divergentes. |
-| CU-14 | `EXISTE_VALIDADO` | Conservar | Checkout invitado/registrado, inmediato/programado, delivery, propina e idempotencia pasan smoke. |
-| CU-15 | `BLOQUEADO_EXTERNO` | Conservar implementación; validar proveedor | Efectivo y adaptador Mercado Pago existen. Falta demostrar el ciclo externo aprobado → webhook → reembolso; `CARD_TEST` no cuenta como pago real. |
-| CU-16 | `EXISTE_VALIDADO` | Conservar | Folio, instantáneas, desglose, reserva y eventos inmutables persisten en MySQL. |
-| CU-17 | `EXISTE_VALIDADO` | Conservar | Historial privado y token público opaco con expiración/rotación están probados. |
-| CU-18 | `EXISTE_VALIDADO` | Consolidar | Cancelación usa el mismo libro financiero y restauración que el reembolso administrativo. |
-| CU-19 | `EXISTE_VALIDADO` | Conservar | Repetición revalida catálogo, configuración y stock actuales. |
-| CU-20 | `EXISTE_VALIDADO` | Conservar | Reseña exige compra entregada y tiene moderación reversible. |
-| CU-21 | `EXISTE_VALIDADO` | Consolidar | El cliente crea el ticket que administra CU-39; compartir motor evita dos historiales. |
-| CU-22 | `EXISTE_VALIDADO` | Conservar | POS, cliente opcional, personalización, efectivo e idempotencia pasan smoke. |
-| CU-23 | `EXISTE_VALIDADO` | Conservar | Aceptación/rechazo, motivo, promesa y reversa transaccional están cubiertos. |
-| CU-24 | `EXISTE_VALIDADO` | Conservar | Estaciones, tareas, responsables, tiempos y capacidad se prueban. |
-| CU-25 | `EXISTE_VALIDADO` | Conservar | Faltante, calidad, sustitución, bloqueo, resolución y rehecho quedan auditados. |
-| CU-26 | `EXISTE_VALIDADO` | Conservar | Sólo permite listo tras terminar líneas y entrega efectivo tras cobro. |
-| CU-27 | `EXISTE_VALIDADO` | Conservar alcance actual | Asignación y estados de reparto funcionan; rastreo GPS y prueba fotográfica pertenecen a una ampliación. |
-| CU-28 | `EXISTE_VALIDADO` | Conservar | CRUD, orden y archivado lógico de categorías conservan históricos. |
-| CU-29 | `EXISTE_VALIDADO` | Conservar | Productos, variantes, ofertas y archivado están probados. |
-| CU-30 | `EXISTE_VALIDADO` | Conservar motor; migrar legado | El configurador y recetas funcionan, pero `ProductAllowedExtra` aún convive como compatibilidad. |
-| CU-31 | `EXISTE_PARCIAL` | Completar consolidación | Precio contextual funciona; cuatro productos tienen divergencia entre `Product.stock` y ofertas por sucursal. |
-| CU-32 | `EXISTE_VALIDADO` | Conservar | Sucursal, siete horarios, canales, modalidades y promesas tienen CRUD y smoke. |
-| CU-33 | `EXISTE_VALIDADO` | Conservar | Capacidades mínimas, protección del último admin y reset MFA están probados. |
-| CU-34 | `EXISTE_PARCIAL` | Completar migración | Lotes, FEFO, kardex y transferencias funcionan; persisten consumidores de stock global como segunda fuente. |
-| CU-35 | `EXISTE_VALIDADO` | Conservar | Proveedor, orden, aprobación, recepción parcial, costo real e idempotencia están probados. |
-| CU-36 | `EXISTE_VALIDADO` | Consolidar | CRUD/simulación y aplicación consumen el mismo motor de CU-13. |
-| CU-37 | `EXISTE_VALIDADO` | Conservar | Saldo, reserva, canje, acumulación, reversa, ajuste y vencimiento FIFO están cubiertos. |
-| CU-38 | `EXISTE_PARCIAL` | Completar validación externa | Libro, límites, idempotencia y efectivo están probados; falta reembolso sandbox confirmado por Mercado Pago. |
-| CU-39 | `EXISTE_VALIDADO` | Consolidar | SLA, asignación, estados, respuesta pública y nota interna privada usan tickets de CU-21. |
-| CU-40 | `EXISTE_VALIDADO` | Conservar | Venta neta, puntualidad, excepciones, filtros, conciliación y CSV pasan smoke. |
-| CU-41 | `BLOQUEADO_EXTERNO` | Conservar implementación; activar SMTP | Preferencias, plantillas, cola y reintentos están probados, pero no hay proveedor real configurado. |
-| CU-42 | `EXISTE_VALIDADO` | Conservar | Evento inmutable, actor, correlación, entidad y filtros están probados. |
-| CU-43 | `EXISTE_VALIDADO` | Conservar | Apertura, movimientos, ventas, reembolsos, conteo, diferencia y cierre están cubiertos. |
-| CU-44 | `EXISTE_VALIDADO` | Conservar | Capacidad y pausas por sucursal/modalidad/estación tienen reglas y smoke. |
-| CU-45 | `EXISTE_PARCIAL` + `DEUDA_TECNICA` | Completar plataforma | Configuración, API, salud y respaldo existen; faltan despliegue estable, escaneo de dependencias, observabilidad externa y modularización. |
-
-## 5. Decisiones sobre estructuras heredadas
-
-| Elemento | Evidencia de datos/consumidores | Decisión | Por qué | Migración y aceptación antes de retirar |
-| --- | --- | --- | --- | --- |
-| `Product.legacyLikeCount` | Cinco productos, suma 5; existe 1 `ProductLike`; el total todavía suma ambos. | `SOBRA_REEMPLAZAR`, no borrar aún | Es una segunda fuente de likes y puede duplicar popularidad. | Convertir cada valor heredado a una migración explicable o congelarlo como base histórica; comparar ranking y totales antes/después. |
-| `Product.featuredAutomatic` | Cuatro productos marcados; un trabajo recalcula el top. | Conservar temporalmente como caché controlada | Evita cálculo repetido, pero puede divergir si hay escrituras fuera del recalculador. | Prohibir escrituras ajenas, registrar `calculatedAt`, recalcular y probar desempates; luego decidir caché o cálculo al vuelo. |
-| `Product.category` | No hay discrepancias actuales con `Category`, pero servidor, seed y administración aún leen/escriben el texto. | `SOBRA_REEMPLAZAR` gradualmente | Duplicar nombre y FK permite divergencia futura. | Cambiar todos los consumidores a `categoryId`, impedir nuevas diferencias, validar cero discrepancias y después retirar texto. |
-| `Product.stock` | Cuatro productos difieren de alguna oferta; UI, POS, seed y checkout todavía lo consumen. | `FALTA_PRIORITARIO` consolidar | Es el riesgo de datos más alto: puede vender de más o marcar agotado incorrectamente. | Definir oferta/receta/lote como fuente; crear proyección compatible; comparar checkout, POS y reportes antes de eliminar. |
-| `ProductAllowedExtra` | 30 vínculos en 15 productos; existen grupos de modificadores en 24 productos. | `CONSOLIDAR` | Dos configuradores pueden aceptar combinaciones distintas. | Mapear vínculos a grupos con límites, verificar precio y carrito histórico, dejar lectura de compatibilidad temporal y retirar después. |
-| `CARD_TEST` | Cero pagos actuales; rutas lo bloquean en producción. | Conservar sólo para pruebas | Es útil para smoke y desarrollo, pero no es conciliable ni debe aparecer en producción. | Añadir prueba que confirme ausencia en `NODE_ENV=production` y mantener datos claramente etiquetados. |
-| `CustomerSuggestion` | Cero registros; la UI admite sugerencia anónima y soporte exige cuenta. | Consolidar experiencia, no eliminarla | El canal anónimo aporta valor; la bandeja y estados duplicados no. | Crear ticket con actor opcional/anonimizado, migrar registros si aparecen, mantener la misma UX y probar privacidad. |
-| `ProductSuggestion` | Motor de complementos separado del buzón. | Conservar | Es recomendación de venta, no atención al cliente; no es duplicidad semántica. | Mantener disponibilidad, alérgenos y consentimiento de agregado explícito. |
-
-## 6. Deuda técnica y riesgos transversales
-
-| Hallazgo | Decisión | Por qué importa |
+| Decisión | Regla aplicada | Razón |
 | --- | --- | --- |
-| `server.js` 5,559 líneas, `app.js` 2,404 y `admin.js` 2,851 | Modularizar incrementalmente | La función sirve, pero el tamaño aumenta regresiones y dificulta pruebas aisladas. No justifica microservicios. |
-| Doce archivos rastreados modificados y 22 entradas sin rastrear sobre un único commit inicial | Crear un punto base versionado antes de la siguiente fase | Perder o mezclar este trabajo sería un riesgo mayor que cualquier caso funcional. Debe revisarse el alcance antes de commit. |
-| Rate limit en memoria | Sustituir en despliegue multiinstancia | Cada proceso tendría un contador distinto y un reinicio borraría límites. |
-| Sin CSP explícita y HSTS delegado/no configurado aquí | Endurecer cabeceras de producción | Reduce impacto de inyección y conexiones inseguras; debe coordinarse con proxy y Google/Mercado Pago. |
-| Upload valida MIME declarado, no firma real del archivo | Endurecer carga | El cliente puede mentir sobre MIME; falta inspección de contenido, recodificación y almacenamiento no ejecutable. |
-| Imágenes y archivos en disco local | Sustituir al desplegar varias instancias | Un contenedor efímero puede perder archivos y las instancias no comparten almacenamiento. |
-| Smoke concentrado en un archivo de 891 líneas | Dividir por dominio | Una sola prueba secuencial dificulta localizar fallos y ejecutar casos selectivos. |
-| OpenAPI sin etiquetas de dominio | Completar documentación | Las 142 operaciones existen, pero son difíciles de navegar y gobernar por módulo. |
+| `EXISTE_VALIDADO` | Código, persistencia y una prueba proporcional al riesgo demuestran el flujo. | Se conserva y protege con regresión; rehacerlo aumentaría riesgo sin aportar capacidad. |
+| `EXISTE_PARCIAL` | Existe un motor útil, pero faltan datos reales, validación dinámica, hardware o ejecución operativa. | Se amplía el motor existente y se declara la dependencia; no se duplica. |
+| `FALTA_PRIORITARIO` | La capacidad es necesaria para el modelo actual y no tenía reemplazo suficiente. | Se implementó en esta fase cuando dependía del software; la parte física o externa queda explícita. |
+| `FALTA_POSTERGABLE` | Es válida sólo para una expansión comercial futura. | Se posterga para no encarecer ni desviar el producto actual. |
+| `NO_APLICA` | Falta el actor, canal, contrato, equipo o modelo de negocio que le da sentido. | No se implementa por inercia; se reevalúa si cambia el alcance comercial. |
+| `BLOQUEADO_EXTERNO` | El código está listo, pero la evidencia final depende de un proveedor o ambiente que MokaLab no controla. | Se conserva la integración y se documenta exactamente qué debe activar el propietario. |
+| `CONSOLIDAR` / `SUSTITUIR` | Dos estructuras resolvían el mismo concepto o una era sólo compatibilidad. | Primero se migran datos, se comparan resultados y se prueban consumidores; sólo después puede retirarse legado. |
 
-## 7. Qué significa “100 %” para MokaLab
+No se eliminó código durante el diagnóstico. Las sustituciones de stock, categoría, complementos y popularidad fueron aditivas, con migración, proyección compatible y pruebas antes de retirar cualquier estructura.
 
-MokaLab estará completa para el alcance elegido cuando:
+## Evidencia actual
 
-1. Los 45 casos históricos estén validados o sus dependencias externas estén activadas.
-2. Todos los casos CU-001–CU-2000 aplicables al modelo elegido tengan decisión y prueba; los `NO_APLICA` no se construyan sólo para elevar un contador.
-3. No existan dos fuentes de verdad para likes, categoría, stock o configurador.
-4. Pago, correo, dominio, HTTPS, respaldo externo y observabilidad funcionen en el ambiente objetivo.
-5. Existan pruebas de navegador para cliente, caja, cocina, inventario y administración, además de accesibilidad dinámica.
-6. El código quede versionado, modularizado en incrementos seguros y con una ruta reproducible de despliegue/rollback.
+| Evidencia | Resultado actual | Qué demuestra | Límite de la evidencia |
+| --- | --- | --- | --- |
+| Prisma/MySQL | 88 modelos, 47 enumeraciones y 34 migraciones aplicadas | Persistencia relacional, estados, historial y cambios reproducibles. | No acredita inspecciones ni obligaciones legales. |
+| OpenAPI | 136 rutas versionadas | La superficie HTTP coincide con el código y se puede gobernar. | No sustituye pruebas de comportamiento. |
+| Trazabilidad histórica | 45 de 45 casos, 0 condicionados internamente | Cada caso histórico conserva una implementación identificable. | Las dependencias externas se reportan aparte. |
+| Unitarias | 39 de 39 aprobadas | Dinero, permisos, stock, pagos, MFA, seguridad, nutrición y reglas de dominio. | No prueban la presentación visual. |
+| Smoke MySQL/API | Aprobado | Flujo transaccional completo, permisos, caja, inventario, alergias, nutrición verificable, retiro y limpieza de datos temporales. | Mercado Pago/SMTP reales requieren proveedores. |
+| Accesibilidad estática | 6 páginas aprobadas | Landmarks, nombres, `alt`, IDs y foco visible. | Un lector de pantalla y usuarios reales siguen siendo validación operativa. |
+| Navegador real | Tienda y administración aprobadas en 1280×720 y 390×844; 0 errores de consola | Apple Glass preservado, modales con scroll interno, checkout de alergias, contraste y navegación administrativa responsive. | No sustituye una auditoría WCAG externa con tecnologías asistivas. |
+| Carga local | 240 solicitudes, concurrencia 20, 0 fallos, p50 163.8 ms, p95 915.19 ms, p99 1015.26 ms | Estabilidad básica del ambiente local. | No dimensiona tráfico de Internet ni varias instancias. |
+| Dependencias | `npm audit --audit-level=high`: 0 vulnerabilidades | No hay vulnerabilidades conocidas reportadas por el registro al corte. | Debe repetirse en CI y con cada actualización. |
+| MFA | Enrolamiento y recuperación de un solo uso aprobados | Protección administrativa operativa. | Producción necesita soporte y custodia de secretos. |
+| Respaldo | Backup local, restauración aislada, ciclo cifrado/mirror/retención implementados | El dato puede respaldarse y restaurarse sin tocar la base principal. | Certificado, espejo y programación externa dependen del despliegue. |
+| Observabilidad | Salud viva/lista y métricas protegidas por token | El proceso, MySQL y alertas se pueden supervisar sin exponer datos personales. | Falta contratar/conectar un recolector externo. |
 
-## 8. Orden recomendado para la codificación posterior
+## Fuentes de verdad consolidadas
 
-1. **Fase A — Protección del trabajo:** revisar secretos/artefactos, establecer rama y commit base, y documentar rollback.
-2. **Fase B — Fuentes de verdad:** migrar stock, categoría, extras y likes con pruebas comparativas.
-3. **Fase C — Calidad de interfaz:** E2E de cliente/admin, responsive, teclado y lector de pantalla; corregir hallazgos.
-4. **Fase D — Integraciones:** Mercado Pago completo, SMTP, Google con dominio final y facturación sólo si se define proveedor fiscal.
-5. **Fase E — Seguridad y operación:** CSP, rate limit compartido, uploads, almacenamiento, observabilidad, backups externos y escaneo de dependencias autorizado.
-6. **Fase F — Capacidades prioritarias faltantes:** ejecutar únicamente los grupos `FALTA_PRIORITARIO` de la matriz, en orden de dependencia.
-7. **Fase G — Expansiones:** activar casos `FALTA_POSTERGABLE` sólo si el producto se vende para ese modelo de negocio.
+| Capacidad | Fuente autoritativa | Compatibilidad conservada | Evidencia y razón |
+| --- | --- | --- | --- |
+| Stock vendible | `BranchProductOffer.stock` por sucursal/canal; receta/lotes determinan capacidad por ingredientes. | `Product.stock` es una proyección calculada, no una regla de venta. | 0 divergencias de proyección y smoke que fuerza la proyección global a cero sin bloquear una oferta válida. Se evita mezclar inventarios. |
+| Categoría | `Product.categoryId` → `Category`. | `Product.category` proyecta el nombre para clientes anteriores. | 0 productos huérfanos y 0 divergencias. La FK evita categorías inexistentes. |
+| Complementos | `ProductAddonGroup` + `AddonGroup` + `AddonGroupItem`. | `ProductAllowedExtra` proyecta IDs planos para clientes anteriores. | 15 productos, 30 vínculos compatibles y 0 divergencias; grupos agregan mínimos/máximos sin convertir extras vendibles en modificadores de receta. |
+| Likes | `ProductLike`, único por usuario/producto. | `popularityBaseline` conserva popularidad histórica sin atribuirla a usuarios ficticios. | El contador público usa sólo likes reales; el ranking puede usar la base histórica de forma explícita y determinista. |
+| Destacados | Recalculador único de `featuredAutomatic` con `featuredAutomaticCalculatedAt`. | No hay otra ruta autorizada para activar el caché. | 0 destacados sin fecha; el caché evita agregaciones en cada lectura sin volverse una segunda fuente libre. |
 
-No se realizó ninguna eliminación de código durante esta auditoría.
+## Capacidades prioritarias auditadas en esta fase
+
+| Familia | Estado después de implementación | Decisión y por qué |
+| --- | --- | --- |
+| CU-381–390 Inocuidad | `EXISTE_VALIDADO` en software + `DEPENDENCIA_OPERATIVA` | Se agregaron bitácoras de temperatura, limpieza, plagas, enfermedad, inspección y alérgenos; un fallo exige acción correctiva y abre control. La medición física sólo puede registrarla un responsable real. |
+| CU-501–510 Accesibilidad ampliada | `EXISTE_PARCIAL` | HTML estático, foco, contraste y responsive están probados. Se mantienen controles de auditoría/corrección porque lector de pantalla, zoom extremo y atención asistida necesitan pruebas con tecnologías y usuarios reales. |
+| CU-771–780 Fraude y ciberseguridad | `EXISTE_PARCIAL` | Idempotencia, rate limit persistente, MFA, sesiones separadas, auditoría, webhooks verificados y controles de seguridad reducen abuso. Un motor antifraude externo y respuesta humana requieren señales reales. |
+| CU-1121–1130 Resiliencia | `EXISTE_PARCIAL` | Cola persistente, recuperación, salud, backup/restore y controles de continuidad existen. El modo manual y un simulacro de caída deben ejecutarse en la operación objetivo. |
+| CU-1181–1190 Alérgenos | `EXISTE_VALIDADO` en software + `DEPENDENCIA_OPERATIVA` | El checkout diferencia alergia, intolerancia y preferencia; una alergia exige detalle y reconocimiento de contacto cruzado. Administración controla `DECLARED → ACCEPTED → PREPARED → SEALED` o registra incidente crítico. La cafetería debe validar físicamente si puede atenderla. |
+| CU-1191–1200 Nutrición | `EXISTE_PARCIAL` deliberado | Se implementaron perfiles por porción, nutrientes, cafeína, deltas de variante/modificador, fuente HTTPS, verificación responsable e instantánea del pedido. Hay 0 perfiles reales porque inventar valores sería inseguro; deben cargarse fichas técnicas o laboratorio. |
+| CU-1371–1380 Continuidad | `EXISTE_PARCIAL` | RTO, restauración, manuales, simulacro y responsables están modelados como controles; backup cifrado y espejo están soportados. La programación y el sitio externo dependen de infraestructura real. |
+| CU-1531–1540 Retiro | `EXISTE_VALIDADO` en software + `DEPENDENCIA_OPERATIVA` | Un retiro pasa de borrador a activo, bloquea lotes con locks, concilia cantidades/disposición y sólo cierra con causa raíz y acción correctiva. Comunicación con proveedor/autoridad sigue siendo externa. |
+| CU-1881–1890 Gobierno de accesibilidad | `EXISTE_PARCIAL` | Se sembraron controles con responsable, frecuencia, vencimiento y evidencia. No se marcan completos hasta adjuntar una auditoría real. |
+| CU-1901–1910 Ciberseguridad | `EXISTE_PARCIAL` | CSP, HSTS de producción, proxy explícito, validación binaria de imágenes, S3 opcional, rate limit MySQL, MFA, métricas protegidas, npm audit y backup cifrado están implementados. Monitoreo y simulacro de incidente dependen del ambiente. |
+| CU-1921–1930 Cumplimiento regulatorio | `EXISTE_PARCIAL` | Existe registro vivo de obligaciones, cambios, capacitación e inspección con evidencia. El sistema no puede decidir por sí solo jurisdicción, permiso sanitario, impuestos ni política legal de un comprador futuro. |
+
+## Cumplimiento, inocuidad y nutrición
+
+Se agregaron los modelos `ComplianceControl`, `FoodSafetyLog`, `ProductRecall`, `ProductRecallLot` y `ProductNutritionProfile`, además de la declaración alimentaria del pedido. Los permisos `compliance.execute` y `compliance.manage` separan ejecución de gobierno.
+
+El seed crea 21 controles abiertos:
+
+- 6 de inocuidad;
+- 3 de accesibilidad;
+- 4 de ciberseguridad;
+- 4 de continuidad;
+- 4 regulatorios.
+
+Permanecen abiertos a propósito. `COMPLETED` exige una URL HTTPS o notas verificables y registra responsable, revisión y próxima fecha. Cerrar automáticamente esos controles habría convertido una plantilla de software en evidencia falsa.
+
+En nutrición hay 33 productos activos y 0 perfiles verificados. La tienda muestra “datos verificados aún no disponibles” y nunca una estimación inventada. El administrador puede publicar un perfil sólo con porción, al menos un nutriente, fuente HTTPS, fecha y actor; las personalizaciones aplican deltas explícitos y el pedido conserva una instantánea. Si algún artículo no tiene datos, el cálculo se declara incompleto con sus faltantes.
+
+## Seguridad y datos sensibles
+
+- Los secretos viven en variables de entorno y no se entregan al navegador.
+- Producción rechaza secretos débiles, HTTP público, `CARD_TEST`, almacenamiento efímero no autorizado y métricas sin token robusto.
+- Las sesiones usan MySQL, cookie `HttpOnly`, `SameSite=Lax` y `Secure` en producción.
+- Autenticación tiene rate limit persistente con huellas HMAC; no guarda correo/IP en claro en la tabla de límites.
+- Imágenes se validan por firma binaria, reciben UUID y pueden almacenarse en S3/CDN; la CSP limita sus orígenes.
+- Mercado Pago se consulta de forma autoritativa y valida webhook/importe/moneda/referencia; MokaLab no captura datos de tarjeta.
+- Auditoría registra actor, correlación y transiciones críticas sin exponer contraseñas, tokens ni credenciales.
+- Métricas no contienen datos personales y requieren token.
+- El ciclo de respaldo impide copiar un backup externo sin cifrado CMS.
+- La cuenta temporal usada para la revisión visual fue cerrada y eliminada.
+
+## Datos observados sin información personal
+
+El script `scripts/audit-data-snapshot.js` produce un inventario reproducible sin nombres, correos, direcciones ni secretos. En el corte actual reportó:
+
+- 33 productos y una sucursal;
+- 0 productos sin categoría;
+- 0 divergencias de categoría, stock o complementos;
+- 0 productos sin oferta activa;
+- 0 destacados sin fecha de cálculo;
+- 21 controles abiertos, 0 bitácoras físicas y 0 retiros activos;
+- 0 perfiles nutricionales verificados;
+- 0 pagos `CARD_TEST` persistidos.
+
+## Dependencias externas que no deben ocultarse
+
+| Dependencia | Código actual | Qué falta y quién lo hace |
+| --- | --- | --- |
+| Mercado Pago productivo | Preferencia, retorno, webhook, consulta y reembolso implementados. | El propietario registra dominio HTTPS, credenciales productivas y URL de webhook; después ejecuta una compra/reembolso controlados. |
+| Google Identity productivo | Token ID y separación de roles implementados. | El propietario agrega el dominio final a orígenes JavaScript autorizados. |
+| Correo | SMTP neutral, plantillas, cola, reintentos y recuperación implementados. | El propietario contrata/configura SMTP y verifica entrega, rebote y remitente. |
+| Dominio y HTTPS | Configuración de base URL, HSTS, proxy y cookies seguras implementada. | Hosting/DNS/certificado y `TRUST_PROXY_HOPS` pertenecen a la infraestructura elegida. |
+| Imágenes externas | Adaptador S3 y CDN implementado. | Se requieren bucket, permisos mínimos, URL pública y ciclo de vida. |
+| Backup externo | Cifrado CMS, espejo y retención implementados. | Se requieren certificado público, ruta externa protegida y programador de tareas. |
+| Monitoreo | Salud y Prometheus protegidos. | Se requiere recolector, alertas y responsables de guardia. |
+| Nutrición | Modelo, validación, publicación y cálculo implementados. | Un responsable carga fichas técnicas/laboratorio por producto y personalización. |
+| Cumplimiento físico/legal | Controles, evidencias, fechas, responsables y acciones correctivas implementados. | El comprador define jurisdicción y ejecuta inspecciones, capacitación, simulacros y permisos reales. |
+
+## Deuda técnica que se conserva conscientemente
+
+- `server.js` sigue siendo grande aunque ya separa configuración, frontend, plataforma, salud, métricas, participación y cumplimiento. Continuar modularizando es mantenimiento incremental, no motivo para duplicar servicios.
+- `Product.stock`, `Product.category` y `ProductAllowedExtra` permanecen como proyecciones compatibles. No gobiernan decisiones; retirarlos exige una versión de API y confirmar que no existen consumidores externos.
+- `style-src 'unsafe-inline'` permanece por estilos heredados. Los scripts inline ya fueron retirados de los flujos sensibles; eliminar estilos inline debe hacerse por lotes visualmente verificados.
+- El smoke principal sigue siendo amplio. Ya separó utilidades de sesión/plataforma, pero conviene dividirlo por dominio cuando exista CI paralelo.
+- Accesibilidad dinámica, recuperación ante desastre, respuesta a incidentes y cumplimiento legal requieren ejercicios humanos; el software sólo puede soportarlos y conservar evidencia.
+
+## Condición de cierre
+
+El desarrollo interno aplicable está listo cuando esta auditoría, la matriz de 2,000 casos, la matriz de 45 casos, las migraciones y todas las pruebas permanecen coherentes. La publicación comercial sólo puede declararse lista después de activar y probar las dependencias externas anteriores en el dominio del comprador.
+
+Por tanto, la decisión final es conservar todo el núcleo actual, conservar las proyecciones compatibles hasta una versión de API posterior, no implementar familias `NO_APLICA`, no falsear controles físicos ni datos nutricionales y continuar únicamente con activaciones externas o expansiones que un comprador defina explícitamente.

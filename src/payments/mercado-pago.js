@@ -34,10 +34,10 @@ export function mercadoPagoConfiguration(env = process.env, { isProduction = fal
   const enabled = mode !== "disabled" && Boolean(accessToken && baseUrl);
 
   if (isProduction) {
-    if (mode !== "production") throw new Error("MERCADO_PAGO_MODE debe ser production en producciÃ³n.");
-    if (!accessToken) throw new Error("MERCADO_PAGO_ACCESS_TOKEN es obligatorio en producciÃ³n.");
-    if (!webhookSecret) throw new Error("MERCADO_PAGO_WEBHOOK_SECRET es obligatorio en producciÃ³n.");
-    if (!baseUrl) throw new Error("APP_BASE_URL debe ser una URL HTTPS pÃºblica para Mercado Pago.");
+    if (mode !== "production") throw new Error("MERCADO_PAGO_MODE debe ser production en producción.");
+    if (!accessToken) throw new Error("MERCADO_PAGO_ACCESS_TOKEN es obligatorio en producción.");
+    if (!webhookSecret) throw new Error("MERCADO_PAGO_WEBHOOK_SECRET es obligatorio en producción.");
+    if (!baseUrl) throw new Error("APP_BASE_URL debe ser una URL HTTPS pública para Mercado Pago.");
   }
 
   return {
@@ -94,7 +94,7 @@ export function createMercadoPagoGateway(env = process.env, { isProduction = fal
 
   function requireConfigured() {
     if (!configuration.enabled) {
-      throw Object.assign(new Error("Mercado Pago aÃºn no estÃ¡ configurado. Agrega las credenciales y una APP_BASE_URL HTTPS pÃºblica."), { status: 503 });
+      throw Object.assign(new Error("Mercado Pago aún no está configurado. Agrega las credenciales y una APP_BASE_URL HTTPS pública."), { status: 503 });
     }
   }
 
@@ -127,7 +127,7 @@ export function createMercadoPagoGateway(env = process.env, { isProduction = fal
         requestOptions: { idempotencyKey },
       });
       const checkoutUrl = configuration.mode === "sandbox" && result.sandbox_init_point ? result.sandbox_init_point : result.init_point;
-      if (!result.id || !checkoutUrl) throw new Error("Mercado Pago no devolviÃ³ una preferencia utilizable.");
+      if (!result.id || !checkoutUrl) throw new Error("Mercado Pago no devolvió una preferencia utilizable.");
       return { id: String(result.id), checkoutUrl: String(checkoutUrl) };
     },
     async getPayment(paymentId) {

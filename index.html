@@ -162,6 +162,7 @@
                 </div>
 
                 <div class="product-safety-meta" id="productSafetyMeta" hidden></div>
+                <div class="product-nutrition-card" id="productNutritionCard" hidden></div>
 
                 <div class="cust-section" id="variantsSection" hidden>
                     <h4 class="cust-section-title">Elige una presentación</h4>
@@ -294,6 +295,29 @@
                     <label class="checkout-notes-field">Notas generales del pedido
                         <textarea id="checkoutOrderNotes" maxlength="500" placeholder="Indicaciones para la entrega o preparación general"></textarea>
                     </label>
+                    <div class="checkout-dietary-card">
+                        <div>
+                            <strong>Necesidades alimentarias</strong>
+                            <span>Una alergia activa un protocolo especial; no la escribas sólo en notas.</span>
+                        </div>
+                        <div class="checkout-schedule-row">
+                            <label>Tipo de necesidad
+                                <select id="checkoutDietaryType">
+                                    <option value="NONE">Ninguna</option>
+                                    <option value="ALLERGY">Alergia</option>
+                                    <option value="INTOLERANCE">Intolerancia</option>
+                                    <option value="PREFERENCE">Preferencia</option>
+                                </select>
+                            </label>
+                            <label id="checkoutDietaryDetailsField" hidden>Detalle
+                                <input id="checkoutDietaryDetails" maxlength="500" placeholder="Ej. alergia al cacahuate">
+                            </label>
+                        </div>
+                        <label class="checkout-cross-contact" id="checkoutCrossContactField" hidden>
+                            <input id="checkoutCrossContactAcknowledged" type="checkbox">
+                            <span>Comprendo que existe riesgo de contacto cruzado y que la sucursal debe confirmar si puede atender esta alergia.</span>
+                        </label>
+                    </div>
                 </div>
                 
                 <!-- Pago de prueba: nunca se capturan datos bancarios en Mokka Lab -->
@@ -497,7 +521,7 @@
                     <div class="account-section-heading"><div><strong>Abrir ticket</strong><span>Para incidencias de pedidos, pagos, entrega, calidad o cuenta.</span></div></div>
                     <div class="account-form-grid"><label>Tipo<select id="supportTicketType"><option value="GENERAL">General</option><option value="ORDER_ISSUE">Pedido</option><option value="PAYMENT">Pago</option><option value="DELIVERY">Entrega</option><option value="PRODUCT_QUALITY">Calidad</option><option value="ACCOUNT">Cuenta</option></select></label><label>Pedido (opcional)<input id="supportTicketOrder" type="number" min="1" placeholder="ID del pedido"></label></div>
                     <label>Asunto<input id="supportTicketSubject" minlength="5" maxlength="180" required></label>
-                    <label>DescripciÃ³n<textarea id="supportTicketDescription" minlength="10" maxlength="5000" required></textarea></label>
+                    <label>Descripción<textarea id="supportTicketDescription" minlength="10" maxlength="5000" required></textarea></label>
                     <button class="account-primary-button" type="submit">Crear ticket</button>
                 </form>
                 <div id="supportTicketsContainer" class="account-scroll-list support-ticket-list"></div>

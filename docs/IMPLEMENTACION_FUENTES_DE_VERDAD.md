@@ -136,3 +136,47 @@ Fecha de cierre de la fase: 17 de julio de 2026.
 - Prueba real de navegador aprobada en tienda y administrador: ordenar, abrir/cerrar personalización, buzón, login, edición y moderación sin errores de consola ni violaciones CSP.
 - Inspección visual confirma que el estilo oscuro Apple Glass y la transparencia del panel se conservaron.
 - 32 migraciones aplicadas correctamente en MySQL.
+
+## Cumplimiento, inocuidad, retiro y alérgenos
+
+Fecha de cierre de la fase: 17 de julio de 2026.
+
+### Decisión
+
+MokaLab debe soportar la ejecución y evidencia de controles reales sin declarar que una inspección física ocurrió. `ComplianceControl` es la fuente autoritativa del plan vivo; `FoodSafetyLog` registra una ejecución; `ProductRecall` y `ProductRecallLot` gobiernan cuarentena y disposición; los campos alimentarios de `Order` gobiernan el protocolo específico del pedido.
+
+Una alergia no se guarda sólo como nota libre. Se diferencia de intolerancia y preferencia, exige detalle y reconocimiento de contacto cruzado, y avanza por `DECLARED`, `ACCEPTED`, `PREPARED` y `SEALED`. Un incidente abre un control crítico y queda en auditoría.
+
+### Evidencia
+
+- 21 controles base distribuidos entre inocuidad, accesibilidad, ciberseguridad, continuidad y regulación.
+- Smoke MySQL/API aprobado para control fallido, acción correctiva, cuarentena, conciliación, cierre y restauración de lote.
+- Smoke aprobado para el protocolo completo de alergia.
+- Las migraciones `20260718070000_add_compliance_food_safety_recall` y `20260718083000_add_dietary_and_nutrition` son aditivas y no descartan históricos.
+
+## Nutrición verificable
+
+### Decisión
+
+`ProductNutritionProfile` es la fuente autoritativa de nutrición base por porción. `ProductVariant.nutritionDelta` y `ModifierOption.nutritionDelta` agregan únicamente diferencias explícitas. `Order.nutritionSnapshot` conserva lo calculado al confirmar el pedido.
+
+Si falta el perfil de cualquier producto o extra, el resultado es `DATOS_INCOMPLETOS`; no se convierte la ausencia en cero ni se muestran valores ficticios. Publicar exige porción, al menos un nutriente, fuente HTTPS, fecha y actor verificador.
+
+### Evidencia
+
+- Prueba unitaria de normalización, cálculo por cantidad, variante y modificador, además de rechazo de valores negativos.
+- Smoke crea un perfil temporal con fuente HTTPS, comprueba cafeína y lo elimina por cascada con el producto temporal.
+- La interfaz pública distingue claramente entre perfil verificado y datos aún no disponibles.
+- En el corte hay 33 productos activos y 0 perfiles reales; ese cero es una dependencia de contenido, no un defecto oculto.
+
+## Corte técnico actual
+
+- 39 pruebas unitarias aprobadas.
+- Smoke MySQL/API aprobado.
+- 136 rutas versionadas y verificadas en OpenAPI.
+- 34 migraciones aplicadas; Prisma reporta el esquema al día.
+- 6 páginas aprobadas por accesibilidad estática.
+- Tienda y administración verificadas en escritorio y móvil sin desbordamiento horizontal ni errores de consola.
+- 240 solicitudes de carga local, concurrencia 20 y 0 fallos.
+- `npm audit --audit-level=high`: 0 vulnerabilidades reportadas.
+- Snapshot de integridad: 0 divergencias de categoría, stock y complementos; 0 productos sin oferta activa.

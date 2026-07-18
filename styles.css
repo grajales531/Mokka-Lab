@@ -1343,6 +1343,22 @@ header .container {
 .checkout-inline-action { min-height: 37px; padding: 8px 10px; color: var(--primary); background: rgba(226,181,91,0.08); border: 1px solid rgba(226,181,91,0.22); border-radius: 10px; font-size: 10px; font-weight: 700; cursor: pointer; }
 .checkout-context-fields small { grid-column: 1 / -1; }
 .checkout-notes-field textarea { min-height: 58px; resize: vertical; }
+.checkout-dietary-card { display:grid; gap:10px; margin-top:12px; padding:13px; border:1px solid rgba(226,181,91,.2); border-radius:14px; background:linear-gradient(145deg,rgba(226,181,91,.08),rgba(255,255,255,.025)); }
+.checkout-dietary-card > div:first-child { display:grid; gap:3px; }
+.checkout-dietary-card strong { color:var(--text-main); font-size:12px; }
+.checkout-dietary-card > div:first-child span { color:var(--text-muted); font-size:10px; line-height:1.4; }
+.checkout-dietary-card .checkout-schedule-row { margin-bottom:0; }
+.checkout-cross-contact { display:grid !important; grid-template-columns:auto 1fr; align-items:start; gap:9px !important; padding:10px; border:1px solid rgba(239,93,93,.28); border-radius:11px; background:rgba(239,93,93,.07); }
+.checkout-cross-contact input { width:16px !important; min-width:16px; margin-top:1px; accent-color:var(--primary); }
+.checkout-cross-contact span { color:var(--text-main); font-size:10px; line-height:1.45; }
+.product-nutrition-card { display:grid; gap:9px; margin:10px 0 16px; padding:12px 14px; border:1px solid rgba(255,255,255,.11); border-radius:14px; background:rgba(255,255,255,.035); }
+.product-nutrition-card > div:first-child { display:grid; gap:2px; }
+.product-nutrition-card strong { color:var(--text-main); font-size:12px; }
+.product-nutrition-card small, .product-nutrition-card > span { color:var(--text-muted); font-size:10px; line-height:1.4; }
+.product-nutrition-values { display:flex; flex-wrap:wrap; gap:6px; }
+.product-nutrition-values span { padding:5px 8px; border:1px solid var(--border-color); border-radius:999px; color:var(--text-muted); font-size:9px; }
+.product-nutrition-values b { color:var(--text-main); }
+.product-nutrition-card a { width:max-content; color:var(--primary); font-size:10px; font-weight:700; }
 
 @media (max-width: 560px) {
     .configuration-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }

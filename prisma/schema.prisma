@@ -266,6 +266,62 @@ enum NotificationStatus {
   CANCELLED
 }
 
+enum ComplianceDomain {
+  FOOD_SAFETY
+  ACCESSIBILITY
+  CYBERSECURITY
+  REGULATORY
+  CONTINUITY
+}
+
+enum ComplianceStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+  CANCELLED
+}
+
+enum ComplianceSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FoodSafetyLogType {
+  RECEIVING_TEMPERATURE
+  STORAGE_TEMPERATURE
+  CLEANING_SANITIZATION
+  PEST_CONTROL
+  STAFF_ILLNESS
+  HEALTH_INSPECTION
+  ALLERGEN_PREPARATION
+}
+
+enum ProductRecallStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+enum DietaryDeclarationType {
+  NONE
+  ALLERGY
+  INTOLERANCE
+  PREFERENCE
+}
+
+enum AllergenHandlingStatus {
+  NOT_REQUIRED
+  DECLARED
+  ACCEPTED
+  PREPARED
+  SEALED
+  INCIDENT
+}
+
 enum AccountTokenType {
   EMAIL_VERIFICATION
   PASSWORD_RESET
@@ -355,6 +411,13 @@ model User {
   loyaltyAccount       LoyaltyAccount?
   promotionRedemptions PromotionRedemption[]
   loyaltyTransactions  LoyaltyTransaction[]  @relation("LoyaltyTransactionActor")
+  complianceControlsCreated ComplianceControl[] @relation("ComplianceControlCreatedBy")
+  complianceControlsOwned ComplianceControl[] @relation("ComplianceControlOwner")
+  complianceControlsCompleted ComplianceControl[] @relation("ComplianceControlCompletedBy")
+  foodSafetyLogs       FoodSafetyLog[]        @relation("FoodSafetyLogRecordedBy")
+  productRecallsCreated ProductRecall[]       @relation("ProductRecallCreatedBy")
+  productRecallsClosed ProductRecall[]        @relation("ProductRecallClosedBy")
+  nutritionProfilesVerified ProductNutritionProfile[] @relation("NutritionProfileVerifiedBy")
 
   @@index([role, active])
   @@map("users")
@@ -470,6 +533,7 @@ model Product {
   allergens          ProductAllergen[]
   dietaryTags        ProductDietaryTag[]
   promotions         PromotionProduct[]
+  nutritionProfile  ProductNutritionProfile?
 
   @@index([active, category])
   @@index([categoryId, active])
@@ -568,6 +632,8 @@ model InventoryLot {
   movements        InventoryMovement[]
   receiptLines     PurchaseReceiptLine[]
   transferLines    InventoryTransferLine[]
+  foodSafetyLogs   FoodSafetyLog[]
+  recallLinks      ProductRecallLot[]
 
   @@unique([branchId, ingredientId, lotCode])
   @@index([branchId, ingredientId, status, expiresAt])
@@ -908,6 +974,7 @@ model Branch {
   courierProfiles     CourierProfile[]
   deliveryAssignments DeliveryAssignment[]
   supportTickets      SupportTicket[]
+  foodSafetyLogs      FoodSafetyLog[]
 
   @@index([active, isDefault])
   @@map("branches")
@@ -1016,6 +1083,7 @@ model ProductVariant {
   isDefault  Boolean    @default(false)
   active     Boolean    @default(true)
   sortOrder  Int        @default(0)
+  nutritionDelta Json?
   product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   cartItems  CartItem[]
 
@@ -1049,6 +1117,7 @@ model ModifierOption {
   isDefault  Boolean            @default(false)
   active     Boolean            @default(true)
   sortOrder  Int                @default(0)
+  nutritionDelta Json?
   group      ModifierGroup      @relation(fields: [groupId], references: [id], onDelete: Cascade)
   cartItems  CartItemModifier[]
 
@@ -1345,6 +1414,12 @@ model Order {
   promisedAt             DateTime?
   fulfillmentDetails     Json?
   customerNotes          String?               @db.VarChar(500)
+  dietaryDeclarationType DietaryDeclarationType @default(NONE)
+  dietaryDetails         String?               @db.VarChar(500)
+  crossContactAcknowledged Boolean              @default(false)
+  allergenHandlingStatus AllergenHandlingStatus @default(NOT_REQUIRED)
+  allergenHandlingAt     DateTime?
+  nutritionSnapshot      Json?
   trackingTokenHash      String?               @unique @db.Char(64)
   trackingTokenExpiresAt DateTime?
   createdAt              DateTime              @default(now())
@@ -1368,6 +1443,35 @@ model Order {
   @@index([branchId, scheduledFor])
   @@index([trackingTokenExpiresAt])
   @@map("orders")
+}
+
+model ProductNutritionProfile {
+  id                 Int      @id @default(autoincrement())
+  productId          Int      @unique
+  servingDescription String   @db.VarChar(120)
+  servingQuantity    Decimal  @db.Decimal(10, 3)
+  servingUnit        String   @db.VarChar(20)
+  caloriesKcal       Decimal? @db.Decimal(10, 2)
+  proteinG           Decimal? @db.Decimal(10, 3)
+  carbohydratesG     Decimal? @db.Decimal(10, 3)
+  sugarsG            Decimal? @db.Decimal(10, 3)
+  fatG               Decimal? @db.Decimal(10, 3)
+  saturatedFatG      Decimal? @db.Decimal(10, 3)
+  fiberG             Decimal? @db.Decimal(10, 3)
+  sodiumMg           Decimal? @db.Decimal(12, 3)
+  caffeineMg         Decimal? @db.Decimal(12, 3)
+  sourceUrl          String   @db.Text
+  methodology        String?  @db.VarChar(500)
+  countryCode        String   @default("MX") @db.Char(2)
+  verifiedAt         DateTime
+  verifiedById       Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  verifiedBy         User     @relation("NutritionProfileVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+
+  @@index([verifiedAt])
+  @@map("product_nutrition_profiles")
 }
 
 model CourierProfile {
@@ -1944,4 +2048,100 @@ model AuditEvent {
   @@index([entityType, entityId, createdAt])
   @@index([correlationId])
   @@map("audit_events")
+}
+
+model ComplianceControl {
+  id            Int                @id @default(autoincrement())
+  code          String             @unique @db.VarChar(80)
+  domain        ComplianceDomain
+  title         String             @db.VarChar(191)
+  description   String             @db.Text
+  severity      ComplianceSeverity @default(MEDIUM)
+  status        ComplianceStatus   @default(OPEN)
+  ownerUserId   Int?
+  dueAt         DateTime?
+  frequencyDays Int?
+  evidenceUrl   String?            @db.VarChar(500)
+  notes         String?            @db.Text
+  lastReviewedAt DateTime?
+  nextReviewAt  DateTime?
+  createdById   Int
+  completedById Int?
+  completedAt   DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  owner         User?              @relation("ComplianceControlOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  createdBy     User               @relation("ComplianceControlCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  completedBy   User?              @relation("ComplianceControlCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  @@index([domain, status, dueAt])
+  @@index([ownerUserId, status])
+  @@map("compliance_controls")
+}
+
+model FoodSafetyLog {
+  id               Int               @id @default(autoincrement())
+  type             FoodSafetyLogType
+  branchId         Int
+  lotId            Int?
+  value            Decimal?          @db.Decimal(10, 3)
+  unit             String?           @db.VarChar(20)
+  minimumAllowed   Decimal?          @db.Decimal(10, 3)
+  maximumAllowed   Decimal?          @db.Decimal(10, 3)
+  passed           Boolean
+  details          String            @db.Text
+  correctiveAction String?           @db.Text
+  evidenceUrl      String?           @db.VarChar(500)
+  recordedById     Int
+  occurredAt       DateTime
+  createdAt        DateTime          @default(now())
+  branch           Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  lot              InventoryLot?     @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  recordedBy       User              @relation("FoodSafetyLogRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([branchId, type, occurredAt])
+  @@index([lotId, occurredAt])
+  @@index([passed, occurredAt])
+  @@map("food_safety_logs")
+}
+
+model ProductRecall {
+  id                 Int                 @id @default(autoincrement())
+  folio              String              @unique @db.VarChar(80)
+  status             ProductRecallStatus @default(DRAFT)
+  severity           ComplianceSeverity
+  title              String              @db.VarChar(191)
+  reason             String              @db.Text
+  verifiedInstructions String?            @db.Text
+  authorityReference String?              @db.VarChar(191)
+  rootCause          String?              @db.Text
+  correctiveAction   String?              @db.Text
+  createdById        Int
+  closedById         Int?
+  activatedAt        DateTime?
+  closedAt           DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  createdBy          User                 @relation("ProductRecallCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  closedBy           User?                @relation("ProductRecallClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  lots               ProductRecallLot[]
+
+  @@index([status, severity, createdAt])
+  @@map("product_recalls")
+}
+
+model ProductRecallLot {
+  recallId          Int
+  lotId             Int
+  previousLotStatus InventoryLotStatus
+  quantityAtStart   Decimal            @db.Decimal(16, 4)
+  quantityRecovered Decimal            @default(0) @db.Decimal(16, 4)
+  disposition       String?            @db.VarChar(100)
+  notes             String?            @db.Text
+  recall            ProductRecall      @relation(fields: [recallId], references: [id], onDelete: Cascade)
+  lot               InventoryLot       @relation(fields: [lotId], references: [id], onDelete: Restrict)
+
+  @@id([recallId, lotId])
+  @@index([lotId])
+  @@map("product_recall_lots")
 }
