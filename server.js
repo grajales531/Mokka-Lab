@@ -52,6 +52,8 @@ import {
 import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
 import { authoritativeAddonGroups, authoritativeAddonIds, syncDefaultAddonGroup, validateAddonSelection } from "./src/catalog/addons.js";
 import { rankAutomaticallyFeatured } from "./src/catalog/popularity.js";
+import { consumeRateLimit } from "./src/security/rate-limit.js";
+import { extensionForImageMime, verifyImageUpload } from "./src/security/image-upload.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -64,6 +66,8 @@ const emailTransport = createEmailTransport({ isProduction });
 const operationalMetrics = { startedAt: new Date(), requests: 0, errors: 0, totalDurationMs: 0, status: { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0 } };
 
 app.disable("x-powered-by");
+const trustProxyHops = Math.max(0, Number.parseInt(process.env.TRUST_PROXY_HOPS || "0", 10) || 0);
+if (trustProxyHops) app.set("trust proxy", trustProxyHops);
 app.use((req, res, next) => {
   if (req.url === "/api/v1") req.url = "/api";
   else if (req.url.startsWith("/api/v1/")) req.url = `/api/${req.url.slice("/api/v1/".length)}`;
@@ -73,10 +77,32 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   req.correlationId = randomUUID();
   res.setHeader("X-Correlation-Id", req.correlationId);
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self' https://accounts.google.com https://cdn.jsdelivr.net",
+    "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob:",
+    "connect-src 'self' https://accounts.google.com",
+    "frame-src https://accounts.google.com",
+    "manifest-src 'self'",
+    "worker-src 'self' blob:",
+    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+  res.setHeader("Content-Security-Policy", contentSecurityPolicy);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+  if (isProduction) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
 
@@ -102,7 +128,7 @@ const storage = multer.diskStorage({
   destination: (_req, _file, callback) => callback(null, uploadDir),
   filename: (_req, file, callback) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    callback(null, `producto-${uniqueSuffix}${path.extname(file.originalname).toLowerCase()}`);
+    callback(null, `producto-${uniqueSuffix}${extensionForImageMime(file.mimetype) || ".bin"}`);
   },
 });
 
@@ -114,6 +140,27 @@ const upload = multer({
     callback(allowed.has(file.mimetype) ? null : new Error("Formato de imagen no permitido."), allowed.has(file.mimetype));
   },
 });
+
+function productImageUpload(req, res, next) {
+  upload.single("imagen")(req, res, (error) => {
+    if (error) return next(error);
+    if (!req.file) return next();
+    try {
+      const sample = fs.readFileSync(req.file.path).subarray(0, 64);
+      const verification = verifyImageUpload(sample, req.file.mimetype);
+      if (!verification.valid) {
+        fs.unlinkSync(req.file.path);
+        req.file = undefined;
+        return next(Object.assign(new Error("El contenido del archivo no coincide con una imagen permitida."), { status: 400 }));
+      }
+      return next();
+    } catch (uploadError) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      req.file = undefined;
+      return next(Object.assign(new Error("No fue posible validar la imagen cargada."), { status: 400, cause: uploadError }));
+    }
+  });
+}
 
 app.use(bodyParser.json({ limit: "1mb" }));
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -146,6 +193,7 @@ app.use(
     name: "mokka.sid",
     secret: process.env.SESSION_SECRET || "development-only-session-secret",
     store: sessionStore,
+    proxy: trustProxyHops > 0,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -163,20 +211,26 @@ function asyncRoute(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
-const rateLimitBuckets = new Map();
 function rateLimit({ windowMs = 15 * 60_000, max = 10, scope }) {
-  return (req, res, next) => {
+  return asyncRoute(async (req, res, next) => {
     const identity = String(req.body?.email || req.body?.usuario || "anonymous").trim().toLowerCase().slice(0, 191);
-    const key = `${scope}:${req.ip}:${identity}`, now = Date.now();
-    const current = rateLimitBuckets.get(key);
-    if (!current || current.resetsAt <= now) rateLimitBuckets.set(key, { count: 1, resetsAt: now + windowMs });
-    else {
-      current.count += 1;
-      if (current.count > max) { res.setHeader("Retry-After", Math.ceil((current.resetsAt - now) / 1000)); return res.status(429).json({ error: "Demasiados intentos. Espera antes de volver a probar." }); }
+    const bucket = await consumeRateLimit(prisma, {
+      scope,
+      ip: req.ip,
+      identity,
+      secret: process.env.SESSION_SECRET || "development-only-session-secret",
+      windowMs,
+      max,
+    });
+    res.setHeader("RateLimit-Limit", max);
+    res.setHeader("RateLimit-Remaining", bucket.remaining);
+    res.setHeader("RateLimit-Reset", Math.ceil(bucket.expiresAt.getTime() / 1000));
+    if (!bucket.allowed) {
+      res.setHeader("Retry-After", bucket.retryAfterSeconds);
+      return res.status(429).json({ error: "Demasiados intentos. Espera antes de volver a probar." });
     }
-    if (rateLimitBuckets.size > 10_000) for (const [bucketKey, value] of rateLimitBuckets) if (value.resetsAt <= now) rateLimitBuckets.delete(bucketKey);
-    next();
-  };
+    return next();
+  });
 }
 
 const limitCustomerAuth = rateLimit({ scope: "customer-auth", max: 12 });
@@ -1911,6 +1965,8 @@ app.get("/pago-mercado-pago.css", (_req, res) => res.sendFile(path.join(__dirnam
 app.get("/pago-mercado-pago.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "pago-mercado-pago.js")));
 app.get("/admin.css", (_req, res) => res.sendFile(path.join(__dirname, "admin.css")));
 app.get("/admin.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin.js")));
+app.get("/admin-login.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin-login.js")));
+app.get("/admin-mfa.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin-mfa.js")));
 app.use("/img/productos", express.static(path.join(__dirname, "public", "img", "productos")));
 app.use("/img", express.static(path.join(__dirname, "img")));
 
@@ -5024,7 +5080,7 @@ app.delete(
 app.post(
   "/api/productos",
   requireProductsManage,
-  upload.single("imagen"),
+  productImageUpload,
   asyncRoute(async (req, res) => {
     const { nombre, descripcion, precio, categoria, destacado, descuento, stock } = req.body;
     if (!nombre || precio === undefined || stock === undefined || !categoria) {
@@ -5095,7 +5151,7 @@ app.post(
 app.put(
   "/api/productos/:id",
   requireProductsManage,
-  upload.single("imagen"),
+  productImageUpload,
   asyncRoute(async (req, res) => {
     const id = parseId(req.params.id);
     const current = await prisma.product.findUnique({ where: { id } });
@@ -5689,6 +5745,10 @@ function validateRuntimeConfiguration() {
   if (!isProduction) return;
   const secret = String(process.env.SESSION_SECRET || "");
   if (secret.length < 32 || secret === "development-only-session-secret" || /^change_/i.test(secret)) throw new Error("SESSION_SECRET debe ser único y tener al menos 32 caracteres en producción.");
+  let appBaseUrl;
+  try { appBaseUrl = new URL(String(process.env.APP_BASE_URL || "")); }
+  catch { throw new Error("APP_BASE_URL debe ser una URL HTTPS válida en producción."); }
+  if (appBaseUrl.protocol !== "https:") throw new Error("APP_BASE_URL debe usar HTTPS en producción.");
   if (!process.env.DATABASE_URL && !(process.env.DATABASE_HOST && process.env.DATABASE_USER && process.env.DATABASE_PASSWORD && process.env.DATABASE_NAME)) throw new Error("La conexión MySQL de producción no está completa.");
   if (String(process.env.NOTIFICATION_EMAIL_MODE || "disabled").toLowerCase() === "log") throw new Error("NOTIFICATION_EMAIL_MODE=log no puede usarse en producción.");
 }

@@ -169,54 +169,6 @@
         <a href="/" class="back-link">← Volver a Mokka Lab</a>
     </main>
 
-    <script>
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const usuario = document.getElementById('usuario').value;
-            const contrasena = document.getElementById('contrasena').value;
-            const codigoMfa = document.getElementById('codigoMfa').value.trim();
-            const errorMsg = document.getElementById('errorMsg');
-
-            errorMsg.style.display = 'none';
-
-            try {
-                const response = await fetch('/api/admin/login', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ usuario, contrasena, codigoMfa: codigoMfa || null })
-                });
-                const data = await response.json();
-                if (response.status === 202 && data.configuracionMfaRequerida) {
-                    window.location.replace('/admin/mfa');
-                    return;
-                }
-                if (response.status === 202 && data.mfaRequerido) {
-                    document.getElementById('mfaField').hidden = false;
-                    document.getElementById('codigoMfa').required = true;
-                    document.getElementById('codigoMfa').focus();
-                    errorMsg.textContent = data.mensaje;
-                    errorMsg.style.display = 'block';
-                    return;
-                }
-                if (response.ok) {
-                    // Confirmar que la cookie HttpOnly ya fue persistida antes de abrir el panel.
-                    const sessionCheck = await fetch('/api/admin/sesion', {
-                        credentials: 'same-origin',
-                        cache: 'no-store'
-                    });
-                    if (!sessionCheck.ok) throw new Error('La sesión no pudo guardarse. Intenta nuevamente.');
-                    window.location.replace('/admin');
-                } else {
-                    errorMsg.textContent = data.error || 'Error al iniciar sesión.';
-                    errorMsg.style.display = 'block';
-                }
-            } catch (error) {
-                console.error(error);
-                errorMsg.textContent = 'Error al conectar con el servidor.';
-                errorMsg.style.display = 'block';
-            }
-        });
-    </script>
+    <script src="/admin-login.js" defer></script>
 </body>
 </html>

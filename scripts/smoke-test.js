@@ -75,6 +75,12 @@ try {
   const baseUrl = `http://127.0.0.1:${address.port}`;
   const customer = new ApiSession(baseUrl);
 
+  const homeResponse = await fetch(baseUrl);
+  assert.equal(homeResponse.status, 200);
+  assert.match(homeResponse.headers.get("content-security-policy") || "", /script-src-attr 'none'/);
+  assert.equal(homeResponse.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(homeResponse.headers.get("cross-origin-opener-policy"), "same-origin-allow-popups");
+
   const health = await customer.request("/api/salud");
   assert.equal(health.baseDeDatos, "mysql");
   const versionedHealth = await customer.request("/api/v1/salud");
@@ -299,6 +305,15 @@ try {
     method: "POST",
     body: { usuario: process.env.ADMIN_USERNAME, contrasena: process.env.ADMIN_PASSWORD },
   });
+  const forgedImageForm = new FormData();
+  forgedImageForm.append("imagen", new Blob(["contenido que no es una imagen"], { type: "image/png" }), "producto.png");
+  const forgedImageResponse = await fetch(`${baseUrl}/api/productos`, {
+    method: "POST",
+    headers: { Cookie: admin.cookie, Accept: "application/json" },
+    body: forgedImageForm,
+  });
+  assert.equal(forgedImageResponse.status, 400);
+  assert.match((await forgedImageResponse.json()).error, /contenido del archivo/i);
   const mfaSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", mfaUsername = `${marker}-mfa`.slice(0,100);
   const mfaUser = await prisma.user.create({ data: { name:"MFA Smoke",username:mfaUsername,passwordHash:await bcrypt.hash("MfaSmoke123",12),provider:"LOCAL",role:"MANAGER",active:true,mfaSecretCipher:encryptTotpSecret(mfaSecret,process.env.SESSION_SECRET||"development-only-session-secret"),mfaEnabledAt:new Date() } });
   temporaryMfaUserId=mfaUser.id;

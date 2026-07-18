@@ -904,7 +904,7 @@
         <div class="customization-modal" style="max-width: 500px; width: 90%; background: var(--bg-card); border: 1px solid var(--border-color); padding: 24px; border-radius: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
                 <h3 id="reviewsModalTitle" style="font-size: 18px; font-family: 'Montserrat', sans-serif; font-weight: 700; color: var(--text-primary);">💬 Moderar Reseñas</h3>
-                <button onclick="cerrarReviewsModal()" aria-label="Cerrar moderación de reseñas" style="background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
+                <button id="btnCloseReviewsModal" aria-label="Cerrar moderación de reseñas" style="background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
             </div>
             
             <div id="reviewsModalList" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px;">
@@ -912,7 +912,7 @@
             </div>
             
             <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 12px;">
-                <button class="btn-cancel" onclick="cerrarReviewsModal()" style="border: 1px solid var(--border-color); background: none; color: var(--text-primary); padding: 8px 20px; border-radius: 20px; font-weight: 600; cursor: pointer;">Cerrar</button>
+                <button id="btnCancelReviewsModal" class="btn-cancel" style="border: 1px solid var(--border-color); background: none; color: var(--text-primary); padding: 8px 20px; border-radius: 20px; font-weight: 600; cursor: pointer;">Cerrar</button>
             </div>
         </div>
     </div>

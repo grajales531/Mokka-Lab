@@ -107,3 +107,32 @@ Fecha de cierre de la fase: 17 de julio de 2026.
 - Smoke test MySQL/API aprobado, incluida la suma/resta exacta de un like real.
 - Auditoría de datos: 1 like real, base histórica total 5 y 0 destacados sin fecha de cálculo.
 - 31 migraciones aplicadas correctamente en MySQL.
+
+## Seguridad de aplicación
+
+Fecha de cierre de la fase: 17 de julio de 2026.
+
+### Decisiones
+
+- Los límites de autenticación deben sobrevivir reinicios y funcionar entre varias instancias. Por eso `SecurityRateLimit` en MySQL sustituye el mapa en memoria. La clave almacena una huella HMAC de alcance, IP e identidad; no conserva correo ni IP en claro.
+- Una carga de imagen no es confiable por declarar `image/png`. Se valida la firma binaria, se asigna una extensión derivada del MIME aceptado y se elimina inmediatamente cualquier archivo que no coincida.
+- La CSP bloquea scripts inline y atributos `on*`. Para hacerla aplicable se externalizaron login y MFA y se sustituyeron 29 acciones inline por listeners/delegación. Los estilos inline se mantienen temporalmente mediante `style-src 'unsafe-inline'` porque forman parte del diseño actual; los scripts no reciben esa excepción.
+- HSTS sólo se emite en producción y `APP_BASE_URL` debe ser HTTPS. `TRUST_PROXY_HOPS` evita confiar ciegamente en encabezados reenviados y debe coincidir con la topología real.
+
+### Cambios realizados
+
+- CSP, `nosniff`, protección de marcos, política de referente/permisos, COOP/CORP y HSTS de producción.
+- Cookies `HttpOnly`, `SameSite=Lax`, `Secure` en producción y soporte explícito de proxy confiable.
+- Rate limit persistente con cabeceras estándar de límite, remanente, reinicio y reintento.
+- Validación de firmas JPEG, PNG, WebP y AVIF antes de aceptar imágenes de productos.
+- Scripts administrativos de login/MFA publicados con `no-store`.
+- La migración `20260718060000_add_persistent_security_rate_limits` crea la estructura compartida.
+
+### Evidencia
+
+- 33 pruebas unitarias aprobadas.
+- Smoke test MySQL/API aprobado: CSP presente, intento 13 bloqueado, archivo PNG falsificado rechazado y flujo completo sin regresiones.
+- Accesibilidad estática aprobada en 6 páginas.
+- Prueba real de navegador aprobada en tienda y administrador: ordenar, abrir/cerrar personalización, buzón, login, edición y moderación sin errores de consola ni violaciones CSP.
+- Inspección visual confirma que el estilo oscuro Apple Glass y la transparencia del panel se conservaron.
+- 32 migraciones aplicadas correctamente en MySQL.

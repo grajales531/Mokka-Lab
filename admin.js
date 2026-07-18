@@ -225,6 +225,15 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarNavegacion();
     prepararVistaInicialAdmin();
     inicializarDragAndDrop();
+    document.getElementById('btnCloseReviewsModal').addEventListener('click', cerrarReviewsModal);
+    document.getElementById('btnCancelReviewsModal').addEventListener('click', cerrarReviewsModal);
+    document.addEventListener('click', handleDelegatedAdminAction);
+    document.addEventListener('error', event => {
+        if (event.target.matches?.('img.secure-fallback-image') && !event.target.dataset.fallbackApplied) {
+            event.target.dataset.fallbackApplied = 'true';
+            event.target.src = 'img/default.svg';
+        }
+    }, true);
 
     // Eventos del buscador e inventario
     const inventorySearch = document.getElementById('inventorySearch');
@@ -863,8 +872,8 @@ function renderizarEntregasAdmin() {
     document.getElementById('deliveryList').innerHTML = deliveryState.entregas.length ? deliveryState.entregas.map(item => {
         const transitions = item.estado === 'ASSIGNED' ? ['PICKED_UP'] : item.estado === 'PICKED_UP' ? ['IN_TRANSIT', 'FAILED'] : item.estado === 'IN_TRANSIT' ? ['DELIVERED', 'FAILED'] : [];
         const recipient = item.destinatario ? `<div class="delivery-recipient"><strong>${escaparAdminHtml(item.destinatario.recipientName || '')}</strong><span>${escaparAdminHtml(item.destinatario.phone || '')}</span><small>${escaparAdminHtml(item.destinatario.line1 || '')}</small></div>` : '';
-        const assignment = !deliveryState.courierMode && new Set(['PENDING_ASSIGNMENT', 'FAILED']).has(item.estado) ? `<div class="delivery-assign"><select data-courier-for="${item.pedido.id}">${availableCouriers.map(courier => `<option value="${courier.id}">${escaparAdminHtml(courier.nombre)} Â· ${courier.disponibilidad}</option>`).join('')}</select><button class="btn-submit" onclick="asignarRepartidorAdmin(${item.pedido.id})" ${availableCouriers.length ? '' : 'disabled'}>Asignar</button></div>` : '';
-        return `<article class="delivery-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(item.pedido.folio)}</span><h3>${item.pedido.productos.map(product => `${product.cantidad}Ã— ${escaparAdminHtml(product.nombre)}`).join(', ')}</h3></div><span class="delivery-status status-${item.estado.toLowerCase()}">${item.estado}</span></div><div class="delivery-meta"><span>Pedido: ${item.pedido.estado}</span><span>Total: $${item.pedido.total.toFixed(2)}</span><span>Repartidor: ${escaparAdminHtml(item.repartidor?.nombre || 'Sin asignar')}</span></div>${recipient}${assignment}<div class="delivery-actions">${transitions.map(status => `<button class="${status === 'FAILED' ? 'btn-delete' : 'btn-submit'}" onclick="actualizarEstadoEntregaAdmin(${item.id}, '${status}', ${item.version})">${status === 'PICKED_UP' ? 'Recogido' : status === 'IN_TRANSIT' ? 'En ruta' : status === 'DELIVERED' ? 'Entregado' : 'Reportar fallo'}</button>`).join('')}</div></article>`;
+        const assignment = !deliveryState.courierMode && new Set(['PENDING_ASSIGNMENT', 'FAILED']).has(item.estado) ? `<div class="delivery-assign"><select data-courier-for="${item.pedido.id}">${availableCouriers.map(courier => `<option value="${courier.id}">${escaparAdminHtml(courier.nombre)} Â· ${courier.disponibilidad}</option>`).join('')}</select><button class="btn-submit" data-admin-action="assign-courier" data-order-id="${item.pedido.id}" ${availableCouriers.length ? '' : 'disabled'}>Asignar</button></div>` : '';
+        return `<article class="delivery-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(item.pedido.folio)}</span><h3>${item.pedido.productos.map(product => `${product.cantidad}Ã— ${escaparAdminHtml(product.nombre)}`).join(', ')}</h3></div><span class="delivery-status status-${item.estado.toLowerCase()}">${item.estado}</span></div><div class="delivery-meta"><span>Pedido: ${item.pedido.estado}</span><span>Total: $${item.pedido.total.toFixed(2)}</span><span>Repartidor: ${escaparAdminHtml(item.repartidor?.nombre || 'Sin asignar')}</span></div>${recipient}${assignment}<div class="delivery-actions">${transitions.map(status => `<button class="${status === 'FAILED' ? 'btn-delete' : 'btn-submit'}" data-admin-action="delivery-status" data-delivery-id="${item.id}" data-status="${status}" data-version="${item.version}">${status === 'PICKED_UP' ? 'Recogido' : status === 'IN_TRANSIT' ? 'En ruta' : status === 'DELIVERED' ? 'Entregado' : 'Reportar fallo'}</button>`).join('')}</div></article>`;
     }).join('') : '<p class="chart-unavailable">No hay pedidos de entrega.</p>';
 }
 
@@ -1702,7 +1711,7 @@ function renderizarInventario() {
 
         row.innerHTML = `
             <td><strong>#${prod.id}</strong></td>
-            <td><img class="table-img" src="${prod.imagen}" alt="${prod.nombre}" onerror="this.onerror=null; this.src='img/default.svg';"></td>
+            <td><img class="table-img secure-fallback-image" src="${prod.imagen}" alt="${prod.nombre}"></td>
             <td><strong>${prod.nombre}</strong></td>
             <td><span class="order-status-badge">${prod.categoria}</span></td>
             <td>$${prod.precio.toFixed(2)}</td>
@@ -1711,15 +1720,15 @@ function renderizarInventario() {
                 <div class="quick-stock-form">
                     <span class="stock-badge ${warningClass}" title="${prod.ofertaConfigurada ? 'Oferta configurada' : 'Sin oferta; al guardar se creara'}">${prod.stock}</span>
                     <input type="number" class="stock-input" id="stock-input-${prod.id}" value="${prod.stock}" min="0">
-                    <button class="btn-update-stock" onclick="actualizarStockRapido(${prod.id})" title="Actualizar Stock">✓</button>
+                    <button class="btn-update-stock" data-admin-action="stock-update" data-product-id="${prod.id}" title="Actualizar Stock">✓</button>
                 </div>
             </td>
             <td><strong>${prod.likes || 0}</strong></td>
             <td>
                 <div class="actions-cell">
-                    <button class="btn-edit" onclick="iniciarEdicion(${prod.id})">Editar</button>
-                    <button class="btn-edit" style="background:#4a372c;" onclick="abrirModeracionResenas(${prod.id})">Reseñas</button>
-                    <button class="btn-delete" onclick="eliminarProducto(${prod.id})">Eliminar</button>
+                    <button class="btn-edit" data-admin-action="product-edit" data-product-id="${prod.id}">Editar</button>
+                    <button class="btn-edit" style="background:#4a372c;" data-admin-action="product-reviews" data-product-id="${prod.id}">Reseñas</button>
+                    <button class="btn-delete" data-admin-action="product-delete" data-product-id="${prod.id}">Eliminar</button>
                 </div>
             </td>
         `;
@@ -1871,9 +1880,9 @@ function renderizarVentas() {
         // Definir botón de acción condicional para pedidos pendientes
         let actionButtonMarkup = '';
         if (!pagoRegistrado && !metodo.includes('Tarjeta')) {
-            actionButtonMarkup = `<button class="btn-entregar" onclick="registrarCobro(event, ${ped.id})" title="Confirmar el pago en efectivo">Registrar cobro</button>`;
+            actionButtonMarkup = `<button class="btn-entregar" data-admin-action="collect-payment" data-order-id="${ped.id}" title="Confirmar el pago en efectivo">Registrar cobro</button>`;
         } else if (Number(ped.pago?.saldoReembolsable || 0) > 0 && ['Pagado', 'Reembolso parcial'].includes(ped.estadoPago)) {
-            actionButtonMarkup = `<button class="btn-refund" onclick="abrirModalReembolso(${ped.id})">Reembolsar</button>`;
+            actionButtonMarkup = `<button class="btn-refund" data-admin-action="refund" data-order-id="${ped.id}">Reembolsar</button>`;
         }
 
         row.innerHTML = `
@@ -2327,20 +2336,20 @@ function renderizarTableroCocina() {
             countPendiente++;
             actionButtonMarkup = accepted
                 ? '<span class="production-waiting-label">Inicia una línea para comenzar</span>'
-                : `<div class="kitchen-decision"><button class="kanban-action-btn prepare-btn" onclick="aceptarPedidoCocina(${ped.id})">Aceptar</button><button class="kanban-action-btn kitchen-reject-btn" onclick="abrirRechazoPedido(${ped.id})">Rechazar</button></div>`;
+                : `<div class="kitchen-decision"><button class="kanban-action-btn prepare-btn" data-admin-action="kitchen-accept" data-order-id="${ped.id}">Aceptar</button><button class="kanban-action-btn kitchen-reject-btn" data-admin-action="kitchen-reject" data-order-id="${ped.id}">Rechazar</button></div>`;
         } else if (ped.estado === 'En preparación') {
             targetContainer = colPreparando;
             countPreparando++;
             actionButtonMarkup = allCompleted
-                ? `<button class="kanban-action-btn ready-btn" onclick="actualizarEstadoPedido(${ped.id}, 'Listo para entregar')">Verificar y marcar listo</button>`
+                ? `<button class="kanban-action-btn ready-btn" data-admin-action="order-status" data-order-id="${ped.id}" data-status="Listo para entregar">Verificar y marcar listo</button>`
                 : '<span class="production-waiting-label">Completa todas las líneas</span>';
         } else if (ped.estado === 'Listo para entregar') {
             targetContainer = colListo;
             countListo++;
             const esEfectivoPendiente = (ped.metodoPago || '').includes('Efectivo') && ped.estadoPago !== 'Pagado';
             actionButtonMarkup = esEfectivoPendiente
-                ? `<button class="kanban-action-btn ready-btn" onclick="registrarCobroCocina(${ped.id})">Confirmar cobro</button>`
-                : `<button class="kanban-action-btn deliver-btn" onclick="actualizarEstadoPedido(${ped.id}, 'Entregado')">Verificar entrega</button>`;
+                ? `<button class="kanban-action-btn ready-btn" data-admin-action="kitchen-cash" data-order-id="${ped.id}">Confirmar cobro</button>`
+                : `<button class="kanban-action-btn deliver-btn" data-admin-action="order-status" data-order-id="${ped.id}" data-status="Entregado">Verificar entrega</button>`;
         }
 
         if (targetContainer) {
@@ -2514,15 +2523,15 @@ async function actualizarEstadoPedido(id, nuevoEstado) {
 
 function renderizarTareaProduccion(task, item) {
     const actions = [];
-    if (task.estadoCodigo === 'QUEUED') actions.push(`<button class="primary" onclick="actualizarTareaProduccion(${task.id}, 'IN_PROGRESS')">Iniciar</button>`);
+    if (task.estadoCodigo === 'QUEUED') actions.push(`<button class="primary" data-admin-action="production-status" data-task-id="${task.id}" data-status="IN_PROGRESS">Iniciar</button>`);
     if (task.estadoCodigo === 'IN_PROGRESS') {
-        actions.push(`<button class="primary" onclick="actualizarTareaProduccion(${task.id}, 'COMPLETED')">Terminar</button>`);
-        actions.push(`<button onclick="abrirIncidenciaTarea(${task.id})">Incidencia</button>`);
+        actions.push(`<button class="primary" data-admin-action="production-status" data-task-id="${task.id}" data-status="COMPLETED">Terminar</button>`);
+        actions.push(`<button data-admin-action="production-issue" data-task-id="${task.id}">Incidencia</button>`);
     }
-    if (task.estadoCodigo === 'BLOCKED') actions.push(`<button onclick="abrirIncidenciaTarea(${task.id})">Agregar incidencia</button>`);
-    if (task.estadoCodigo === 'COMPLETED') actions.push(`<button onclick="abrirIncidenciaTarea(${task.id}, 'REMAKE')">Solicitar rehecho</button>`);
+    if (task.estadoCodigo === 'BLOCKED') actions.push(`<button data-admin-action="production-issue" data-task-id="${task.id}">Agregar incidencia</button>`);
+    if (task.estadoCodigo === 'COMPLETED') actions.push(`<button data-admin-action="production-issue" data-task-id="${task.id}" data-issue-type="REMAKE">Solicitar rehecho</button>`);
     const openIssues = (task.incidencias || []).filter(issue => issue.estado === 'OPEN');
-    const issues = openIssues.map(issue => `<div class="production-issue">${issue.descripcion}${issue.sustitucion ? ` · ${issue.sustitucion}` : ''}<button onclick="resolverIncidenciaProduccion(${issue.id})">Resolver</button></div>`).join('');
+    const issues = openIssues.map(issue => `<div class="production-issue">${issue.descripcion}${issue.sustitucion ? ` · ${issue.sustitucion}` : ''}<button data-admin-action="resolve-production-issue" data-issue-id="${issue.id}">Resolver</button></div>`).join('');
     return `<div class="production-task ${task.estadoCodigo === 'BLOCKED' ? 'blocked' : ''} ${task.estadoCodigo === 'COMPLETED' ? 'completed' : ''}" style="--station-color:${task.colorEstacion}">
         <div class="production-task-header"><strong>${task.estacion}</strong><span>${task.estado}${task.responsable ? ` · ${task.responsable}` : ''}</span></div>
         <div class="production-task-item">${item ? `${item.cantidad}× ${item.nombre}` : `Línea #${task.articuloPedidoId}`}</div>
@@ -2710,7 +2719,7 @@ function renderizarSugerencias() {
             <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">📩 ENVIADO: ${dateStr}</div>
             <p style="font-size:13px; color:var(--text-primary); line-height:1.4; word-break:break-word; flex:1;">"${sug.comentario}"</p>
             <div style="display:flex; width:100%; justify-content:flex-end; border-top:1px solid var(--border-color); padding-top:10px; margin-top:8px;">
-                <button class="btn-delete" onclick="eliminarSugerencia(${sug.id})" style="padding:6px 12px; font-size:11px;">Eliminar sugerencia</button>
+                <button class="btn-delete" data-admin-action="delete-suggestion" data-suggestion-id="${sug.id}" style="padding:6px 12px; font-size:11px;">Eliminar sugerencia</button>
             </div>
         `;
         container.appendChild(card);
@@ -2795,7 +2804,7 @@ function renderListadoResenasModal() {
             <p style="color:var(--text-secondary); line-height:1.3; margin:2px 0;">"${r.comentario || '(Sin comentario)'}"</p>
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.05); padding-top:6px; margin-top:2px;">
                 <span style="font-size:10px; color:var(--text-secondary);">${dateStr} Â· ${r.estado === 'HIDDEN' ? 'Oculta' : 'Publicada'}</span>
-                <button class="${r.estado === 'HIDDEN' ? 'btn-submit' : 'btn-delete'}" onclick="moderarResena(${activeProductForReviews.id}, ${r.id}, '${r.estado === 'HIDDEN' ? 'PUBLISHED' : 'HIDDEN'}')" style="padding:4px 8px; font-size:10px; border-radius:12px;">${r.estado === 'HIDDEN' ? 'Restaurar' : 'Ocultar'}</button>
+                <button class="${r.estado === 'HIDDEN' ? 'btn-submit' : 'btn-delete'}" data-admin-action="moderate-review" data-product-id="${activeProductForReviews.id}" data-review-id="${r.id}" data-status="${r.estado === 'HIDDEN' ? 'PUBLISHED' : 'HIDDEN'}" style="padding:4px 8px; font-size:10px; border-radius:12px;">${r.estado === 'HIDDEN' ? 'Restaurar' : 'Ocultar'}</button>
             </div>
             ${r.motivoModeracion ? `<small style="color:var(--text-secondary);">Motivo: ${r.motivoModeracion}</small>` : ''}
         `;
@@ -2839,7 +2848,7 @@ async function cargarTicketsSoporteAdmin() {
 
 function renderizarTicketsSoporteAdmin() {
     const container=document.getElementById('supportTicketsAdminContainer');
-    container.innerHTML=supportTicketsAdmin.length?supportTicketsAdmin.map(ticket=>`<article class="support-admin-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(ticket.folio)} Â· ${ticket.tipo}</span><h3>${escaparAdminHtml(ticket.asunto)}</h3></div><span class="delivery-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparAdminHtml(ticket.descripcion)}</p><div class="delivery-meta"><span>${escaparAdminHtml(ticket.cliente.nombre)}</span><span>Prioridad ${ticket.prioridad}</span><span class="sla-${ticket.slaEstado.toLowerCase()}">SLA ${ticket.slaEstado}</span></div><div class="support-admin-messages">${ticket.mensajes.map(message=>`<div class="${message.visibilidad.toLowerCase()}"><strong>${escaparAdminHtml(message.autor?.nombre||'Sistema')} Â· ${message.visibilidad}</strong><span>${escaparAdminHtml(message.texto)}</span></div>`).join('')}</div><div class="delivery-actions"><button class="btn-cancel" onclick="mensajeTicketSoporteAdmin(${ticket.id},true)">Nota interna</button><button class="btn-submit" onclick="mensajeTicketSoporteAdmin(${ticket.id},false)">Responder</button>${!['RESOLVED','CLOSED'].includes(ticket.estado)?`<button class="btn-submit" onclick="resolverTicketSoporteAdmin(${ticket.id},'${ticket.prioridad}')">Resolver</button>`:''}</div></article>`).join(''):'<p class="chart-unavailable">No hay tickets.</p>';
+    container.innerHTML=supportTicketsAdmin.length?supportTicketsAdmin.map(ticket=>`<article class="support-admin-card"><div class="delivery-card-head"><div><span>${escaparAdminHtml(ticket.folio)} Â· ${ticket.tipo}</span><h3>${escaparAdminHtml(ticket.asunto)}</h3></div><span class="delivery-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparAdminHtml(ticket.descripcion)}</p><div class="delivery-meta"><span>${escaparAdminHtml(ticket.cliente.nombre)}</span><span>Prioridad ${ticket.prioridad}</span><span class="sla-${ticket.slaEstado.toLowerCase()}">SLA ${ticket.slaEstado}</span></div><div class="support-admin-messages">${ticket.mensajes.map(message=>`<div class="${message.visibilidad.toLowerCase()}"><strong>${escaparAdminHtml(message.autor?.nombre||'Sistema')} Â· ${message.visibilidad}</strong><span>${escaparAdminHtml(message.texto)}</span></div>`).join('')}</div><div class="delivery-actions"><button class="btn-cancel" data-admin-action="support-message" data-ticket-id="${ticket.id}" data-internal="true">Nota interna</button><button class="btn-submit" data-admin-action="support-message" data-ticket-id="${ticket.id}" data-internal="false">Responder</button>${!['RESOLVED','CLOSED'].includes(ticket.estado)?`<button class="btn-submit" data-admin-action="support-resolve" data-ticket-id="${ticket.id}" data-priority="${ticket.prioridad}">Resolver</button>`:''}</div></article>`).join(''):'<p class="chart-unavailable">No hay tickets.</p>';
 }
 
 async function mensajeTicketSoporteAdmin(id,interna){const mensaje=prompt(interna?'Nota interna:':'Respuesta para el cliente:');if(!mensaje?.trim())return;try{const response=await fetch(`/api/admin/soporte/tickets/${id}/mensajes`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensaje:mensaje.trim(),interna})});const data=await response.json();if(!response.ok)throw new Error(data.error||'No se pudo enviar.');await cargarTicketsSoporteAdmin();mostrarToast(interna?'Nota interna guardada.':'Respuesta enviada.','success');}catch(error){mostrarToast(error.message,'error');}}
@@ -2874,4 +2883,29 @@ async function eliminarResena(productId, fecha) {
         console.error(e);
         mostrarToast('Error al eliminar la reseña.', 'error');
     }
+}
+
+function handleDelegatedAdminAction(event) {
+    const control = event.target.closest('[data-admin-action]');
+    if (!control || control.disabled) return;
+    const action = control.dataset.adminAction;
+    if (action === 'assign-courier') asignarRepartidorAdmin(Number(control.dataset.orderId));
+    else if (action === 'delivery-status') actualizarEstadoEntregaAdmin(Number(control.dataset.deliveryId), control.dataset.status, Number(control.dataset.version));
+    else if (action === 'stock-update') actualizarStockRapido(Number(control.dataset.productId));
+    else if (action === 'product-edit') iniciarEdicion(Number(control.dataset.productId));
+    else if (action === 'product-reviews') abrirModeracionResenas(Number(control.dataset.productId));
+    else if (action === 'product-delete') eliminarProducto(Number(control.dataset.productId));
+    else if (action === 'collect-payment') registrarCobro(event, Number(control.dataset.orderId));
+    else if (action === 'refund') abrirModalReembolso(Number(control.dataset.orderId));
+    else if (action === 'kitchen-accept') aceptarPedidoCocina(Number(control.dataset.orderId));
+    else if (action === 'kitchen-reject') abrirRechazoPedido(Number(control.dataset.orderId));
+    else if (action === 'order-status') actualizarEstadoPedido(Number(control.dataset.orderId), control.dataset.status);
+    else if (action === 'kitchen-cash') registrarCobroCocina(Number(control.dataset.orderId));
+    else if (action === 'production-status') actualizarTareaProduccion(Number(control.dataset.taskId), control.dataset.status);
+    else if (action === 'production-issue') abrirIncidenciaTarea(Number(control.dataset.taskId), control.dataset.issueType);
+    else if (action === 'resolve-production-issue') resolverIncidenciaProduccion(Number(control.dataset.issueId));
+    else if (action === 'delete-suggestion') eliminarSugerencia(Number(control.dataset.suggestionId));
+    else if (action === 'moderate-review') moderarResena(Number(control.dataset.productId), Number(control.dataset.reviewId), control.dataset.status);
+    else if (action === 'support-message') mensajeTicketSoporteAdmin(Number(control.dataset.ticketId), control.dataset.internal === 'true');
+    else if (action === 'support-resolve') resolverTicketSoporteAdmin(Number(control.dataset.ticketId), control.dataset.priority);
 }

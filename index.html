@@ -84,7 +84,7 @@
                     <button class="filter-btn" data-category="Bebidas">Bebidas</button>
                     <button class="filter-btn" data-category="Favoritos">⭐ Mis Favoritos</button>
                     
-                    <select id="sortCatalogSelect" class="sort-select" onchange="filtrarProductos()">
+                    <select id="sortCatalogSelect" class="sort-select">
                         <option value="default">Recomendados</option>
                         <option value="popularity">Más populares (likes)</option>
                         <option value="price-asc">Menor precio</option>
@@ -108,7 +108,7 @@
         <footer style="margin-top: 60px; padding: 20px 0; border-top: 1px solid var(--border-color); text-align: center;">
             <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <p style="font-size: 13px; color: var(--text-secondary);">&copy; 2026 Mokka Lab. Todos los derechos reservados.</p>
-                <button id="btnOpenSuggestions" onclick="abrirBuzonSugerencias()" style="background: rgba(255, 255, 255, 0.05); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
+                <button id="btnOpenSuggestions" style="background: rgba(255, 255, 255, 0.05); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
                     ✉️ Buzón de Sugerencias
                 </button>
             </div>
@@ -214,7 +214,7 @@
                         </div>
                         <div style="display: flex; gap: 8px;">
                             <input type="text" id="reviewCommentInput" placeholder="Escribe tu reseña..." style="flex: 1; padding: 8px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px;">
-                            <button id="btnSendReview" onclick="enviarReseña()" style="background: var(--primary); color: #130b08; border: none; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s;">Enviar</button>
+                            <button id="btnSendReview" style="background: var(--primary); color: #130b08; border: none; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s;">Enviar</button>
                         </div>
                     </div>
                 </div>
@@ -403,15 +403,15 @@
         <div class="customization-modal" style="max-width: 400px; padding: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h3 style="font-size: 18px; font-family: 'Inter', sans-serif; font-weight: 700;">✉️ Buzón de Sugerencias</h3>
-                <button onclick="cerrarBuzonSugerencias()" aria-label="Cerrar buzón de sugerencias" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
+                <button id="btnCloseSuggestions" aria-label="Cerrar buzón de sugerencias" style="background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer;">&times;</button>
             </div>
             <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.4;">
                 Tu opinión nos ayuda a mejorar. Déjanos cualquier queja, sugerencia o comentario de forma anónima y constructiva.
             </p>
             <textarea id="sugerenciaTextarea" placeholder="Escribe aquí tu sugerencia o comentario..." style="width: 100%; height: 120px; padding: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; resize: none; margin-bottom: 15px; outline: none;"></textarea>
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button onclick="cerrarBuzonSugerencias()" style="background: none; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">Cancelar</button>
-                <button onclick="enviarSugerencia()" style="background: var(--primary); color: #130b08; border: none; padding: 8px 20px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;">Enviar</button>
+                <button id="btnCancelSuggestions" style="background: none; border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;">Cancelar</button>
+                <button id="btnSendSuggestion" style="background: var(--primary); color: #130b08; border: none; padding: 8px 20px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;">Enviar</button>
             </div>
         </div>
     </div>
@@ -423,8 +423,8 @@
                 <!-- Contenido dinámico del ticket -->
             </div>
             <div class="modal-actions" style="margin-top: 20px; display: flex; gap: 8px; justify-content: flex-end;" class="no-print">
-                <button class="btn-cancel" onclick="cerrarTicketModal()" style="border: 1px solid #ccc; color: #333; padding: 8px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; background: #f5f5f7;">Cerrar</button>
-                <button class="btn-confirm" onclick="imprimirTicket()" style="background: #000; color: #fff; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 700; cursor: pointer;">🖨️ Imprimir</button>
+                <button id="btnCloseTicket" class="btn-cancel" style="border: 1px solid #ccc; color: #333; padding: 8px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; background: #f5f5f7;">Cerrar</button>
+                <button id="btnPrintTicket" class="btn-confirm" style="background: #000; color: #fff; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 700; cursor: pointer;">🖨️ Imprimir</button>
             </div>
         </div>
     </div>
@@ -434,7 +434,7 @@
         <div class="customization-modal account-modal">
             <div class="account-modal-header">
                 <div><span class="account-eyebrow">MOKKA ID</span><h3>Tu cuenta</h3></div>
-                <button class="account-close" onclick="cerrarHistorialModal()" aria-label="Cerrar">&times;</button>
+                <button id="btnCloseAccount" class="account-close" aria-label="Cerrar">&times;</button>
             </div>
             <div class="account-tabs" role="tablist" aria-label="Secciones de cuenta">
                 <button class="account-tab active" data-account-tab="orders" type="button">Pedidos</button>
@@ -519,7 +519,7 @@
                 <div id="notificationsContainer" class="account-scroll-list notification-list"></div>
             </section>
             <div class="account-modal-footer">
-                <button onclick="cerrarSesionUsuario()" class="account-danger-button">Cerrar sesión</button>
+                <button id="btnAccountLogout" class="account-danger-button">Cerrar sesión</button>
                 <span>Tu información se almacena de forma segura en MySQL.</span>
             </div>
         </div>

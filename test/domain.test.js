@@ -27,6 +27,8 @@ import {
 import { MODIFIER_GROUPS, PRODUCT_VARIANTS } from "../src/catalog/default-configuration.js";
 import { authoritativeAddonIds, validateAddonSelection } from "../src/catalog/addons.js";
 import { rankAutomaticallyFeatured } from "../src/catalog/popularity.js";
+import { rateLimitFingerprint } from "../src/security/rate-limit.js";
+import { detectImageMime, extensionForImageMime, verifyImageUpload } from "../src/security/image-upload.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -297,6 +299,18 @@ test("clasifica destacados con likes reales y una base histórica explícita", (
   ]);
   assert.deepEqual(ranking.map((entry) => entry.id), [2, 3]);
   assert.deepEqual(ranking.map((entry) => entry.score), [2, 2]);
+});
+
+test("protege identidades de rate limit y verifica firmas reales de imagen", () => {
+  const first = rateLimitFingerprint({ scope: "login", ip: "127.0.0.1", identity: "a@example.test", secret: "secret" });
+  const second = rateLimitFingerprint({ scope: "login", ip: "127.0.0.1", identity: "b@example.test", secret: "secret" });
+  assert.match(first, /^[a-f0-9]{64}$/);
+  assert.notEqual(first, second);
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  assert.equal(detectImageMime(png), "image/png");
+  assert.equal(extensionForImageMime("image/jpeg"), ".jpg");
+  assert.equal(verifyImageUpload(png, "image/png").valid, true);
+  assert.equal(verifyImageUpload(Buffer.from("archivo disfrazado"), "image/png").valid, false);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

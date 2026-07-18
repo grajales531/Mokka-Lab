@@ -145,6 +145,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Registrar eventos globales
 function setupEventListeners() {
     searchInput.addEventListener('input', filtrarProductos);
+    document.getElementById('sortCatalogSelect').addEventListener('change', filtrarProductos);
+    document.getElementById('btnOpenSuggestions').addEventListener('click', abrirBuzonSugerencias);
+    document.getElementById('btnSendReview').addEventListener('click', enviarReseña);
+    document.getElementById('btnCloseSuggestions').addEventListener('click', cerrarBuzonSugerencias);
+    document.getElementById('btnCancelSuggestions').addEventListener('click', cerrarBuzonSugerencias);
+    document.getElementById('btnSendSuggestion').addEventListener('click', enviarSugerencia);
+    document.getElementById('btnCloseTicket').addEventListener('click', cerrarTicketModal);
+    document.getElementById('btnPrintTicket').addEventListener('click', imprimirTicket);
+    document.getElementById('btnCloseAccount').addEventListener('click', cerrarHistorialModal);
+    document.getElementById('btnAccountLogout').addEventListener('click', cerrarSesionUsuario);
+    document.addEventListener('click', handleDelegatedCatalogAction);
+    document.addEventListener('error', event => {
+        if (event.target.matches?.('img.secure-fallback-image') && !event.target.dataset.fallbackApplied) {
+            event.target.dataset.fallbackApplied = 'true';
+            event.target.src = 'img/default.svg';
+        }
+    }, true);
     branchSelect.addEventListener('change', () => cambiarContextoCatalogo({ sucursal: branchSelect.value }));
     fulfillmentPicker.addEventListener('click', event => {
         const button = event.target.closest('[data-fulfillment]');
@@ -192,6 +209,18 @@ function setupEventListeners() {
         if (ultimoEnlaceSeguimiento) window.open(ultimoEnlaceSeguimiento, '_blank', 'noopener');
     });
     
+}
+
+function handleDelegatedCatalogAction(event) {
+    const control = event.target.closest('[data-action]');
+    if (!control) return;
+    const id = Number(control.dataset.productId);
+    if (control.dataset.action === 'open-product') manejarBotonAgregar(id);
+    else if (control.dataset.action === 'like-product') darLike(event, id);
+    else if (control.dataset.action === 'favorite-product') toggleFavorito(event, id);
+    else if (control.dataset.action === 'cart-decrement') actualizarCantidadItem(control.dataset.itemKey, 'decrementar');
+    else if (control.dataset.action === 'cart-increment') actualizarCantidadItem(control.dataset.itemKey, 'incrementar');
+    else if (control.dataset.action === 'cart-remove') eliminarItem(control.dataset.itemKey);
 }
 
 // Cargar catálogo de productos desde el backend
@@ -386,27 +415,27 @@ function renderizarProductos(lista) {
         // Botón de Agregar o Agotado
         let buttonMarkup = estaAgotado 
             ? `<button class="add-btn" disabled style="background:var(--border-color); color:var(--text-muted); border-color:var(--border-color); cursor:not-allowed;">Agotado</button>`
-            : `<button class="add-btn" onclick="manejarBotonAgregar(${prod.id})">Agregar</button>`;
+            : `<button class="add-btn" data-action="open-product" data-product-id="${prod.id}">Agregar</button>`;
 
         card.innerHTML = `
-            <div class="product-img-container" ${estaAgotado ? 'style="opacity: 0.5;"' : ''} style="cursor:pointer;" onclick="manejarBotonAgregar(${prod.id})">
+            <div class="product-img-container" ${estaAgotado ? 'style="opacity: 0.5;"' : ''} style="cursor:pointer;" data-action="open-product" data-product-id="${prod.id}">
                 ${discountBadgeMarkup}
                 ${featuredBadgeMarkup}
                 
                 <div class="card-actions-overlay">
-                    <button class="card-action-btn like-btn ${haDadoLike(prod.id) ? 'liked' : ''}" onclick="darLike(event, ${prod.id})" title="Me gusta">
+                    <button class="card-action-btn like-btn ${haDadoLike(prod.id) ? 'liked' : ''}" data-action="like-product" data-product-id="${prod.id}" title="Me gusta">
                         ❤️ <span id="likes-count-${prod.id}" class="like-count">${prod.likes || 0}</span>
                     </button>
-                    <button class="card-action-btn fav-btn ${esFavorito(prod.id) ? 'active' : ''}" onclick="toggleFavorito(event, ${prod.id})" title="Favorito">
+                    <button class="card-action-btn fav-btn ${esFavorito(prod.id) ? 'active' : ''}" data-action="favorite-product" data-product-id="${prod.id}" title="Favorito">
                         ⭐
                     </button>
                 </div>
 
-                <img class="product-img" src="${prod.imagen}" alt="${prod.nombre}" onerror="this.onerror=null; this.src='img/default.svg';">
+                <img class="product-img secure-fallback-image" src="${prod.imagen}" alt="${prod.nombre}">
             </div>
             <div class="product-info" ${estaAgotado ? 'style="opacity: 0.7;"' : ''}>
                 <span class="product-category">${prod.categoria}</span>
-                <h3 class="product-name" style="cursor:pointer;" onclick="manejarBotonAgregar(${prod.id})">${prod.nombre}</h3>
+                <h3 class="product-name" style="cursor:pointer;" data-action="open-product" data-product-id="${prod.id}">${prod.nombre}</h3>
                 <p class="product-description">${prod.descripcion}</p>
                 <div class="product-footer">
                     <div class="price-container">
@@ -549,7 +578,7 @@ function renderizarCarrito() {
         }
 
         cartItemCard.innerHTML = `
-            <img class="cart-item-img" src="${item.imagen}" alt="${item.nombre}" onerror="this.onerror=null; this.src='img/default.svg';">
+            <img class="cart-item-img secure-fallback-image" src="${item.imagen}" alt="${item.nombre}">
             <div class="cart-item-details">
                 <div class="cart-item-name">${item.nombre}</div>
                 ${extrasListMarkup}
@@ -559,12 +588,12 @@ function renderizarCarrito() {
                     <span class="cart-item-price">$${precioFinalTotalItem.toFixed(2)}</span>
                 </div>
                 <div class="qty-controls">
-                    <button class="qty-btn" onclick="actualizarCantidadItem('${item.idUnicoItem}', 'decrementar')">-</button>
+                    <button class="qty-btn" data-action="cart-decrement" data-item-key="${item.idUnicoItem}">-</button>
                     <span class="qty-number">${item.cantidad}</span>
-                    <button class="qty-btn" onclick="actualizarCantidadItem('${item.idUnicoItem}', 'incrementar')">+</button>
+                    <button class="qty-btn" data-action="cart-increment" data-item-key="${item.idUnicoItem}">+</button>
                 </div>
             </div>
-            <button class="remove-item-btn" onclick="eliminarItem('${item.idUnicoItem}')" title="Eliminar artículo">🗑️</button>
+            <button class="remove-item-btn" data-action="cart-remove" data-item-key="${item.idUnicoItem}" title="Eliminar artículo">🗑️</button>
         `;
         cartItemsContainer.appendChild(cartItemCard);
     });
