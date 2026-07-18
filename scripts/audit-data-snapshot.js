@@ -31,7 +31,7 @@ const products = await prisma.product.findMany({
         recipeVersions: true,
       },
     },
-    branchOffers: { select: { stock: true, branchId: true } },
+    branchOffers: { select: { stock: true, branchId: true, channel: true, active: true } },
   },
 });
 
@@ -55,9 +55,14 @@ const snapshot = {
     allowedExtraLinks: products.reduce((sum, product) => sum + product._count.allowedExtrasFrom, 0),
     productsWithModifierGroups: products.filter((product) => product._count.modifierGroups > 0).length,
     productsWithRecipes: products.filter((product) => product._count.recipeVersions > 0).length,
-    stockDivergences: products.filter((product) =>
-      product.branchOffers.some((offer) => Number(offer.stock) !== Number(product.stock)),
+    stockProjectionDrift: products.filter((product) => {
+      const activeStocks = product.branchOffers.filter((offer) => offer.active).map((offer) => Number(offer.stock));
+      return activeStocks.length && Number(product.stock) !== Math.max(...activeStocks);
+    }).length,
+    contextualStockDifferences: products.filter((product) =>
+      new Set(product.branchOffers.filter((offer) => offer.active).map((offer) => Number(offer.stock))).size > 1,
     ).length,
+    productsWithoutActiveOffers: products.filter((product) => !product.branchOffers.some((offer) => offer.active)).length,
   },
   cardTest: {
     payments: await prisma.payment.count({ where: { method: "CARD_TEST" } }),

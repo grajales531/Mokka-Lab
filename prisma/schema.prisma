@@ -426,6 +426,7 @@ model Product {
   featuredAutomatic  Boolean                @default(false)
   legacyLikeCount    Int                    @default(0)
   discountPercent    Int                    @default(0) @db.UnsignedTinyInt
+  // Compatibility projection. Sellable stock lives in BranchProductOffer.
   stock              Int                    @default(0)
   active             Boolean                @default(true)
   archivedAt         DateTime?

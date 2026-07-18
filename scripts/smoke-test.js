@@ -2,6 +2,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
 import { encryptTotpSecret, totpCode } from "../src/security/totp.js";
+import { syncLegacyProductStockProjection } from "../src/catalog/stock.js";
 
 process.env.PORT = "0";
 
@@ -34,6 +35,7 @@ let temporaryInventoryTransferId;
 let temporaryPrivacyUserId;
 let temporaryMfaUserId;
 let temporaryStaffUserId;
+let authoritativeStockProductId;
 const auditCorrelationIds = new Set();
 const operationalPauseIds = [];
 
@@ -112,6 +114,7 @@ try {
   const available = catalog.find((product) => product.stock > 0 && product.categoria !== "Extras" && product.variantes?.length && product.gruposModificadores?.length)
     || catalog.find((product) => product.stock > 0 && product.categoria !== "Extras");
   assert.ok(available, "Se necesita al menos un producto disponible para la prueba.");
+  authoritativeStockProductId = available.id;
   const unavailable = catalog.find((product) => product.stock === 0);
 
   const guest = await customer.request("/api/usuarios/sesion", { method: "POST", body: { tipo: "invitado" } });
@@ -345,6 +348,13 @@ try {
   const adminCategories = await admin.request("/api/admin/categorias");
   const adminBranch = adminBranches.find((candidate) => candidate.codigo === branch.codigo);
   assert.ok(adminBranch);
+  const contextualInventory = await admin.request(`/api/admin/existencias-productos?sucursalId=${adminBranch.id}&canal=WEB`);
+  const contextualProduct = contextualInventory.productos.find((product) => product.id === available.id);
+  assert.ok(contextualProduct?.ofertaConfigurada, "El inventario administrativo debe leer la oferta de sucursal/canal.");
+  await admin.request(`/api/admin/existencias-productos/${available.id}`, {
+    method: "PUT",
+    body: { sucursalId: adminBranch.id, canal: "WEB", stock: contextualProduct.stock },
+  });
   const initialOperations = await admin.request(`/api/admin/operacion?sucursalId=${adminBranch.id}`);
   assert.ok(initialOperations.estaciones.length >= 5);
   const fulfillmentPause = await admin.request("/api/admin/operacion/pausas", { method: "POST", expected: 201, body: { sucursalId: adminBranch.id, alcance: "FULFILLMENT", modalidad: "DINE_IN", motivo: "Pausa temporal automatizada", terminaEn: new Date(Date.now() + 30 * 60_000).toISOString() } });
@@ -548,6 +558,7 @@ try {
   assert.equal(loyaltyAfterExpiration.puntosDisponibles, 100);
   assert.ok(loyaltyAfterExpiration.movimientos.some((movement) => movement.tipo === "EXPIRE" && movement.puntos === -7));
 
+  await prisma.product.update({ where: { id: available.id }, data: { stock: 0 } });
   await relogin.request("/api/carrito/agregar-pedido", {
     method: "POST",
     body: { productoPrincipalId: available.id, productosAdicionalesIds: [], extrasIds: [] },
@@ -556,6 +567,9 @@ try {
     method: "POST",
     body: { metodoPago: "Tarjeta", claveIdempotencia: `${marker}-production-reject` },
   });
+  const projectedAfterCheckout = await prisma.product.findUnique({ where: { id: available.id } });
+  const offersAfterCheckout = await prisma.branchProductOffer.findMany({ where: { productId: available.id, active: true } });
+  assert.equal(projectedAfterCheckout.stock, Math.max(...offersAfterCheckout.map((offer) => offer.stock)), "Checkout must rebuild the projection without using it as a sales limit.");
   rejectedOrderId = rejectionCheckout.pedido.id;
   const rejectedOrder = await admin.request(`/api/admin/pedidos/${rejectedOrderId}/rechazar`, {
     method: "POST",
@@ -832,19 +846,25 @@ try {
     const order = await prisma.order.findUnique({ where: { id: cleanupOrderId }, include: { items: { include: { extras: true } } } });
     if (order && order.status !== "CANCELLED") {
       const restorations = [];
+      const restoredProductIds = [];
       for (const item of order.items) {
         if (item.productId) {
-          restorations.push(prisma.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } }));
-          if (order.branchId) restorations.push(prisma.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: item.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } }));
+          if (order.branchId) {
+            restorations.push(prisma.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: item.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } }));
+            restoredProductIds.push(item.productId);
+          } else restorations.push(prisma.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } }));
         }
         for (const extra of item.extras) {
           if (extra.productId) {
-            restorations.push(prisma.product.update({ where: { id: extra.productId }, data: { stock: { increment: item.quantity } } }));
-            if (order.branchId) restorations.push(prisma.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: extra.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } }));
+            if (order.branchId) {
+              restorations.push(prisma.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: extra.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } }));
+              restoredProductIds.push(extra.productId);
+            } else restorations.push(prisma.product.update({ where: { id: extra.productId }, data: { stock: { increment: item.quantity } } }));
           }
         }
       }
       if (restorations.length) await prisma.$transaction(restorations);
+      await syncLegacyProductStockProjection(prisma, restoredProductIds);
     }
     await prisma.order.deleteMany({ where: { id: cleanupOrderId } });
   }
@@ -887,5 +907,6 @@ try {
   if (temporaryStaffUserId) await prisma.user.deleteMany({ where: { id: temporaryStaffUserId } });
   if (temporaryCourierUsername) await prisma.user.deleteMany({ where: { username: temporaryCourierUsername } });
   if (guestId) await prisma.user.deleteMany({ where: { id: guestId, provider: "GUEST" } });
+  if (authoritativeStockProductId) await syncLegacyProductStockProjection(prisma, [authoritativeStockProductId]);
   if (server) await stopServer();
 }

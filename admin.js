@@ -12,6 +12,7 @@ let categorySalesChart = null;
 let configuratorCatalog = { productos: [], grupos: [] };
 let adminBranches = [];
 let adminCategories = [];
+let inventoryContext = { branchId: null, channel: 'WEB' };
 let cashState = { turnoAbierto: null, turnosRecientes: [] };
 let posCatalog = [];
 let posCart = [];
@@ -84,6 +85,9 @@ function obtenerImagenDefecto(nombre) {
 const menuButtons = document.querySelectorAll('.menu-item');
 const tabs = document.querySelectorAll('.dashboard-tab');
 const inventoryTableBody = document.querySelector('#inventoryTable tbody');
+const inventoryBranch = document.getElementById('inventoryBranch');
+const inventoryChannel = document.getElementById('inventoryChannel');
+const inventoryContextHint = document.getElementById('inventoryContextHint');
 const salesTableBody = document.querySelector('#salesTable tbody');
 const btnLogout = document.getElementById('btnLogout');
 const commerceSettingsForm = document.getElementById('commerceSettingsForm');
@@ -239,6 +243,8 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarInventario();
         }
     });
+    inventoryBranch.addEventListener('change', cargarInventario);
+    inventoryChannel.addEventListener('change', cargarInventario);
 
     // Eventos generales
     btnLogout.addEventListener('click', cerrarSesion);
@@ -1628,9 +1634,27 @@ async function procesarVencimientosFidelidad() {
 // Cargar la lista de productos para inventario
 async function cargarInventario() {
     try {
-        const response = await fetch('/api/productos');
-        if (!response.ok) throw new Error('Error al cargar catálogo');
-        productos = await response.json();
+        if (!adminBranches.length) {
+            const branchResponse = await fetch('/api/sucursales');
+            const branchData = await branchResponse.json();
+            if (!branchResponse.ok) throw new Error(branchData.error || 'No se pudieron cargar las sucursales.');
+            adminBranches = branchData;
+        }
+        const activeBranches = adminBranches.filter(branch => branch.activa !== false);
+        const previousBranch = Number(inventoryBranch.value || inventoryContext.branchId);
+        inventoryBranch.innerHTML = activeBranches.map(branch => `<option value="${branch.id}">${escaparAdminHtml(branch.nombre)}</option>`).join('');
+        const selectedBranch = activeBranches.find(branch => branch.id === previousBranch)
+            || activeBranches.find(branch => branch.predeterminada)
+            || activeBranches[0];
+        if (!selectedBranch) throw new Error('No hay una sucursal activa para administrar existencias.');
+        inventoryBranch.value = String(selectedBranch.id);
+        inventoryContext = { branchId: selectedBranch.id, channel: inventoryChannel.value || 'WEB' };
+        const params = new URLSearchParams({ sucursalId: inventoryContext.branchId, canal: inventoryContext.channel });
+        const response = await fetch(`/api/admin/existencias-productos?${params}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Error al cargar catálogo');
+        productos = data.productos;
+        inventoryContextHint.textContent = `${data.contexto.sucursal.name} · ${inventoryChannel.options[inventoryChannel.selectedIndex].text}`;
         renderizarInventario();
     } catch (error) {
         console.error(error);
@@ -1685,7 +1709,7 @@ function renderizarInventario() {
             <td>${prod.descuento > 0 ? `<span style="color:var(--danger); font-weight:bold;">${prod.descuento}% OFF</span>` : 'Sin dcto.'}</td>
             <td>
                 <div class="quick-stock-form">
-                    <span class="stock-badge ${warningClass}">${prod.stock}</span>
+                    <span class="stock-badge ${warningClass}" title="${prod.ofertaConfigurada ? 'Oferta configurada' : 'Sin oferta; al guardar se creara'}">${prod.stock}</span>
                     <input type="number" class="stock-input" id="stock-input-${prod.id}" value="${prod.stock}" min="0">
                     <button class="btn-update-stock" onclick="actualizarStockRapido(${prod.id})" title="Actualizar Stock">✓</button>
                 </div>
@@ -1714,16 +1738,16 @@ async function actualizarStockRapido(id) {
     }
 
     try {
-        const response = await fetch(`/api/productos/${id}`, {
+        const response = await fetch(`/api/admin/existencias-productos/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ stock: nuevoStock })
+            body: JSON.stringify({ stock: nuevoStock, sucursalId: inventoryContext.branchId, canal: inventoryContext.channel })
         });
 
-        if (!response.ok) throw new Error('Error al actualizar stock');
-        productos = await response.json();
-        renderizarInventario();
-        mostrarToast('Stock actualizado correctamente.', 'success');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Error al actualizar stock');
+        await cargarInventario();
+        mostrarToast(data.mensaje || 'Stock contextual actualizado correctamente.', 'success');
     } catch (error) {
         console.error(error);
         mostrarToast('Error al actualizar stock.', 'error');
@@ -1971,7 +1995,7 @@ async function guardarProducto(e) {
     const formData = new FormData();
     formData.append('nombre', nombre);
     formData.append('precio', precio);
-    formData.append('stock', stock);
+    if (!editMode) formData.append('stock', stock);
     formData.append('categoria', categoria);
     formData.append('descuento', descuento);
     formData.append('descripcion', descripcion);
@@ -2031,6 +2055,7 @@ function iniciarEdicion(id) {
     prodNombre.value = prod.nombre;
     prodPrecio.value = prod.precio;
     prodStock.value = prod.stock;
+    prodStock.disabled = true;
     prodCategoria.value = prod.categoria;
     prodDescuento.value = prod.descuento || 0;
     
@@ -2063,6 +2088,7 @@ function cancelarEdicion() {
     
     editProductId.value = '';
     productForm.reset();
+    prodStock.disabled = false;
     limpiarPrevisualización();
     
     btnCancelEdit.style.display = 'none';

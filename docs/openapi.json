@@ -842,6 +842,77 @@
         "x-legacy-path": "/api/admin/entregas/:id/estado"
       }
     },
+    "/api/v1/admin/existencias-productos": {
+      "get": {
+        "operationId": "get_api_v1_admin_existencias_productos",
+        "summary": "GET /api/admin/existencias-productos",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/existencias-productos"
+      }
+    },
+    "/api/v1/admin/existencias-productos/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_existencias_productos_id",
+        "summary": "PUT /api/admin/existencias-productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/existencias-productos/:id"
+      }
+    },
     "/api/v1/admin/fidelidad/{userId}/ajustar": {
       "post": {
         "operationId": "post_api_v1_admin_fidelidad_userId_ajustar",

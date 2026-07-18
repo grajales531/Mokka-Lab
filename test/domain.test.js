@@ -18,6 +18,7 @@ import {
   effectiveProductOffer,
   normalizeChannel,
   normalizeFulfillmentMode,
+  projectedProductStock,
   slugifyCategory,
 } from "../src/catalog/context.js";
 import { MODIFIER_GROUPS, PRODUCT_VARIANTS } from "../src/catalog/default-configuration.js";
@@ -222,6 +223,28 @@ test("normaliza contexto y calcula la oferta efectiva por sucursal", () => {
     branchOffers: [{ active: true, priceOverride: "85.50", stock: 3 }],
   });
   assert.deepEqual({ price: result.price, stock: result.stock, available: result.available }, { price: 85.5, stock: 3, available: true });
+});
+
+test("a product without a contextual branch offer is unavailable", () => {
+  const result = effectiveProductOffer({
+    active: true,
+    price: "75.00",
+    stock: 12,
+    branchOffers: [],
+  });
+  assert.deepEqual(
+    { price: result.price, stock: result.stock, available: result.available, source: result.stockSource },
+    { price: 75, stock: 0, available: false, source: "UNAVAILABLE" },
+  );
+});
+
+test("legacy product stock projects the highest active contextual offer", () => {
+  assert.equal(projectedProductStock([
+    { active: true, stock: 3 },
+    { active: true, stock: 8 },
+    { active: false, stock: 99 },
+  ]), 8);
+  assert.equal(projectedProductStock([]), 0);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

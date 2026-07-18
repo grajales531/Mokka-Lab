@@ -22,17 +22,28 @@ export function slugifyCategory(value) {
     .replace(/^-+|-+$/g, "") || "otros";
 }
 
-export function effectiveProductOffer(product, now = new Date()) {
+export function effectiveProductOffer(product, now = new Date(), options = {}) {
+  const allowLegacyFallback = options.allowLegacyFallback === true;
   const offer = product.branchOffers?.[0] || null;
   const startsInFuture = offer?.availableFrom && new Date(offer.availableFrom) > now;
   const alreadyEnded = offer?.availableUntil && new Date(offer.availableUntil) < now;
-  const available = Boolean(product.active && (!offer || (offer.active && !startsInFuture && !alreadyEnded)));
+  const stock = offer ? Number(offer.stock) : allowLegacyFallback ? Number(product.stock) : 0;
+  const available = Boolean(product.active && (offer
+    ? offer.active && !startsInFuture && !alreadyEnded
+    : allowLegacyFallback));
   return {
     offer,
     price: Number(offer?.priceOverride ?? product.price),
-    stock: Number(offer?.stock ?? product.stock),
-    available: available && Number(offer?.stock ?? product.stock) > 0,
+    stock,
+    available: available && stock > 0,
+    stockSource: offer ? "BRANCH_OFFER" : allowLegacyFallback ? "LEGACY_PRODUCT" : "UNAVAILABLE",
   };
+}
+
+export function projectedProductStock(offers = []) {
+  return offers
+    .filter((offer) => offer.active !== false)
+    .reduce((maximum, offer) => Math.max(maximum, Number(offer.stock) || 0), 0);
 }
 
 export function branchPaused(branch, now = new Date()) {

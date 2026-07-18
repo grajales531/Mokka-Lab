@@ -81,11 +81,24 @@
             <section class="dashboard-tab active" id="tab-inventario">
                 <div class="tab-header">
                     <h2>📋 Control de Inventario</h2>
-                    <p class="tab-subtitle">Monitorea y actualiza el stock físico de tus productos en tiempo real.</p>
+                    <p class="tab-subtitle">Monitorea y actualiza existencias por sucursal y canal sin mezclar inventarios.</p>
                 </div>
 
                 <!-- Buscador y Barra de Filtros del Administrador -->
                 <div class="inventory-controls">
+                    <div class="inventory-context-panel" aria-label="Contexto de existencias">
+                        <label for="inventoryBranch">Sucursal
+                            <select id="inventoryBranch"></select>
+                        </label>
+                        <label for="inventoryChannel">Canal
+                            <select id="inventoryChannel">
+                                <option value="WEB">Tienda web</option>
+                                <option value="COUNTER">Mostrador</option>
+                                <option value="DELIVERY">Entrega</option>
+                            </select>
+                        </label>
+                        <small id="inventoryContextHint">Selecciona el lugar donde se venderá el producto.</small>
+                    </div>
                     <div class="search-wrapper">
                         <input type="text" id="inventorySearch" class="search-input" placeholder="Buscar producto por nombre o ID...">
                     </div>
@@ -110,7 +123,7 @@
                                 <th>Categoría</th>
                                 <th>Precio Base</th>
                                 <th>Descuento</th>
-                                <th>Stock</th>
+                                <th>Stock contextual</th>
                                 <th>Likes</th>
                                 <th>Acciones</th>
                             </tr>

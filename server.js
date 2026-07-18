@@ -46,6 +46,7 @@ import {
   normalizeFulfillmentMode,
   slugifyCategory,
 } from "./src/catalog/context.js";
+import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -665,7 +666,7 @@ function branchRelationsInput(body) {
 
 async function refreshAutomaticFeatured() {
   const products = await prisma.product.findMany({
-    where: { active: true, stock: { gt: 0 } },
+    where: { active: true, branchOffers: { some: { active: true, stock: { gt: 0 } } } },
     include: { _count: { select: { likes: true } } },
   });
   const selectedIds = products
@@ -1253,18 +1254,28 @@ async function resolveCheckoutFulfillment(tx, cart, user, settings, channelSetti
 }
 
 async function restoreOrderStock(tx, order) {
+  const contextualProductIds = [];
   for (const item of order.items) {
     if (item.productId) {
-      await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
-      if (order.branchId) await tx.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: item.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } });
+      if (order.branchId) {
+        await tx.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: item.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } });
+        contextualProductIds.push(item.productId);
+      } else {
+        await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+      }
     }
     for (const extra of item.extras) {
       if (extra.productId) {
-        await tx.product.update({ where: { id: extra.productId }, data: { stock: { increment: item.quantity } } });
-        if (order.branchId) await tx.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: extra.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } });
+        if (order.branchId) {
+          await tx.branchProductOffer.updateMany({ where: { branchId: order.branchId, productId: extra.productId, channel: order.channel }, data: { stock: { increment: item.quantity } } });
+          contextualProductIds.push(extra.productId);
+        } else {
+          await tx.product.update({ where: { id: extra.productId }, data: { stock: { increment: item.quantity } } });
+        }
       }
     }
   }
+  await syncLegacyProductStockProjection(tx, contextualProductIds);
 }
 
 async function reverseOrderPromotions(tx, orderId) {
@@ -2677,11 +2688,15 @@ app.post(
       const stockNeeds = calculateCartStockNeeds(item.cart.items);
       stockNeeds.set(item.productId, (stockNeeds.get(item.productId) || 0) + 1);
       for (const extra of item.extras) stockNeeds.set(extra.productId, (stockNeeds.get(extra.productId) || 0) + 1);
-      const stockProducts = await prisma.product.findMany({ where: { id: { in: [...stockNeeds.keys()] } } });
+      const stockProducts = await prisma.product.findMany({
+        where: { id: { in: [...stockNeeds.keys()] } },
+        include: { branchOffers: { where: { branchId: item.cart.branchId, channel: item.cart.channel }, take: 1 } },
+      });
       const stockById = new Map(stockProducts.map((product) => [product.id, product]));
       for (const [productIdToCheck, quantity] of stockNeeds) {
         const product = stockById.get(productIdToCheck);
-        if (!product || !product.active || product.stock < quantity) {
+        const effective = product ? effectiveProductOffer(product) : null;
+        if (!product || !effective?.available || effective.stock < quantity) {
           return res.status(409).json({ error: `Stock insuficiente para "${product?.name || productIdToCheck}".` });
         }
       }
@@ -2777,30 +2792,26 @@ app.post(
         }
       }
 
+      if (!cart.branchId) throw Object.assign(new Error("Selecciona una sucursal antes de confirmar el pedido."), { status: 409 });
+      const sellableProducts = await tx.product.findMany({
+        where: { id: { in: [...stockNeeded.keys()] }, active: true },
+        select: { id: true, name: true },
+      });
+      const sellableById = new Map(sellableProducts.map((product) => [product.id, product]));
       for (const [productId, quantity] of stockNeeded) {
-        if (cart.branchId) {
-          const localUpdated = await tx.branchProductOffer.updateMany({
-            where: { branchId: cart.branchId, productId, channel: cart.channel, active: true, stock: { gte: quantity } },
-            data: { stock: { decrement: quantity } },
-          });
-          if (!localUpdated.count) {
-            const product = await tx.product.findUnique({ where: { id: productId } });
-            const error = new Error(`Stock insuficiente para "${product?.name || productId}" en la sucursal seleccionada.`);
-            error.status = 409;
-            throw error;
-          }
-        }
-        const updated = await tx.product.updateMany({
-          where: { id: productId, active: true, stock: { gte: quantity } },
+        const product = sellableById.get(productId);
+        if (!product) throw Object.assign(new Error(`El producto ${productId} ya no esta activo.`), { status: 409 });
+        const localUpdated = await tx.branchProductOffer.updateMany({
+          where: { branchId: cart.branchId, productId, channel: cart.channel, active: true, stock: { gte: quantity } },
           data: { stock: { decrement: quantity } },
         });
-        if (!updated.count) {
-          const product = await tx.product.findUnique({ where: { id: productId } });
-          const error = new Error(`Stock insuficiente para "${product?.name || productId}".`);
+        if (!localUpdated.count) {
+          const error = new Error(`Stock insuficiente para "${product.name}" en la sucursal y canal seleccionados.`);
           error.status = 409;
           throw error;
         }
       }
+      await syncLegacyProductStockProjection(tx, [...stockNeeded.keys()]);
 
       const settings = await tx.commerceSettings.findUnique({ where: { id: 1 } });
       const channelSettings = cart.branch?.channels.find((entry) => entry.enabled && entry.channel === cart.channel && entry.fulfillmentMode === cart.fulfillmentMode);
@@ -3715,6 +3726,64 @@ app.get(
 );
 
 app.get(
+  "/api/admin/existencias-productos",
+  requireProductsManage,
+  asyncRoute(async (req, res) => {
+    const branchId = parseId(req.query.sucursalId, "sucursalId");
+    const channel = normalizeChannel(req.query.canal || "WEB");
+    const branch = await prisma.branch.findFirst({ where: { id: branchId, active: true }, select: { id: true, code: true, name: true } });
+    if (!branch) return res.status(404).json({ error: "Sucursal no encontrada o inactiva." });
+    const context = { branchId, channel };
+    const products = await prisma.product.findMany({
+      where: { active: true },
+      include: productInclude(req.session.userId, context),
+      orderBy: { id: "asc" },
+    });
+    res.json({
+      contexto: { sucursal: branch, canal: channel },
+      productos: products.map((product) => ({
+        ...productDto(product),
+        stockProyectadoGlobal: product.stock,
+        ofertaConfigurada: Boolean(product.branchOffers?.[0]),
+      })),
+    });
+  }),
+);
+
+app.put(
+  "/api/admin/existencias-productos/:id",
+  requireProductsManage,
+  asyncRoute(async (req, res) => {
+    const productId = parseId(req.params.id);
+    const branchId = parseId(req.body.sucursalId, "sucursalId");
+    const channel = normalizeChannel(req.body.canal || "WEB");
+    const stock = Number(req.body.stock);
+    if (!Number.isInteger(stock) || stock < 0) return res.status(400).json({ error: "El stock debe ser un entero mayor o igual a cero." });
+    const [product, branch] = await Promise.all([
+      prisma.product.findFirst({ where: { id: productId, active: true }, select: { id: true, name: true } }),
+      prisma.branch.findFirst({ where: { id: branchId, active: true }, select: { id: true, name: true } }),
+    ]);
+    if (!product) return res.status(404).json({ error: "Producto no encontrado o inactivo." });
+    if (!branch) return res.status(404).json({ error: "Sucursal no encontrada o inactiva." });
+    await prisma.$transaction(async (tx) => {
+      await tx.branchProductOffer.upsert({
+        where: { branchId_productId_channel: { branchId, productId, channel } },
+        update: { stock, active: req.body.activa === undefined ? true : Boolean(req.body.activa) },
+        create: { branchId, productId, channel, stock, active: req.body.activa === undefined ? true : Boolean(req.body.activa) },
+      });
+      await syncLegacyProductStockProjection(tx, [productId]);
+      await recordAudit(tx, req, {
+        action: "BRANCH_PRODUCT_STOCK_UPDATED",
+        entityType: "BranchProductOffer",
+        entityId: `${branchId}:${productId}:${channel}`,
+        metadata: { branchId, productId, channel, stock },
+      });
+    });
+    res.json({ success: true, mensaje: `Stock de ${product.name} actualizado para ${branch.name} (${channel}).` });
+  }),
+);
+
+app.get(
   "/api/admin/configurador",
   requireProductsManage,
   asyncRoute(async (_req, res) => res.json(await adminConfiguratorDto())),
@@ -4231,14 +4300,16 @@ app.post(
     const promisedAt = new Date(Date.now() + Number(channelSettings?.leadTimeMinutes || 35) * 60_000);
     const response = await prisma.$transaction(async (tx) => {
       await tx.idempotencyKey.create({ data: { userId: req.session.userId, scope: "POS_SALE", key, requestHash, status: "PROCESSING", expiresAt: new Date(Date.now() + 86_400_000) } });
+      const reservedProductIds = [];
       for (const line of preparedItems) {
         const needs = [{ product: line.product, quantity: line.quantity }, ...line.extras.map((extra) => ({ product: extra, quantity: line.quantity }))];
         for (const need of needs) {
           const local = await tx.branchProductOffer.updateMany({ where: { branchId, productId: need.product.id, channel: "COUNTER", active: true, stock: { gte: need.quantity } }, data: { stock: { decrement: need.quantity } } });
-          const global = await tx.product.updateMany({ where: { id: need.product.id, active: true, stock: { gte: need.quantity } }, data: { stock: { decrement: need.quantity } } });
-          if (!local.count || !global.count) throw Object.assign(new Error(`Stock insuficiente para ${need.product.name}.`), { status: 409 });
+          if (!local.count) throw Object.assign(new Error(`Stock insuficiente para ${need.product.name} en mostrador.`), { status: 409 });
+          reservedProductIds.push(need.product.id);
         }
       }
+      await syncLegacyProductStockProjection(tx, reservedProductIds);
       if (cashShift) {
         const locked = await tx.cashShift.updateMany({ where: { id: cashShift.id, status: "OPEN", version: cashShift.version }, data: { version: { increment: 1 } } });
         if (!locked.count) throw Object.assign(new Error("La caja cambió o fue cerrada. Recarga antes de cobrar."), { status: 409 });
