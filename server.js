@@ -7,7 +7,6 @@ import { createHash, randomUUID } from "node:crypto";
 import bodyParser from "body-parser";
 import session from "express-session";
 import mysqlSessionFactory from "express-mysql-session";
-import multer from "multer";
 import bcrypt from "bcryptjs";
 import { OAuth2Client } from "google-auth-library";
 import { prisma, databaseOptions, disconnectDatabase } from "./db/prisma.js";
@@ -52,8 +51,9 @@ import {
 import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
 import { authoritativeAddonGroups, authoritativeAddonIds, syncDefaultAddonGroup, validateAddonSelection } from "./src/catalog/addons.js";
 import { rankAutomaticallyFeatured } from "./src/catalog/popularity.js";
-import { consumeRateLimit } from "./src/security/rate-limit.js";
-import { extensionForImageMime, verifyImageUpload } from "./src/security/image-upload.js";
+import { noStore, sameOriginMutationGuard, securityHeaders, trustedProxyHops } from "./src/security/http-hardening.js";
+import { createProductImageUpload } from "./src/security/product-image-upload.js";
+import { persistentRateLimit } from "./src/security/persistent-rate-limit.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -66,7 +66,7 @@ const emailTransport = createEmailTransport({ isProduction });
 const operationalMetrics = { startedAt: new Date(), requests: 0, errors: 0, totalDurationMs: 0, status: { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0 } };
 
 app.disable("x-powered-by");
-const trustProxyHops = Math.max(0, Number.parseInt(process.env.TRUST_PROXY_HOPS || "0", 10) || 0);
+const trustProxyHops = trustedProxyHops(process.env);
 if (trustProxyHops) app.set("trust proxy", trustProxyHops);
 app.use((req, res, next) => {
   if (req.url === "/api/v1") req.url = "/api";
@@ -77,34 +77,9 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   req.correlationId = randomUUID();
   res.setHeader("X-Correlation-Id", req.correlationId);
-  const contentSecurityPolicy = [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-    "form-action 'self'",
-    "script-src 'self' https://accounts.google.com https://cdn.jsdelivr.net",
-    "script-src-attr 'none'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob:",
-    "connect-src 'self' https://accounts.google.com",
-    "frame-src https://accounts.google.com",
-    "manifest-src 'self'",
-    "worker-src 'self' blob:",
-    ...(isProduction ? ["upgrade-insecure-requests"] : []),
-  ].join("; ");
-  res.setHeader("Content-Security-Policy", contentSecurityPolicy);
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
-  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
-  if (isProduction) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
+app.use(securityHeaders({ isProduction }));
 
 app.use((req, res, next) => {
   const started = process.hrtime.bigint();
@@ -121,62 +96,12 @@ app.use((req, res, next) => {
   next();
 });
 
-const uploadDir = path.join(__dirname, "public", "img", "productos");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, callback) => callback(null, uploadDir),
-  filename: (_req, file, callback) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    callback(null, `producto-${uniqueSuffix}${extensionForImageMime(file.mimetype) || ".bin"}`);
-  },
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, callback) => {
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-    callback(allowed.has(file.mimetype) ? null : new Error("Formato de imagen no permitido."), allowed.has(file.mimetype));
-  },
-});
-
-function productImageUpload(req, res, next) {
-  upload.single("imagen")(req, res, (error) => {
-    if (error) return next(error);
-    if (!req.file) return next();
-    try {
-      const sample = fs.readFileSync(req.file.path).subarray(0, 64);
-      const verification = verifyImageUpload(sample, req.file.mimetype);
-      if (!verification.valid) {
-        fs.unlinkSync(req.file.path);
-        req.file = undefined;
-        return next(Object.assign(new Error("El contenido del archivo no coincide con una imagen permitida."), { status: 400 }));
-      }
-      return next();
-    } catch (uploadError) {
-      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-      req.file = undefined;
-      return next(Object.assign(new Error("No fue posible validar la imagen cargada."), { status: 400, cause: uploadError }));
-    }
-  });
-}
+const { uploadDir, middleware: productImageUpload } = createProductImageUpload(__dirname);
 
 app.use(bodyParser.json({ limit: "1mb" }));
 app.use(bodyParser.urlencoded({ extended: true }));
 
-app.use((req, res, next) => {
-  if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
-  if (req.path === "/api/webhooks/mercado-pago") return next();
-  const fetchSite = String(req.get("Sec-Fetch-Site") || "").toLowerCase();
-  if (fetchSite === "cross-site") return res.status(403).json({ error: "Solicitud entre sitios bloqueada." });
-  const origin = req.get("Origin");
-  if (origin) {
-    try { if (new URL(origin).host !== req.get("Host")) return res.status(403).json({ error: "Origen de solicitud no autorizado." }); }
-    catch { return res.status(403).json({ error: "Origen de solicitud no válido." }); }
-  }
-  next();
-});
+app.use(sameOriginMutationGuard);
 
 const MySQLStore = mysqlSessionFactory(session);
 const sessionStore = new MySQLStore({
@@ -211,31 +136,10 @@ function asyncRoute(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
-function rateLimit({ windowMs = 15 * 60_000, max = 10, scope }) {
-  return asyncRoute(async (req, res, next) => {
-    const identity = String(req.body?.email || req.body?.usuario || "anonymous").trim().toLowerCase().slice(0, 191);
-    const bucket = await consumeRateLimit(prisma, {
-      scope,
-      ip: req.ip,
-      identity,
-      secret: process.env.SESSION_SECRET || "development-only-session-secret",
-      windowMs,
-      max,
-    });
-    res.setHeader("RateLimit-Limit", max);
-    res.setHeader("RateLimit-Remaining", bucket.remaining);
-    res.setHeader("RateLimit-Reset", Math.ceil(bucket.expiresAt.getTime() / 1000));
-    if (!bucket.allowed) {
-      res.setHeader("Retry-After", bucket.retryAfterSeconds);
-      return res.status(429).json({ error: "Demasiados intentos. Espera antes de volver a probar." });
-    }
-    return next();
-  });
-}
-
-const limitCustomerAuth = rateLimit({ scope: "customer-auth", max: 12 });
-const limitAdminAuth = rateLimit({ scope: "admin-auth", max: 8, windowMs: 30 * 60_000 });
-const limitAccountRecovery = rateLimit({ scope: "account-recovery", max: 5, windowMs: 30 * 60_000 });
+const rateLimitBase = { db: prisma, secret: process.env.SESSION_SECRET || "development-only-session-secret" };
+const limitCustomerAuth = persistentRateLimit({ ...rateLimitBase, scope: "customer-auth", max: 12 });
+const limitAdminAuth = persistentRateLimit({ ...rateLimitBase, scope: "admin-auth", max: 8, windowMs: 30 * 60_000 });
+const limitAccountRecovery = persistentRateLimit({ ...rateLimitBase, scope: "account-recovery", max: 5, windowMs: 30 * 60_000 });
 
 function generateOrderFolio(date = new Date()) {
   const day = date.toISOString().slice(0, 10).replaceAll("-", "");
@@ -259,13 +163,6 @@ function checkoutIdempotency(req, method, tipPercent) {
     redeemPoints: Number(req.body.puntosCanjear || 0),
   })).digest("hex");
   return { key, requestHash };
-}
-
-function noStore(_req, res, next) {
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-  res.setHeader("Pragma", "no-cache");
-  res.setHeader("Expires", "0");
-  next();
 }
 
 function regenerateSession(req) {

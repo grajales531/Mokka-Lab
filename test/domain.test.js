@@ -29,6 +29,7 @@ import { authoritativeAddonIds, validateAddonSelection } from "../src/catalog/ad
 import { rankAutomaticallyFeatured } from "../src/catalog/popularity.js";
 import { rateLimitFingerprint } from "../src/security/rate-limit.js";
 import { detectImageMime, extensionForImageMime, verifyImageUpload } from "../src/security/image-upload.js";
+import { securityHeaders, trustedProxyHops } from "../src/security/http-hardening.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -311,6 +312,18 @@ test("protege identidades de rate limit y verifica firmas reales de imagen", () 
   assert.equal(extensionForImageMime("image/jpeg"), ".jpg");
   assert.equal(verifyImageUpload(png, "image/png").valid, true);
   assert.equal(verifyImageUpload(Buffer.from("archivo disfrazado"), "image/png").valid, false);
+});
+
+test("construye cabeceras de producción y limita la confianza en proxies", () => {
+  const headers = new Map();
+  let continued = false;
+  securityHeaders({ isProduction: true })({}, { setHeader: (name, value) => headers.set(name, value) }, () => { continued = true; });
+  assert.equal(continued, true);
+  assert.match(headers.get("Content-Security-Policy"), /upgrade-insecure-requests/);
+  assert.match(headers.get("Content-Security-Policy"), /script-src-attr 'none'/);
+  assert.match(headers.get("Strict-Transport-Security"), /max-age=31536000/);
+  assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "2" }), 2);
+  assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "invalid" }), 0);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {
