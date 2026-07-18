@@ -35,7 +35,7 @@ import { applyLoyaltyDelta, calculateExpiringBatches, calculatePointsEarned, sel
 import { canTransitionDelivery, deliveryRecipientSnapshot, evaluateDeliveryCoverage } from "./src/delivery/workflow.js";
 import { defaultSupportPriority, supportSlaDueAt, supportSlaState } from "./src/support/workflow.js";
 import { notificationPreferenceAllows, notificationRetryAt, renderNotificationTemplate } from "./src/notifications/queue.js";
-import { createEmailTransport, emailTransportConfiguration } from "./src/notifications/email-transport.js";
+import { createEmailTransport } from "./src/notifications/email-transport.js";
 import { buildSalesReport, reconcileCash } from "./src/analytics/report.js";
 import { consumeRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateRecoveryCodes, generateTotpSecret, hashRecoveryCode, totpAuthUri, verifyTotp } from "./src/security/totp.js";
 import {
@@ -54,11 +54,13 @@ import { rankAutomaticallyFeatured } from "./src/catalog/popularity.js";
 import { noStore, sameOriginMutationGuard, securityHeaders, trustedProxyHops } from "./src/security/http-hardening.js";
 import { createProductImageUpload } from "./src/security/product-image-upload.js";
 import { persistentRateLimit } from "./src/security/persistent-rate-limit.js";
+import { runtimeConfiguration } from "./src/config/runtime.js";
+import { registerFrontendRoutes, registerPlatformRoutes } from "./src/http/frontend-routes.js";
+import { buildOperationalHealth } from "./src/operations/health-report.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === "production";
+const { port: PORT, isProduction, requestLogMode } = runtimeConfiguration(process.env);
 const mercadoPago = createMercadoPagoGateway(process.env, { isProduction });
 const mfaRequired = isProduction || String(process.env.MFA_REQUIRED || "false").toLowerCase() === "true";
 const mfaMasterSecret = process.env.SESSION_SECRET || "development-only-session-secret";
@@ -90,8 +92,7 @@ app.use((req, res, next) => {
     const statusGroup = `${Math.floor(res.statusCode / 100)}xx`;
     operationalMetrics.status[statusGroup] = (operationalMetrics.status[statusGroup] || 0) + 1;
     if (res.statusCode >= 500) operationalMetrics.errors += 1;
-    const logMode = String(process.env.REQUEST_LOG_MODE || (isProduction ? "all" : "errors")).toLowerCase();
-    if (logMode === "all" || (logMode === "errors" && res.statusCode >= 500)) console.log(JSON.stringify({ type: "http_request", correlationId: req.correlationId, method: req.method, path: req.path.replace(/\d+/g, ":id"), status: res.statusCode, durationMs: Number(durationMs.toFixed(2)), at: new Date().toISOString() }));
+    if (requestLogMode === "all" || (requestLogMode === "errors" && res.statusCode >= 500)) console.log(JSON.stringify({ type: "http_request", correlationId: req.correlationId, method: req.method, path: req.path.replace(/\d+/g, ":id"), status: res.statusCode, durationMs: Number(durationMs.toFixed(2)), at: new Date().toISOString() }));
   });
   next();
 });
@@ -1851,72 +1852,11 @@ async function processNotificationQueue(db, { limit = 100, now = new Date() } = 
   return result;
 }
 
-app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
-app.get("/styles.css", (_req, res) => res.sendFile(path.join(__dirname, "styles.css")));
-app.get("/app.js", (_req, res) => res.sendFile(path.join(__dirname, "app.js")));
-app.get("/seguimiento.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "seguimiento.js")));
-app.get("/seguimiento", noStore, (_req, res) => res.sendFile(path.join(__dirname, "seguimiento.html")));
-app.get("/seguimiento.html", noStore, (_req, res) => res.sendFile(path.join(__dirname, "seguimiento.html")));
-app.get("/pago/mercado-pago", noStore, (_req, res) => res.sendFile(path.join(__dirname, "pago-mercado-pago.html")));
-app.get("/pago-mercado-pago.css", (_req, res) => res.sendFile(path.join(__dirname, "pago-mercado-pago.css")));
-app.get("/pago-mercado-pago.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "pago-mercado-pago.js")));
-app.get("/admin.css", (_req, res) => res.sendFile(path.join(__dirname, "admin.css")));
-app.get("/admin.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin.js")));
-app.get("/admin-login.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin-login.js")));
-app.get("/admin-mfa.js", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin-mfa.js")));
-app.use("/img/productos", express.static(path.join(__dirname, "public", "img", "productos")));
-app.use("/img", express.static(path.join(__dirname, "img")));
-
-app.get("/admin", requireAdmin, noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin.html")));
-app.get("/admin.html", requireAdmin, (_req, res) => res.redirect("/admin"));
-app.get("/admin/login", noStore, (_req, res) => res.sendFile(path.join(__dirname, "admin-login.html")));
-app.get("/admin/mfa", noStore, (req, res) => req.session?.mfaSetupRequired ? res.sendFile(path.join(__dirname, "admin-mfa.html")) : res.redirect("/admin/login"));
-app.get("/admin-login.html", (_req, res) => res.redirect("/admin/login"));
-
-app.get(
-  "/api",
-  noStore,
-  (_req, res) => res.json({ nombre: "MokaLab API", version: "1", estado: "estable", documentacion: "/api/v1/openapi.json" }),
-);
-
-app.get(
-  "/api/openapi.json",
-  noStore,
-  (_req, res) => res.sendFile(path.join(__dirname, "docs", "openapi.json")),
-);
-
-app.get(
-  "/api/salud",
-  asyncRoute(async (_req, res) => {
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({ estado: "ok", baseDeDatos: "mysql", fecha: new Date().toISOString() });
-  }),
-);
+registerFrontendRoutes(app, { rootDir: __dirname, requireAdmin, noStore });
+registerPlatformRoutes(app, { rootDir: __dirname, db: prisma, asyncRoute, noStore });
 
 app.get("/api/admin/operacion/salud", requireReportsRead, noStore, asyncRoute(async (_req, res) => {
-  const checkedAt = new Date(), dbStarted = process.hrtime.bigint();
-  await prisma.$queryRaw`SELECT 1`;
-  const databaseLatencyMs = Number(process.hrtime.bigint() - dbStarted) / 1e6;
-  const staleThreshold = new Date(checkedAt.getTime() - 15 * 60_000);
-  const [pendingNotifications, failedNotifications, staleNotifications, breachedTickets, openShifts, activePauses, lots, migrations] = await Promise.all([
-    prisma.notificationDelivery.count({ where: { status: "PENDING" } }),
-    prisma.notificationDelivery.count({ where: { status: "FAILED" } }),
-    prisma.notificationDelivery.count({ where: { status: "PROCESSING", lastAttemptAt: { lt: staleThreshold } } }),
-    prisma.supportTicket.count({ where: { status: { notIn: ["RESOLVED", "CLOSED"] }, slaDueAt: { lt: checkedAt } } }),
-    prisma.cashShift.count({ where: { status: "OPEN" } }),
-    prisma.operationalPause.count({ where: { endedAt: null, startsAt: { lte: checkedAt }, OR: [{ endsAt: null }, { endsAt: { gt: checkedAt } }] } }),
-    prisma.inventoryLot.findMany({ select: { quantityOnHand: true, reservedQuantity: true } }),
-    prisma.$queryRaw`SELECT COUNT(*) AS total FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`,
-  ]);
-  const inventoryExceptions = lots.filter((lot) => Number(lot.quantityOnHand) < 0 || Number(lot.reservedQuantity) < 0 || Number(lot.reservedQuantity) > Number(lot.quantityOnHand)).length;
-  const alerts = [];
-  if (failedNotifications) alerts.push({ nivel: "warning", codigo: "NOTIFICATION_FAILED", cantidad: failedNotifications });
-  if (staleNotifications) alerts.push({ nivel: "critical", codigo: "NOTIFICATION_STALE", cantidad: staleNotifications });
-  if (breachedTickets) alerts.push({ nivel: "warning", codigo: "SUPPORT_SLA_BREACHED", cantidad: breachedTickets });
-  if (inventoryExceptions) alerts.push({ nivel: "critical", codigo: "INVENTORY_INVARIANT", cantidad: inventoryExceptions });
-  if (databaseLatencyMs > 250) alerts.push({ nivel: "warning", codigo: "DATABASE_LATENCY", cantidad: Number(databaseLatencyMs.toFixed(2)) });
-  const memory = process.memoryUsage();
-  res.json({ estado: alerts.some((alert) => alert.nivel === "critical") ? "critical" : alerts.length ? "warning" : "ok", revisadoEn: checkedAt.toISOString(), aplicacion: { uptimeSegundos: Math.round(process.uptime()), solicitudes: operationalMetrics.requests, errores5xx: operationalMetrics.errors, promedioMs: operationalMetrics.requests ? Number((operationalMetrics.totalDurationMs / operationalMetrics.requests).toFixed(2)) : 0, estadosHttp: operationalMetrics.status, memoriaMb: Number((memory.rss / 1024 / 1024).toFixed(2)) }, baseDeDatos: { motor: "mysql", latenciaMs: Number(databaseLatencyMs.toFixed(2)), migracionesAplicadas: Number(migrations[0]?.total || 0) }, colas: { pendientes: pendingNotifications, fallidas: failedNotifications, bloqueadas: staleNotifications }, operacion: { ticketsSlaVencido: breachedTickets, turnosCajaAbiertos: openShifts, pausasActivas: activePauses, excepcionesInventario: inventoryExceptions }, alertas: alerts });
+  res.json(await buildOperationalHealth(prisma, operationalMetrics));
 }));
 
 app.post(
@@ -5637,21 +5577,7 @@ app.use((error, _req, res, _next) => {
 
 let httpServer;
 
-function validateRuntimeConfiguration() {
-  emailTransportConfiguration(process.env, { isProduction });
-  if (!isProduction) return;
-  const secret = String(process.env.SESSION_SECRET || "");
-  if (secret.length < 32 || secret === "development-only-session-secret" || /^change_/i.test(secret)) throw new Error("SESSION_SECRET debe ser único y tener al menos 32 caracteres en producción.");
-  let appBaseUrl;
-  try { appBaseUrl = new URL(String(process.env.APP_BASE_URL || "")); }
-  catch { throw new Error("APP_BASE_URL debe ser una URL HTTPS válida en producción."); }
-  if (appBaseUrl.protocol !== "https:") throw new Error("APP_BASE_URL debe usar HTTPS en producción.");
-  if (!process.env.DATABASE_URL && !(process.env.DATABASE_HOST && process.env.DATABASE_USER && process.env.DATABASE_PASSWORD && process.env.DATABASE_NAME)) throw new Error("La conexión MySQL de producción no está completa.");
-  if (String(process.env.NOTIFICATION_EMAIL_MODE || "disabled").toLowerCase() === "log") throw new Error("NOTIFICATION_EMAIL_MODE=log no puede usarse en producción.");
-}
-
 export async function startServer() {
-  validateRuntimeConfiguration();
   await prisma.$queryRaw`SELECT 1`;
   await sessionStore.onReady();
   await refreshAutomaticFeatured();

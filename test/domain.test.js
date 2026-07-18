@@ -30,6 +30,8 @@ import { rankAutomaticallyFeatured } from "../src/catalog/popularity.js";
 import { rateLimitFingerprint } from "../src/security/rate-limit.js";
 import { detectImageMime, extensionForImageMime, verifyImageUpload } from "../src/security/image-upload.js";
 import { securityHeaders, trustedProxyHops } from "../src/security/http-hardening.js";
+import { runtimeConfiguration } from "../src/config/runtime.js";
+import { buildOperationalHealth } from "../src/operations/health-report.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -324,6 +326,45 @@ test("construye cabeceras de producción y limita la confianza en proxies", () =
   assert.match(headers.get("Strict-Transport-Security"), /max-age=31536000/);
   assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "2" }), 2);
   assert.equal(trustedProxyHops({ TRUST_PROXY_HOPS: "invalid" }), 0);
+});
+
+test("rechaza configuraciones inseguras antes de arrancar producción", () => {
+  assert.deepEqual(runtimeConfiguration({ PORT: "0", REQUEST_LOG_MODE: "off", NOTIFICATION_EMAIL_MODE: "disabled" }), {
+    isProduction: false,
+    port: 0,
+    requestLogMode: "off",
+  });
+  assert.throws(() => runtimeConfiguration({ PORT: "70000", NOTIFICATION_EMAIL_MODE: "disabled" }), /PORT/);
+  assert.throws(() => runtimeConfiguration({ REQUEST_LOG_MODE: "verbose", NOTIFICATION_EMAIL_MODE: "disabled" }), /REQUEST_LOG_MODE/);
+  assert.throws(() => runtimeConfiguration({ NODE_ENV: "production", NOTIFICATION_EMAIL_MODE: "disabled", SESSION_SECRET: "corta" }), /SESSION_SECRET/);
+  const base = {
+    NODE_ENV: "production",
+    NOTIFICATION_EMAIL_MODE: "disabled",
+    SESSION_SECRET: "a-secure-and-environment-specific-secret-123",
+    DATABASE_URL: "mysql://app:secret@db/mokka",
+  };
+  assert.throws(() => runtimeConfiguration({ ...base, APP_BASE_URL: "http://mokka.test" }), /HTTPS/);
+  assert.equal(runtimeConfiguration({ ...base, APP_BASE_URL: "https://mokka.test" }).isProduction, true);
+});
+
+test("detecta alertas críticas en el estado operativo", async () => {
+  const db = {
+    $queryRaw: async (strings) => String(strings[0]).includes("COUNT") ? [{ total: 32n }] : [{ ok: 1 }],
+    notificationDelivery: { count: async ({ where }) => where.status === "FAILED" ? 2 : where.status === "PROCESSING" ? 1 : 4 },
+    supportTicket: { count: async () => 3 },
+    cashShift: { count: async () => 1 },
+    operationalPause: { count: async () => 0 },
+    inventoryLot: { findMany: async () => [{ quantityOnHand: 2, reservedQuantity: 3 }] },
+  };
+  let tick = 0n;
+  const report = await buildOperationalHealth(db, { requests: 10, errors: 1, totalDurationMs: 250, status: { "2xx": 9, "5xx": 1 } }, {
+    now: new Date("2026-07-17T12:00:00.000Z"),
+    clock: () => { tick += 1_000_000n; return tick; },
+  });
+  assert.equal(report.estado, "critical");
+  assert.equal(report.baseDeDatos.migracionesAplicadas, 32);
+  assert.equal(report.operacion.excepcionesInventario, 1);
+  assert.deepEqual(report.alertas.map((alert) => alert.codigo), ["NOTIFICATION_FAILED", "NOTIFICATION_STALE", "SUPPORT_SLA_BREACHED", "INVENTORY_INVARIANT"]);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

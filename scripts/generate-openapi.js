@@ -3,9 +3,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const serverPath = path.join(root, "server.js");
 const outputPath = path.join(root, "docs", "openapi.json");
-const source = fs.readFileSync(serverPath, "utf8");
+
+function javascriptFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const target = path.join(directory, entry.name);
+    if (entry.isDirectory()) return javascriptFiles(target);
+    return entry.isFile() && entry.name.endsWith(".js") ? [target] : [];
+  });
+}
+
+const routeSources = [path.join(root, "server.js"), ...javascriptFiles(path.join(root, "src"))];
+const source = routeSources.map((file) => fs.readFileSync(file, "utf8")).join("\n");
 const routePattern = /app\.(get|post|put|delete|patch)\(\s*["'`]([^"'`]+)["'`]/g;
 const paths = {};
 let match;
