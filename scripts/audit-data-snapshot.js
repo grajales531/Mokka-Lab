@@ -41,8 +41,9 @@ const snapshot = {
   legacy: {
     productsWithLegacyLikes: products.filter((product) => product.legacyLikeCount > 0).length,
     legacyLikeSum: products.reduce((sum, product) => sum + product.legacyLikeCount, 0),
-    categoryMismatch: products
-      .filter((product) => product.categoryEntity?.name && product.categoryEntity.name !== product.category)
+    productsWithoutCategory: products.filter((product) => !product.categoryEntity).map((product) => ({ id: product.id, name: product.name })),
+    categoryProjectionDrift: products
+      .filter((product) => product.categoryEntity && product.categoryEntity.name !== product.category)
       .map((product) => ({ id: product.id, text: product.category, entity: product.categoryEntity.name })),
     featuredAutomatic: products
       .filter((product) => product.featuredAutomatic)

@@ -15,9 +15,12 @@ import { auditRecord } from "../src/governance/audit.js";
 import { createAccountToken, hashAccountToken } from "../src/identity/account-tokens.js";
 import { addressInput, profileUpdateInput } from "../src/identity/profile.js";
 import {
+  canonicalCategoryName,
+  categoryAvailableForContext,
   effectiveProductOffer,
   normalizeChannel,
   normalizeFulfillmentMode,
+  productBelongsToCategory,
   projectedProductStock,
   slugifyCategory,
 } from "../src/catalog/context.js";
@@ -245,6 +248,23 @@ test("legacy product stock projects the highest active contextual offer", () => 
     { active: false, stock: 99 },
   ]), 8);
   assert.equal(projectedProductStock([]), 0);
+});
+
+test("la categoría relacional manda sobre la proyección textual", () => {
+  const product = {
+    category: "Texto obsoleto",
+    categoryEntity: {
+      name: "Bebidas frías",
+      slug: "bebidas-frias",
+      active: true,
+      branchRules: [{ active: true }],
+    },
+  };
+  assert.equal(canonicalCategoryName(product), "Bebidas frías");
+  assert.equal(productBelongsToCategory(product, "Bebidas frías"), true);
+  assert.equal(categoryAvailableForContext(product), true);
+  assert.equal(categoryAvailableForContext({ ...product, categoryEntity: { ...product.categoryEntity, active: false } }), false);
+  assert.equal(categoryAvailableForContext({ ...product, categoryEntity: { ...product.categoryEntity, branchRules: [] } }), false);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

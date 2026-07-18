@@ -21,6 +21,7 @@ let rejectedOrderId;
 let cashShiftId;
 let posOrderId;
 let temporaryCategoryId;
+let temporaryCategoryProductId;
 let temporaryGroupId;
 let temporaryIngredientId;
 let temporaryLotId;
@@ -407,9 +408,23 @@ try {
     body: { nombre: `${marker} categoría`, slug: `${marker}-category`, descripcion: "Categoría temporal", orden: 999, activa: true },
   });
   temporaryCategoryId = temporaryCategory.id;
+  const temporaryCategoryProduct = await prisma.product.create({
+    data: {
+      name: `${marker} producto de categoría`,
+      description: "Producto inactivo para validar la proyección de categoría.",
+      price: 1,
+      image: "/img/placeholder-product.svg",
+      category: `${marker} categoría`,
+      categoryId: temporaryCategoryId,
+      active: false,
+    },
+  });
+  temporaryCategoryProductId = temporaryCategoryProduct.id;
   await admin.request(`/api/admin/categorias/${temporaryCategoryId}`, {
     method: "PUT", body: { nombre: `${marker} categoría editada`, descripcion: "Editada", orden: 998, activa: true },
   });
+  const projectedCategoryProduct = await prisma.product.findUnique({ where: { id: temporaryCategoryProductId } });
+  assert.equal(projectedCategoryProduct.category, `${marker} categoría editada`, "Renombrar una categoría debe sincronizar su proyección textual.");
   await admin.request(`/api/admin/categorias/${temporaryCategoryId}`, { method: "DELETE" });
 
   const temporaryGroup = await admin.request("/api/admin/configurador/grupos", {
@@ -519,8 +534,28 @@ try {
   assert.equal(completedPurchase.estado, "RECEIVED");
   assert.equal(completedPurchase.lineas[0].recibido, 10);
 
-  const transferBranch = await prisma.branch.create({ data: { code: `${marker}-transfer`.slice(0, 50), name: "Sucursal temporal de prueba", addressLine1: "Entorno automatizado", city: "Mérida", state: "Yucatán", postalCode: "00000", active: true } });
+  const transferBranch = await admin.request("/api/admin/sucursales", {
+    method: "POST", expected: 201,
+    body: {
+      codigo: `${marker}-transfer`.slice(0, 50),
+      nombre: "Sucursal temporal de prueba",
+      direccion: "Entorno automatizado",
+      ciudad: "Mérida",
+      estado: "Yucatán",
+      codigoPostal: "00000",
+      activa: true,
+      canales: [{ canal: "WEB", modalidad: "PICKUP", habilitado: true, preparacionMinutos: 35 }],
+    },
+  });
   temporaryTransferBranchId = transferBranch.id;
+  const [temporaryBranchRules, activeCategoryCount, temporaryBranchOffers, activeProductCount] = await Promise.all([
+    prisma.categoryBranchRule.count({ where: { branchId: temporaryTransferBranchId, active: true } }),
+    prisma.category.count({ where: { active: true } }),
+    prisma.branchProductOffer.count({ where: { branchId: temporaryTransferBranchId, channel: "WEB", active: true, stock: 0 } }),
+    prisma.product.count({ where: { active: true } }),
+  ]);
+  assert.equal(temporaryBranchRules, activeCategoryCount, "Una sucursal nueva debe heredar todas las categorías activas.");
+  assert.equal(temporaryBranchOffers, activeProductCount, "Una sucursal nueva debe iniciar ofertas WEB explícitas con stock cero.");
   const dispatchKey = `${marker}-transfer-out`;
   const dispatchedTransfer = await admin.request("/api/admin/inventario/transferencias", { method: "POST", expected: 201, headers: { "Idempotency-Key": dispatchKey }, body: { sucursalOrigenId: adminBranch.id, sucursalDestinoId: temporaryTransferBranchId, motivo: "Transferencia automatizada entre sucursales", claveIdempotencia: dispatchKey, lineas: [{ loteId: temporaryLotId, cantidad: 1.5 }] } });
   temporaryInventoryTransferId = dispatchedTransfer.id;
@@ -876,6 +911,7 @@ try {
     await prisma.modifierGroup.deleteMany({ where: { id: temporaryGroupId } });
   }
   if (temporaryCategoryId) {
+    if (temporaryCategoryProductId) await prisma.product.deleteMany({ where: { id: temporaryCategoryProductId } });
     await prisma.categoryBranchRule.deleteMany({ where: { categoryId: temporaryCategoryId } });
     await prisma.category.deleteMany({ where: { id: temporaryCategoryId } });
   }

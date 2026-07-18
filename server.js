@@ -41,9 +41,12 @@ import { buildSalesReport, reconcileCash } from "./src/analytics/report.js";
 import { consumeRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateRecoveryCodes, generateTotpSecret, hashRecoveryCode, totpAuthUri, verifyTotp } from "./src/security/totp.js";
 import {
   branchPaused,
+  canonicalCategoryName,
+  categoryAvailableForContext,
   effectiveProductOffer,
   normalizeChannel,
   normalizeFulfillmentMode,
+  productBelongsToCategory,
   slugifyCategory,
 } from "./src/catalog/context.js";
 import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
@@ -316,7 +319,7 @@ function productDto(product) {
     }))))
     : null;
   const ingredientAvailable = recipeCapacity === null || recipeCapacity > 0;
-  const available = effective.available && ingredientAvailable;
+  const available = effective.available && ingredientAvailable && categoryAvailableForContext(product);
   const effectiveStock = recipeCapacity === null ? effective.stock : Math.min(effective.stock, recipeCapacity);
   return {
     id: product.id,
@@ -324,7 +327,7 @@ function productDto(product) {
     descripcion: product.description,
     precio: effective.price,
     imagen: product.image,
-    categoria: product.categoryEntity?.name || product.category,
+    categoria: canonicalCategoryName(product),
     categoriaId: product.categoryId || null,
     destacado: Boolean(product.featuredManual || product.featuredAutomatic),
     destacadoManual: Boolean(product.featuredManual),
@@ -383,7 +386,9 @@ function productInclude(userId, context = {}) {
     _count: { select: { likes: true } },
     likes: userId ? { where: { userId }, select: { userId: true } } : false,
     favorites: userId ? { where: { userId }, select: { userId: true } } : false,
-    categoryEntity: true,
+    categoryEntity: context.branchId
+      ? { include: { branchRules: { where: { branchId: context.branchId }, take: 1 } } }
+      : true,
     branchOffers: context.branchId
       ? { where: { branchId: context.branchId, channel: context.channel || "WEB" }, take: 1 }
       : false,
@@ -445,7 +450,10 @@ async function resolveCatalogContext(input = {}) {
 async function getCatalog(userId, includeArchived = false, input = {}) {
   const context = await resolveCatalogContext(input);
   const products = await prisma.product.findMany({
-    where: includeArchived ? {} : { active: true },
+    where: includeArchived ? {} : {
+      active: true,
+      categoryEntity: { is: { active: true, branchRules: { some: { branchId: context.branchId, active: true } } } },
+    },
     include: productInclude(userId, context),
     orderBy: { id: "asc" },
   });
@@ -696,7 +704,7 @@ async function ensureCart(userId) {
 }
 
 const cartInclude = {
-  product: true,
+  product: { include: { categoryEntity: true } },
   variant: true,
   modifiers: {
     include: { option: { include: { group: true } } },
@@ -715,7 +723,7 @@ function cartItemDto(item) {
     descuento: item.discountPercent,
     precioFinal: Number(item.finalPrice),
     imagen: item.product.image,
-    categoria: item.product.category,
+    categoria: canonicalCategoryName(item.product),
     cantidad: item.quantity,
     variante: item.variant ? {
       id: item.variant.id,
@@ -852,7 +860,7 @@ async function prepareRepeatedOrder(order, userId) {
       const extra = historicalExtra.productId ? productsById.get(historicalExtra.productId) : null;
       const extraCurrent = extra ? productDto(extra) : null;
       const isAllowed = !allowedExtraIds.size || allowedExtraIds.has(historicalExtra.productId);
-      if (extra && extra.category === "Extras" && extraCurrent.disponible && isAllowed) extras.push(extra);
+      if (extra && productBelongsToCategory(extra, "extras") && extraCurrent.disponible && isAllowed) extras.push(extra);
       else warnings.push(`El extra "${historicalExtra.name}" de "${historical.name}" ya no estÃ¡ disponible y fue retirado.`);
     }
 
@@ -2467,7 +2475,11 @@ app.get(
   asyncRoute(async (req, res) => {
     const context = await resolveCatalogContext(req.query);
     const product = await prisma.product.findFirst({
-      where: { id: parseId(req.params.id), active: true },
+      where: {
+        id: parseId(req.params.id),
+        active: true,
+        categoryEntity: { is: { active: true, branchRules: { some: { branchId: context.branchId, active: true } } } },
+      },
       include: productInclude(req.session?.userId, context),
     });
     if (!product) return res.status(404).json({ error: "Producto no encontrado." });
@@ -2481,7 +2493,11 @@ app.get(
     const id = parseId(req.params.id);
     const context = await resolveCatalogContext(req.query);
     const product = await prisma.product.findFirst({
-      where: { id, active: true },
+      where: {
+        id,
+        active: true,
+        categoryEntity: { is: { active: true, branchRules: { some: { branchId: context.branchId, active: true } } } },
+      },
       include: {
         ...productInclude(req.session?.userId, context),
         suggestionsFrom: {
@@ -2496,10 +2512,13 @@ app.get(
     if (!product) return res.status(404).json({ error: "Producto principal no encontrado." });
     const suggestions = product.suggestionsFrom.map((entry) => productDto(entry.suggested));
     let extras = product.allowedExtrasFrom.map((entry) => productDto(entry.extra));
-    if (!extras.length && product.category !== "Extras") {
+    if (!extras.length && !productBelongsToCategory(product, "extras")) {
       extras = (
         await prisma.product.findMany({
-          where: { active: true, category: "Extras" },
+          where: {
+            active: true,
+            categoryEntity: { is: { slug: "extras", active: true, branchRules: { some: { branchId: context.branchId, active: true } } } },
+          },
           include: productInclude(req.session?.userId, context),
         })
       ).map(productDto);
@@ -2558,7 +2577,10 @@ app.post(
     const cart = await ensureCart(req.session.userId);
     const products = await prisma.product.findMany({
       where: { id: { in: ids }, active: true },
-      include: { branchOffers: { where: { branchId: cart.branchId, channel: cart.channel }, take: 1 } },
+      include: {
+        categoryEntity: true,
+        branchOffers: { where: { branchId: cart.branchId, channel: cart.channel }, take: 1 },
+      },
     });
     const byId = new Map(products.map((product) => [product.id, product]));
     const main = byId.get(productId);
@@ -2570,7 +2592,7 @@ app.post(
     for (const id of extraIds) {
       const extra = byId.get(id);
       if (!extra) return res.status(404).json({ error: `El extra ${id} no existe.` });
-      if (extra.category !== "Extras") return res.status(400).json({ error: `${extra.name} no es un extra.` });
+      if (!productBelongsToCategory(extra, "extras")) return res.status(400).json({ error: `${extra.name} no es un extra.` });
     }
 
     const existingCartItems = await prisma.cartItem.findMany({ where: { cartId: cart.id }, include: { extras: true } });
@@ -2581,7 +2603,10 @@ app.post(
     for (const [selectedId, quantity] of stockNeeds) {
       const selectedProduct = byId.get(selectedId) || await prisma.product.findUnique({
         where: { id: selectedId },
-        include: { branchOffers: { where: { branchId: cart.branchId, channel: cart.channel }, take: 1 } },
+        include: {
+          categoryEntity: true,
+          branchOffers: { where: { branchId: cart.branchId, channel: cart.channel }, take: 1 },
+        },
       });
       const effective = selectedProduct ? effectiveProductOffer(selectedProduct) : null;
       if (!selectedProduct || !effective.available || effective.stock < quantity) {
@@ -3650,6 +3675,21 @@ app.post(
           channels: relations.channels ? { create: relations.channels } : undefined,
         },
       });
+      const [categories, products] = await Promise.all([
+        tx.category.findMany({ where: { active: true }, select: { id: true, sortOrder: true } }),
+        tx.product.findMany({ where: { active: true }, select: { id: true } }),
+      ]);
+      if (categories.length) {
+        await tx.categoryBranchRule.createMany({
+          data: categories.map((category) => ({ branchId: created.id, categoryId: category.id, active: true, sortOrder: category.sortOrder })),
+        });
+      }
+      const enabledChannels = [...new Set((relations.channels || []).filter((entry) => entry.enabled).map((entry) => entry.channel))];
+      if (products.length && enabledChannels.length) {
+        await tx.branchProductOffer.createMany({
+          data: products.flatMap((product) => enabledChannels.map((channel) => ({ branchId: created.id, productId: product.id, channel, active: true, stock: 0 }))),
+        });
+      }
       await recordAudit(tx, req, { action: "BRANCH_CREATED", entityType: "Branch", entityId: created.id, metadata: { code: created.code } });
       return created;
     });
@@ -4088,6 +4128,7 @@ app.put(
     const data = categoryInput(req.body, current);
     await prisma.$transaction(async (tx) => {
       await tx.category.update({ where: { id }, data });
+      await tx.product.updateMany({ where: { categoryId: id }, data: { category: data.name } });
       await tx.categoryBranchRule.updateMany({ where: { categoryId: id }, data: { active: data.active, sortOrder: data.sortOrder } });
       await recordAudit(tx, req, { action: "CATEGORY_UPDATED", entityType: "Category", entityId: id });
     });

@@ -87,8 +87,20 @@ async function seedUsers() {
 
 async function seedProducts() {
   const products = await readJsonIfPresent("productos.json");
+  const categories = new Map();
+
+  for (const name of [...new Set(products.map((product) => product.categoria || "Otros"))]) {
+    const category = await prisma.category.upsert({
+      where: { slug: slugify(name) },
+      update: { name, active: true },
+      create: { slug: slugify(name), name, active: true },
+    });
+    categories.set(name, category.id);
+  }
 
   for (const product of products) {
+    const categoryName = product.categoria || "Otros";
+    const categoryId = categories.get(categoryName);
     await prisma.product.upsert({
       where: { id: Number(product.id) },
       update: {
@@ -96,7 +108,8 @@ async function seedProducts() {
         description: product.descripcion || "",
         price: Number(product.precio || 0),
         image: product.imagen || "img/default.svg",
-        category: product.categoria || "Otros",
+        category: categoryName,
+        categoryId,
         featuredManual: Boolean(product.destacado),
         discountPercent: Number(product.descuento || 0),
         stock: Number(product.stock || 0),
@@ -110,7 +123,8 @@ async function seedProducts() {
         description: product.descripcion || "",
         price: Number(product.precio || 0),
         image: product.imagen || "img/default.svg",
-        category: product.categoria || "Otros",
+        category: categoryName,
+        categoryId,
         featuredManual: Boolean(product.destacado),
         discountPercent: Number(product.descuento || 0),
         stock: Number(product.stock || 0),

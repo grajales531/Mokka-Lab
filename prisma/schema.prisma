@@ -420,8 +420,9 @@ model Product {
   description        String                 @db.Text
   price              Decimal                @db.Decimal(10, 2)
   image              String                 @db.Text
+  // Compatibility projection. Category is authoritative through categoryId/categoryEntity.
   category           String                 @db.VarChar(100)
-  categoryId         Int?
+  categoryId         Int
   featuredManual     Boolean                @default(false)
   featuredAutomatic  Boolean                @default(false)
   legacyLikeCount    Int                    @default(0)
@@ -443,7 +444,7 @@ model Product {
   suggestionsTo      ProductSuggestion[]    @relation("SuggestionTarget")
   allowedExtrasFrom  ProductAllowedExtra[]  @relation("AllowedExtraSource")
   allowedExtrasTo    ProductAllowedExtra[]  @relation("AllowedExtraTarget")
-  categoryEntity     Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryEntity     Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   stationAssignments ProductStationRule[]
   recipeVersions     RecipeVersion[]
   branchOffers       BranchProductOffer[]

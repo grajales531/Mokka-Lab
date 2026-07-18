@@ -46,6 +46,21 @@ export function projectedProductStock(offers = []) {
     .reduce((maximum, offer) => Math.max(maximum, Number(offer.stock) || 0), 0);
 }
 
+export function canonicalCategoryName(product) {
+  return product.categoryEntity?.name || product.category || "Otros";
+}
+
+export function productBelongsToCategory(product, categorySlug) {
+  return String(product.categoryEntity?.slug || slugifyCategory(product.category)) === slugifyCategory(categorySlug);
+}
+
+export function categoryAvailableForContext(product) {
+  const category = product.categoryEntity;
+  if (!category?.active) return false;
+  if (!Array.isArray(category.branchRules)) return true;
+  return Boolean(category.branchRules[0]?.active);
+}
+
 export function branchPaused(branch, now = new Date()) {
   return Boolean(branch.pausedUntil && new Date(branch.pausedUntil) > now);
 }
