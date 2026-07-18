@@ -425,7 +425,8 @@ model Product {
   categoryId         Int
   featuredManual     Boolean                @default(false)
   featuredAutomatic  Boolean                @default(false)
-  legacyLikeCount    Int                    @default(0)
+  featuredAutomaticCalculatedAt DateTime?
+  popularityBaseline Int                    @default(0)
   discountPercent    Int                    @default(0) @db.UnsignedTinyInt
   // Compatibility projection. Sellable stock lives in BranchProductOffer.
   stock              Int                    @default(0)

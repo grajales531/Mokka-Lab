@@ -51,6 +51,7 @@ import {
 } from "./src/catalog/context.js";
 import { syncLegacyProductStockProjection } from "./src/catalog/stock.js";
 import { authoritativeAddonGroups, authoritativeAddonIds, syncDefaultAddonGroup, validateAddonSelection } from "./src/catalog/addons.js";
+import { rankAutomaticallyFeatured } from "./src/catalog/popularity.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -334,6 +335,8 @@ function productDto(product) {
     destacado: Boolean(product.featuredManual || product.featuredAutomatic),
     destacadoManual: Boolean(product.featuredManual),
     destacadoAutomatico: Boolean(product.featuredAutomatic),
+    destacadoCalculadoEn: product.featuredAutomaticCalculatedAt || null,
+    popularidadHistorica: Number(product.popularityBaseline || 0),
     descuento: product.discountPercent,
     stock: available ? effectiveStock : 0,
     activo: product.active,
@@ -385,7 +388,7 @@ function productDto(product) {
         precioAlternativo: item.priceOverride === null || item.priceOverride === undefined ? null : Number(item.priceOverride),
       })),
     })),
-    likes: Number(product.legacyLikeCount || 0) + relationLikeCount,
+    likes: relationLikeCount,
     likedByMe: Boolean(product.likes?.length),
     favoritedByMe: Boolean(product.favorites?.length),
     resenas: reviews,
@@ -700,16 +703,12 @@ async function refreshAutomaticFeatured() {
     where: { active: true, branchOffers: { some: { active: true, stock: { gt: 0 } } } },
     include: { _count: { select: { likes: true } } },
   });
-  const selectedIds = products
-    .map((product) => ({ id: product.id, score: product.legacyLikeCount + product._count.likes }))
-    .filter((product) => product.score > 0)
-    .sort((a, b) => b.score - a.score || a.id - b.id)
-    .slice(0, 5)
-    .map((product) => product.id);
+  const selectedIds = rankAutomaticallyFeatured(products, 5).map((product) => product.id);
+  const calculatedAt = new Date();
 
   await prisma.$transaction([
-    prisma.product.updateMany({ data: { featuredAutomatic: false } }),
-    prisma.product.updateMany({ where: { id: { in: selectedIds } }, data: { featuredAutomatic: true } }),
+    prisma.product.updateMany({ data: { featuredAutomatic: false, featuredAutomaticCalculatedAt: calculatedAt } }),
+    prisma.product.updateMany({ where: { id: { in: selectedIds } }, data: { featuredAutomatic: true, featuredAutomaticCalculatedAt: calculatedAt } }),
   ]);
 }
 
@@ -5565,7 +5564,7 @@ app.post(
     else await prisma.productLike.create({ data: { productId, userId: req.session.userId } });
     await refreshAutomaticFeatured();
     const count = await prisma.productLike.count({ where: { productId } });
-    res.json({ success: true, liked: !existing, likes: product.legacyLikeCount + count });
+    res.json({ success: true, liked: !existing, likes: count });
   }),
 );
 

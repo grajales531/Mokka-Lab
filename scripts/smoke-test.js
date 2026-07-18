@@ -112,6 +112,7 @@ try {
   assert.ok(categories.length > 0, "Se necesita al menos una categoría publicada.");
 
   const catalog = await customer.request(`/api/productos?sucursal=${branch.codigo}&canal=WEB&modalidad=PICKUP`);
+  assert.ok(catalog.filter((product) => product.destacadoAutomatico).every((product) => product.destacadoCalculadoEn), "Todo destacado automático debe registrar cuándo fue calculado.");
   const available = catalog.find((product) => product.stock > 0 && product.categoria !== "Extras" && product.variantes?.length && product.gruposModificadores?.length)
     || catalog.find((product) => product.stock > 0 && product.categoria !== "Extras");
   assert.ok(available, "Se necesita al menos un producto disponible para la prueba.");
@@ -220,6 +221,8 @@ try {
   const likeOff = await customer.request(`/api/productos/${available.id}/like`, { method: "POST" });
   assert.equal(likeOn.liked, true);
   assert.equal(likeOff.liked, false);
+  assert.equal(likeOn.likes, available.likes + 1, "El contador público debe incluir sólo likes reales.");
+  assert.equal(likeOff.likes, available.likes, "Quitar el like debe restaurar el contador real.");
 
   await customer.request(`/api/productos/${available.id}/resenas`, {
     method: "POST",

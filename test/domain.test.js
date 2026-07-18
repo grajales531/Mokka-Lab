@@ -26,6 +26,7 @@ import {
 } from "../src/catalog/context.js";
 import { MODIFIER_GROUPS, PRODUCT_VARIANTS } from "../src/catalog/default-configuration.js";
 import { authoritativeAddonIds, validateAddonSelection } from "../src/catalog/addons.js";
+import { rankAutomaticallyFeatured } from "../src/catalog/popularity.js";
 import { capacityWindow, isServiceTimeOpen, resolveRequestedServiceTime } from "../src/domain/fulfillment.js";
 import { fullRefundItems, paymentProviderForMethod, paymentStatusAfterRefund, validateRefundAmount } from "../src/payments/ledger.js";
 import { createMercadoPagoGateway, mapMercadoPagoPaymentStatus, mercadoPagoConfiguration, mercadoPagoExternalReference, validateMercadoPagoPayment } from "../src/payments/mercado-pago.js";
@@ -286,6 +287,16 @@ test("valida complementos vendibles con los límites del grupo autoritativo", ()
   assert.equal(validateAddonSelection(product, []).valid, false);
   assert.equal(validateAddonSelection(product, [25]).valid, true);
   assert.equal(validateAddonSelection(product, [25, 26, 99]).valid, false);
+});
+
+test("clasifica destacados con likes reales y una base histórica explícita", () => {
+  const ranking = rankAutomaticallyFeatured([
+    { id: 3, popularityBaseline: 1, _count: { likes: 1 } },
+    { id: 2, popularityBaseline: 0, _count: { likes: 2 } },
+    { id: 1, popularityBaseline: 0, _count: { likes: 0 } },
+  ]);
+  assert.deepEqual(ranking.map((entry) => entry.id), [2, 3]);
+  assert.deepEqual(ranking.map((entry) => entry.score), [2, 2]);
 });
 
 test("calcula variantes y modificadores sin duplicar grupos configurados", () => {

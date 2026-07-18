@@ -82,3 +82,28 @@ La nueva fuente autoritativa para complementos vendibles es `ProductAddonGroup` 
 - Smoke test MySQL/API aprobado, incluida publicación agrupada y rechazo de un extra fuera del grupo.
 - Auditoría de datos: 15 productos agrupados, 15 enlaces de grupo y 0 divergencias contra los 30 vínculos compatibles.
 - 30 migraciones aplicadas correctamente en MySQL.
+
+## Likes, popularidad y destacados
+
+Fecha de cierre de la fase: 17 de julio de 2026.
+
+### Decisión
+
+`ProductLike` es la única fuente de likes visibles y cada registro exige un usuario, por lo que una persona sólo puede dar un like por producto. Los cinco conteos importados del JSON no tenían identidad verificable; convertirlos en `ProductLike` habría inventado usuarios y atribuciones. Se conservaron de forma honesta como `popularityBaseline`, una base histórica separada que puede influir en el ranking pero nunca se presenta como likes actuales.
+
+`featuredAutomatic` continúa como caché controlada porque permite ordenar el catálogo sin agregar conteos en cada lectura. Ahora cada recálculo escribe `featuredAutomaticCalculatedAt`, usa un desempate estable y ninguna ruta distinta al recalculador lo activa.
+
+### Cambios realizados
+
+- La migración `20260718050000_consolidate_product_popularity` copia los valores históricos a `popularityBaseline` y elimina `legacyLikeCount`.
+- El contador público y la respuesta del botón like incluyen exclusivamente relaciones `ProductLike`.
+- El ranking suma likes reales y base histórica; ante empate prioriza más likes reales y después el identificador menor para que sea determinista.
+- Cada recálculo marca todos los productos con la misma fecha y actualiza los cinco primeros disponibles.
+- El sembrado conserva la base histórica sin tocar los likes relacionales de usuarios.
+
+### Evidencia
+
+- 32 pruebas unitarias aprobadas, incluido el desempate entre dos productos con la misma puntuación.
+- Smoke test MySQL/API aprobado, incluida la suma/resta exacta de un like real.
+- Auditoría de datos: 1 like real, base histórica total 5 y 0 destacados sin fecha de cálculo.
+- 31 migraciones aplicadas correctamente en MySQL.

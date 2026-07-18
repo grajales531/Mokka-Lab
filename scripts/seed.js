@@ -114,7 +114,7 @@ async function seedProducts() {
         featuredManual: Boolean(product.destacado),
         discountPercent: Number(product.descuento || 0),
         stock: Number(product.stock || 0),
-        legacyLikeCount: Number(product.likes || 0),
+        popularityBaseline: Number(product.likes || 0),
         active: true,
         archivedAt: null,
       },
@@ -129,7 +129,7 @@ async function seedProducts() {
         featuredManual: Boolean(product.destacado),
         discountPercent: Number(product.descuento || 0),
         stock: Number(product.stock || 0),
-        legacyLikeCount: Number(product.likes || 0),
+        popularityBaseline: Number(product.likes || 0),
       },
     });
   }

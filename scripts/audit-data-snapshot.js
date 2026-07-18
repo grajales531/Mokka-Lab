@@ -21,8 +21,9 @@ const products = await prisma.product.findMany({
     category: true,
     categoryEntity: { select: { name: true } },
     stock: true,
-    legacyLikeCount: true,
+    popularityBaseline: true,
     featuredAutomatic: true,
+    featuredAutomaticCalculatedAt: true,
     allowedExtrasFrom: { select: { extraId: true } },
     _count: {
       select: {
@@ -41,9 +42,9 @@ const products = await prisma.product.findMany({
 const snapshot = {
   generatedAt: new Date().toISOString(),
   counts,
-  legacy: {
-    productsWithLegacyLikes: products.filter((product) => product.legacyLikeCount > 0).length,
-    legacyLikeSum: products.reduce((sum, product) => sum + product.legacyLikeCount, 0),
+  dataIntegrity: {
+    productsWithHistoricalPopularity: products.filter((product) => product.popularityBaseline > 0).length,
+    historicalPopularitySum: products.reduce((sum, product) => sum + product.popularityBaseline, 0),
     productsWithoutCategory: products.filter((product) => !product.categoryEntity).map((product) => ({ id: product.id, name: product.name })),
     categoryProjectionDrift: products
       .filter((product) => product.categoryEntity && product.categoryEntity.name !== product.category)
@@ -53,8 +54,11 @@ const snapshot = {
       .map((product) => ({
         id: product.id,
         name: product.name,
-        totalLikes: product.legacyLikeCount + product._count.likes,
+        realLikes: product._count.likes,
+        historicalBaseline: product.popularityBaseline,
+        calculatedAt: product.featuredAutomaticCalculatedAt,
       })),
+    featuredWithoutCalculationTimestamp: products.filter((product) => product.featuredAutomatic && !product.featuredAutomaticCalculatedAt).length,
     productsWithAllowedExtras: products.filter((product) => product._count.allowedExtrasFrom > 0).length,
     allowedExtraLinks: products.reduce((sum, product) => sum + product._count.allowedExtrasFrom, 0),
     productsWithAddonGroups: products.filter((product) => product._count.addonGroups > 0).length,
