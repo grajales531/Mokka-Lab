@@ -15,7 +15,7 @@ Antigravity implementará exclusivamente una integración de CI reproducible en 
 ### Alcance de la implementación
 
 1. Crear `.github/workflows/ci.yml` para `push` y `pull_request`.
-2. Usar Node.js 20 y un servicio MySQL 8.4 aislado para CI.
+2. Usar Node.js 24 y un servicio MySQL 8.4 aislado para CI. Node 24 es necesario porque Prisma genera el cliente TypeScript que la aplicación importa en ejecución.
 3. Definir sólo valores de prueba efímeros: base de datos, sesión larga de prueba, administrador de prueba, correo en modo `log` y Mercado Pago deshabilitado. No leer ni reutilizar `.env` ni secretos locales.
 4. Ejecutar migraciones Prisma y seed antes de las pruebas.
 5. Ejecutar, como puerta mínima, `npm ci`, `npm run check`, `npm test`, `npm run test:a11y`, `npm run test:ui`, `npm run test:frontend`, `npm run test:api-docs`, `npm run test:mfa`, `npm run test:smoke`, `npm run test:load` y `npm run audit:data`.
