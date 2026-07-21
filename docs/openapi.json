@@ -1,0 +1,5395 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MokaLab API",
+    "version": "1.0.0",
+    "description": "Inventario versionado generado desde las rutas Express. Los contratos de negocio y autorización se documentan en el plan maestro y la auditoría de casos de uso."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "mokka_lab_session"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1": {
+      "get": {
+        "operationId": "get_api_v1",
+        "summary": "GET /api",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api"
+      }
+    },
+    "/api/v1/admin/auditoria": {
+      "get": {
+        "operationId": "get_api_v1_admin_auditoria",
+        "summary": "GET /api/admin/auditoria",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/auditoria"
+      }
+    },
+    "/api/v1/admin/caja": {
+      "get": {
+        "operationId": "get_api_v1_admin_caja",
+        "summary": "GET /api/admin/caja",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/caja"
+      }
+    },
+    "/api/v1/admin/caja/{id}/cerrar": {
+      "post": {
+        "operationId": "post_api_v1_admin_caja_id_cerrar",
+        "summary": "POST /api/admin/caja/:id/cerrar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/caja/:id/cerrar"
+      }
+    },
+    "/api/v1/admin/caja/{id}/movimientos": {
+      "post": {
+        "operationId": "post_api_v1_admin_caja_id_movimientos",
+        "summary": "POST /api/admin/caja/:id/movimientos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/caja/:id/movimientos"
+      }
+    },
+    "/api/v1/admin/caja/abrir": {
+      "post": {
+        "operationId": "post_api_v1_admin_caja_abrir",
+        "summary": "POST /api/admin/caja/abrir",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/caja/abrir"
+      }
+    },
+    "/api/v1/admin/categorias": {
+      "get": {
+        "operationId": "get_api_v1_admin_categorias",
+        "summary": "GET /api/admin/categorias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/categorias"
+      },
+      "post": {
+        "operationId": "post_api_v1_admin_categorias",
+        "summary": "POST /api/admin/categorias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/categorias"
+      }
+    },
+    "/api/v1/admin/categorias/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_categorias_id",
+        "summary": "PUT /api/admin/categorias/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/categorias/:id"
+      },
+      "delete": {
+        "operationId": "delete_api_v1_admin_categorias_id",
+        "summary": "DELETE /api/admin/categorias/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/categorias/:id"
+      }
+    },
+    "/api/v1/admin/compras": {
+      "get": {
+        "operationId": "get_api_v1_admin_compras",
+        "summary": "GET /api/admin/compras",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/compras"
+      }
+    },
+    "/api/v1/admin/compras/ordenes": {
+      "post": {
+        "operationId": "post_api_v1_admin_compras_ordenes",
+        "summary": "POST /api/admin/compras/ordenes",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/compras/ordenes"
+      }
+    },
+    "/api/v1/admin/compras/ordenes/{id}/aprobar": {
+      "post": {
+        "operationId": "post_api_v1_admin_compras_ordenes_id_aprobar",
+        "summary": "POST /api/admin/compras/ordenes/:id/aprobar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/compras/ordenes/:id/aprobar"
+      }
+    },
+    "/api/v1/admin/compras/ordenes/{id}/recibir": {
+      "post": {
+        "operationId": "post_api_v1_admin_compras_ordenes_id_recibir",
+        "summary": "POST /api/admin/compras/ordenes/:id/recibir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/compras/ordenes/:id/recibir"
+      }
+    },
+    "/api/v1/admin/compras/proveedores": {
+      "post": {
+        "operationId": "post_api_v1_admin_compras_proveedores",
+        "summary": "POST /api/admin/compras/proveedores",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/compras/proveedores"
+      }
+    },
+    "/api/v1/admin/configuracion-comercial": {
+      "get": {
+        "operationId": "get_api_v1_admin_configuracion_comercial",
+        "summary": "GET /api/admin/configuracion-comercial",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configuracion-comercial"
+      },
+      "put": {
+        "operationId": "put_api_v1_admin_configuracion_comercial",
+        "summary": "PUT /api/admin/configuracion-comercial",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configuracion-comercial"
+      }
+    },
+    "/api/v1/admin/configurador": {
+      "get": {
+        "operationId": "get_api_v1_admin_configurador",
+        "summary": "GET /api/admin/configurador",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configurador"
+      }
+    },
+    "/api/v1/admin/configurador/grupos": {
+      "post": {
+        "operationId": "post_api_v1_admin_configurador_grupos",
+        "summary": "POST /api/admin/configurador/grupos",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configurador/grupos"
+      }
+    },
+    "/api/v1/admin/configurador/grupos/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_configurador_grupos_id",
+        "summary": "PUT /api/admin/configurador/grupos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configurador/grupos/:id"
+      },
+      "delete": {
+        "operationId": "delete_api_v1_admin_configurador_grupos_id",
+        "summary": "DELETE /api/admin/configurador/grupos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configurador/grupos/:id"
+      }
+    },
+    "/api/v1/admin/configurador/productos/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_configurador_productos_id",
+        "summary": "PUT /api/admin/configurador/productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/configurador/productos/:id"
+      }
+    },
+    "/api/v1/admin/cumplimiento": {
+      "get": {
+        "operationId": "get_api_v1_admin_cumplimiento",
+        "summary": "GET /api/admin/cumplimiento",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/cumplimiento"
+      }
+    },
+    "/api/v1/admin/cumplimiento/controles": {
+      "post": {
+        "operationId": "post_api_v1_admin_cumplimiento_controles",
+        "summary": "POST /api/admin/cumplimiento/controles",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/cumplimiento/controles"
+      }
+    },
+    "/api/v1/admin/cumplimiento/controles/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_cumplimiento_controles_id",
+        "summary": "PUT /api/admin/cumplimiento/controles/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/cumplimiento/controles/:id"
+      }
+    },
+    "/api/v1/admin/cumplimiento/nutricion/productos/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_cumplimiento_nutricion_productos_id",
+        "summary": "PUT /api/admin/cumplimiento/nutricion/productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/cumplimiento/nutricion/productos/:id"
+      }
+    },
+    "/api/v1/admin/entregas": {
+      "get": {
+        "operationId": "get_api_v1_admin_entregas",
+        "summary": "GET /api/admin/entregas",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/entregas"
+      }
+    },
+    "/api/v1/admin/entregas/{id}/estado": {
+      "put": {
+        "operationId": "put_api_v1_admin_entregas_id_estado",
+        "summary": "PUT /api/admin/entregas/:id/estado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/entregas/:id/estado"
+      }
+    },
+    "/api/v1/admin/existencias-productos": {
+      "get": {
+        "operationId": "get_api_v1_admin_existencias_productos",
+        "summary": "GET /api/admin/existencias-productos",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/existencias-productos"
+      }
+    },
+    "/api/v1/admin/existencias-productos/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_existencias_productos_id",
+        "summary": "PUT /api/admin/existencias-productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/existencias-productos/:id"
+      }
+    },
+    "/api/v1/admin/fidelidad/{userId}/ajustar": {
+      "post": {
+        "operationId": "post_api_v1_admin_fidelidad_userId_ajustar",
+        "summary": "POST /api/admin/fidelidad/:userId/ajustar",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/fidelidad/:userId/ajustar"
+      }
+    },
+    "/api/v1/admin/fidelidad/vencimientos/procesar": {
+      "post": {
+        "operationId": "post_api_v1_admin_fidelidad_vencimientos_procesar",
+        "summary": "POST /api/admin/fidelidad/vencimientos/procesar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/fidelidad/vencimientos/procesar"
+      }
+    },
+    "/api/v1/admin/inocuidad/bitacora": {
+      "post": {
+        "operationId": "post_api_v1_admin_inocuidad_bitacora",
+        "summary": "POST /api/admin/inocuidad/bitacora",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inocuidad/bitacora"
+      }
+    },
+    "/api/v1/admin/inocuidad/pedidos/{id}/alergenos": {
+      "put": {
+        "operationId": "put_api_v1_admin_inocuidad_pedidos_id_alergenos",
+        "summary": "PUT /api/admin/inocuidad/pedidos/:id/alergenos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inocuidad/pedidos/:id/alergenos"
+      }
+    },
+    "/api/v1/admin/inocuidad/retiros": {
+      "post": {
+        "operationId": "post_api_v1_admin_inocuidad_retiros",
+        "summary": "POST /api/admin/inocuidad/retiros",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inocuidad/retiros"
+      }
+    },
+    "/api/v1/admin/inocuidad/retiros/{id}/activar": {
+      "post": {
+        "operationId": "post_api_v1_admin_inocuidad_retiros_id_activar",
+        "summary": "POST /api/admin/inocuidad/retiros/:id/activar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inocuidad/retiros/:id/activar"
+      }
+    },
+    "/api/v1/admin/inocuidad/retiros/{id}/cerrar": {
+      "post": {
+        "operationId": "post_api_v1_admin_inocuidad_retiros_id_cerrar",
+        "summary": "POST /api/admin/inocuidad/retiros/:id/cerrar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inocuidad/retiros/:id/cerrar"
+      }
+    },
+    "/api/v1/admin/inocuidad/retiros/{recallId}/lotes/{lotId}": {
+      "put": {
+        "operationId": "put_api_v1_admin_inocuidad_retiros_recallId_lotes_lotId",
+        "summary": "PUT /api/admin/inocuidad/retiros/:recallId/lotes/:lotId",
+        "parameters": [
+          {
+            "name": "recallId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "lotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inocuidad/retiros/:recallId/lotes/:lotId"
+      }
+    },
+    "/api/v1/admin/inventario/ingredientes": {
+      "get": {
+        "operationId": "get_api_v1_admin_inventario_ingredientes",
+        "summary": "GET /api/admin/inventario/ingredientes",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/ingredientes"
+      },
+      "post": {
+        "operationId": "post_api_v1_admin_inventario_ingredientes",
+        "summary": "POST /api/admin/inventario/ingredientes",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/ingredientes"
+      }
+    },
+    "/api/v1/admin/inventario/kardex": {
+      "get": {
+        "operationId": "get_api_v1_admin_inventario_kardex",
+        "summary": "GET /api/admin/inventario/kardex",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/kardex"
+      }
+    },
+    "/api/v1/admin/inventario/lotes": {
+      "post": {
+        "operationId": "post_api_v1_admin_inventario_lotes",
+        "summary": "POST /api/admin/inventario/lotes",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/lotes"
+      }
+    },
+    "/api/v1/admin/inventario/lotes/{id}/movimientos": {
+      "post": {
+        "operationId": "post_api_v1_admin_inventario_lotes_id_movimientos",
+        "summary": "POST /api/admin/inventario/lotes/:id/movimientos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/lotes/:id/movimientos"
+      }
+    },
+    "/api/v1/admin/inventario/recetas/{productId}/versiones": {
+      "post": {
+        "operationId": "post_api_v1_admin_inventario_recetas_productId_versiones",
+        "summary": "POST /api/admin/inventario/recetas/:productId/versiones",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/recetas/:productId/versiones"
+      }
+    },
+    "/api/v1/admin/inventario/transferencias": {
+      "get": {
+        "operationId": "get_api_v1_admin_inventario_transferencias",
+        "summary": "GET /api/admin/inventario/transferencias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/transferencias"
+      },
+      "post": {
+        "operationId": "post_api_v1_admin_inventario_transferencias",
+        "summary": "POST /api/admin/inventario/transferencias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/transferencias"
+      }
+    },
+    "/api/v1/admin/inventario/transferencias/{id}/recibir": {
+      "post": {
+        "operationId": "post_api_v1_admin_inventario_transferencias_id_recibir",
+        "summary": "POST /api/admin/inventario/transferencias/:id/recibir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/inventario/transferencias/:id/recibir"
+      }
+    },
+    "/api/v1/admin/login": {
+      "post": {
+        "operationId": "post_api_v1_admin_login",
+        "summary": "POST /api/admin/login",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/login"
+      }
+    },
+    "/api/v1/admin/logout": {
+      "post": {
+        "operationId": "post_api_v1_admin_logout",
+        "summary": "POST /api/admin/logout",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/logout"
+      }
+    },
+    "/api/v1/admin/mfa/confirmar": {
+      "post": {
+        "operationId": "post_api_v1_admin_mfa_confirmar",
+        "summary": "POST /api/admin/mfa/confirmar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/mfa/confirmar"
+      }
+    },
+    "/api/v1/admin/mfa/iniciar": {
+      "post": {
+        "operationId": "post_api_v1_admin_mfa_iniciar",
+        "summary": "POST /api/admin/mfa/iniciar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/mfa/iniciar"
+      }
+    },
+    "/api/v1/admin/notificaciones": {
+      "get": {
+        "operationId": "get_api_v1_admin_notificaciones",
+        "summary": "GET /api/admin/notificaciones",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/notificaciones"
+      }
+    },
+    "/api/v1/admin/notificaciones/plantillas/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_notificaciones_plantillas_id",
+        "summary": "PUT /api/admin/notificaciones/plantillas/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/notificaciones/plantillas/:id"
+      }
+    },
+    "/api/v1/admin/notificaciones/procesar": {
+      "post": {
+        "operationId": "post_api_v1_admin_notificaciones_procesar",
+        "summary": "POST /api/admin/notificaciones/procesar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/notificaciones/procesar"
+      }
+    },
+    "/api/v1/admin/operacion": {
+      "get": {
+        "operationId": "get_api_v1_admin_operacion",
+        "summary": "GET /api/admin/operacion",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/operacion"
+      }
+    },
+    "/api/v1/admin/operacion/estaciones/{id}/capacidad": {
+      "put": {
+        "operationId": "put_api_v1_admin_operacion_estaciones_id_capacidad",
+        "summary": "PUT /api/admin/operacion/estaciones/:id/capacidad",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/operacion/estaciones/:id/capacidad"
+      }
+    },
+    "/api/v1/admin/operacion/pausas": {
+      "post": {
+        "operationId": "post_api_v1_admin_operacion_pausas",
+        "summary": "POST /api/admin/operacion/pausas",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/operacion/pausas"
+      }
+    },
+    "/api/v1/admin/operacion/pausas/{id}/reanudar": {
+      "post": {
+        "operationId": "post_api_v1_admin_operacion_pausas_id_reanudar",
+        "summary": "POST /api/admin/operacion/pausas/:id/reanudar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/operacion/pausas/:id/reanudar"
+      }
+    },
+    "/api/v1/admin/operacion/salud": {
+      "get": {
+        "operationId": "get_api_v1_admin_operacion_salud",
+        "summary": "GET /api/admin/operacion/salud",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/operacion/salud"
+      }
+    },
+    "/api/v1/admin/pedidos": {
+      "get": {
+        "operationId": "get_api_v1_admin_pedidos",
+        "summary": "GET /api/admin/pedidos",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos"
+      }
+    },
+    "/api/v1/admin/pedidos/{id}/aceptar": {
+      "post": {
+        "operationId": "post_api_v1_admin_pedidos_id_aceptar",
+        "summary": "POST /api/admin/pedidos/:id/aceptar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos/:id/aceptar"
+      }
+    },
+    "/api/v1/admin/pedidos/{id}/asignar-repartidor": {
+      "post": {
+        "operationId": "post_api_v1_admin_pedidos_id_asignar_repartidor",
+        "summary": "POST /api/admin/pedidos/:id/asignar-repartidor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos/:id/asignar-repartidor"
+      }
+    },
+    "/api/v1/admin/pedidos/{id}/estado": {
+      "put": {
+        "operationId": "put_api_v1_admin_pedidos_id_estado",
+        "summary": "PUT /api/admin/pedidos/:id/estado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos/:id/estado"
+      }
+    },
+    "/api/v1/admin/pedidos/{id}/pago": {
+      "put": {
+        "operationId": "put_api_v1_admin_pedidos_id_pago",
+        "summary": "PUT /api/admin/pedidos/:id/pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos/:id/pago"
+      }
+    },
+    "/api/v1/admin/pedidos/{id}/rechazar": {
+      "post": {
+        "operationId": "post_api_v1_admin_pedidos_id_rechazar",
+        "summary": "POST /api/admin/pedidos/:id/rechazar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos/:id/rechazar"
+      }
+    },
+    "/api/v1/admin/pedidos/{id}/reembolsos": {
+      "post": {
+        "operationId": "post_api_v1_admin_pedidos_id_reembolsos",
+        "summary": "POST /api/admin/pedidos/:id/reembolsos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pedidos/:id/reembolsos"
+      }
+    },
+    "/api/v1/admin/personal": {
+      "get": {
+        "operationId": "get_api_v1_admin_personal",
+        "summary": "GET /api/admin/personal",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/personal"
+      },
+      "post": {
+        "operationId": "post_api_v1_admin_personal",
+        "summary": "POST /api/admin/personal",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/personal"
+      }
+    },
+    "/api/v1/admin/personal/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_personal_id",
+        "summary": "PUT /api/admin/personal/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/personal/:id"
+      }
+    },
+    "/api/v1/admin/personal/{id}/mfa/restablecer": {
+      "post": {
+        "operationId": "post_api_v1_admin_personal_id_mfa_restablecer",
+        "summary": "POST /api/admin/personal/:id/mfa/restablecer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/personal/:id/mfa/restablecer"
+      }
+    },
+    "/api/v1/admin/pos/catalogo": {
+      "get": {
+        "operationId": "get_api_v1_admin_pos_catalogo",
+        "summary": "GET /api/admin/pos/catalogo",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pos/catalogo"
+      }
+    },
+    "/api/v1/admin/pos/clientes": {
+      "get": {
+        "operationId": "get_api_v1_admin_pos_clientes",
+        "summary": "GET /api/admin/pos/clientes",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pos/clientes"
+      }
+    },
+    "/api/v1/admin/pos/ventas": {
+      "post": {
+        "operationId": "post_api_v1_admin_pos_ventas",
+        "summary": "POST /api/admin/pos/ventas",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/pos/ventas"
+      }
+    },
+    "/api/v1/admin/produccion/incidencias/{id}/resolver": {
+      "post": {
+        "operationId": "post_api_v1_admin_produccion_incidencias_id_resolver",
+        "summary": "POST /api/admin/produccion/incidencias/:id/resolver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/produccion/incidencias/:id/resolver"
+      }
+    },
+    "/api/v1/admin/produccion/tareas/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_produccion_tareas_id",
+        "summary": "PUT /api/admin/produccion/tareas/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/produccion/tareas/:id"
+      }
+    },
+    "/api/v1/admin/produccion/tareas/{id}/incidencias": {
+      "post": {
+        "operationId": "post_api_v1_admin_produccion_tareas_id_incidencias",
+        "summary": "POST /api/admin/produccion/tareas/:id/incidencias",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/produccion/tareas/:id/incidencias"
+      }
+    },
+    "/api/v1/admin/productos/{id}/resenas": {
+      "get": {
+        "operationId": "get_api_v1_admin_productos_id_resenas",
+        "summary": "GET /api/admin/productos/:id/resenas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/productos/:id/resenas"
+      },
+      "delete": {
+        "operationId": "delete_api_v1_admin_productos_id_resenas",
+        "summary": "DELETE /api/admin/productos/:id/resenas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/productos/:id/resenas"
+      }
+    },
+    "/api/v1/admin/productos/{productId}/resenas/{reviewId}/moderar": {
+      "put": {
+        "operationId": "put_api_v1_admin_productos_productId_resenas_reviewId_moderar",
+        "summary": "PUT /api/admin/productos/:productId/resenas/:reviewId/moderar",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/productos/:productId/resenas/:reviewId/moderar"
+      }
+    },
+    "/api/v1/admin/promociones": {
+      "get": {
+        "operationId": "get_api_v1_admin_promociones",
+        "summary": "GET /api/admin/promociones",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/promociones"
+      },
+      "post": {
+        "operationId": "post_api_v1_admin_promociones",
+        "summary": "POST /api/admin/promociones",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/promociones"
+      }
+    },
+    "/api/v1/admin/promociones/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_promociones_id",
+        "summary": "PUT /api/admin/promociones/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/promociones/:id"
+      }
+    },
+    "/api/v1/admin/promociones/simular": {
+      "post": {
+        "operationId": "post_api_v1_admin_promociones_simular",
+        "summary": "POST /api/admin/promociones/simular",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/promociones/simular"
+      }
+    },
+    "/api/v1/admin/repartidores": {
+      "post": {
+        "operationId": "post_api_v1_admin_repartidores",
+        "summary": "POST /api/admin/repartidores",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/repartidores"
+      }
+    },
+    "/api/v1/admin/reportes/exportar.csv": {
+      "get": {
+        "operationId": "get_api_v1_admin_reportes_exportar_csv",
+        "summary": "GET /api/admin/reportes/exportar.csv",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/reportes/exportar.csv"
+      }
+    },
+    "/api/v1/admin/reportes/resumen": {
+      "get": {
+        "operationId": "get_api_v1_admin_reportes_resumen",
+        "summary": "GET /api/admin/reportes/resumen",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/reportes/resumen"
+      }
+    },
+    "/api/v1/admin/sesion": {
+      "get": {
+        "operationId": "get_api_v1_admin_sesion",
+        "summary": "GET /api/admin/sesion",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sesion"
+      }
+    },
+    "/api/v1/admin/soporte/tickets": {
+      "get": {
+        "operationId": "get_api_v1_admin_soporte_tickets",
+        "summary": "GET /api/admin/soporte/tickets",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/soporte/tickets"
+      }
+    },
+    "/api/v1/admin/soporte/tickets/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_soporte_tickets_id",
+        "summary": "PUT /api/admin/soporte/tickets/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/soporte/tickets/:id"
+      }
+    },
+    "/api/v1/admin/soporte/tickets/{id}/mensajes": {
+      "post": {
+        "operationId": "post_api_v1_admin_soporte_tickets_id_mensajes",
+        "summary": "POST /api/admin/soporte/tickets/:id/mensajes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/soporte/tickets/:id/mensajes"
+      }
+    },
+    "/api/v1/admin/sucursales": {
+      "get": {
+        "operationId": "get_api_v1_admin_sucursales",
+        "summary": "GET /api/admin/sucursales",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sucursales"
+      },
+      "post": {
+        "operationId": "post_api_v1_admin_sucursales",
+        "summary": "POST /api/admin/sucursales",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sucursales"
+      }
+    },
+    "/api/v1/admin/sucursales/{id}": {
+      "put": {
+        "operationId": "put_api_v1_admin_sucursales_id",
+        "summary": "PUT /api/admin/sucursales/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sucursales/:id"
+      },
+      "delete": {
+        "operationId": "delete_api_v1_admin_sucursales_id",
+        "summary": "DELETE /api/admin/sucursales/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sucursales/:id"
+      }
+    },
+    "/api/v1/admin/sugerencias": {
+      "get": {
+        "operationId": "get_api_v1_admin_sugerencias",
+        "summary": "GET /api/admin/sugerencias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sugerencias"
+      }
+    },
+    "/api/v1/admin/sugerencias/{id}": {
+      "delete": {
+        "operationId": "delete_api_v1_admin_sugerencias_id",
+        "summary": "DELETE /api/admin/sugerencias/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sugerencias/:id"
+      }
+    },
+    "/api/v1/admin/sugerencias/{id}/estado": {
+      "put": {
+        "operationId": "put_api_v1_admin_sugerencias_id_estado",
+        "summary": "PUT /api/admin/sugerencias/:id/estado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/admin/sugerencias/:id/estado"
+      }
+    },
+    "/api/v1/carrito/{usuarioId}": {
+      "get": {
+        "operationId": "get_api_v1_carrito_usuarioId",
+        "summary": "GET /api/carrito/:usuarioId",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/carrito/:usuarioId"
+      }
+    },
+    "/api/v1/carrito/actualizar-cantidad": {
+      "post": {
+        "operationId": "post_api_v1_carrito_actualizar_cantidad",
+        "summary": "POST /api/carrito/actualizar-cantidad",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/carrito/actualizar-cantidad"
+      }
+    },
+    "/api/v1/carrito/agregar-pedido": {
+      "post": {
+        "operationId": "post_api_v1_carrito_agregar_pedido",
+        "summary": "POST /api/carrito/agregar-pedido",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/carrito/agregar-pedido"
+      }
+    },
+    "/api/v1/carrito/checkout": {
+      "post": {
+        "operationId": "post_api_v1_carrito_checkout",
+        "summary": "POST /api/carrito/checkout",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/carrito/checkout"
+      }
+    },
+    "/api/v1/carrito/contexto": {
+      "put": {
+        "operationId": "put_api_v1_carrito_contexto",
+        "summary": "PUT /api/carrito/contexto",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/carrito/contexto"
+      }
+    },
+    "/api/v1/carrito/eliminar/{usuarioId}/{idUnicoItem}": {
+      "delete": {
+        "operationId": "delete_api_v1_carrito_eliminar_usuarioId_idUnicoItem",
+        "summary": "DELETE /api/carrito/eliminar/:usuarioId/:idUnicoItem",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "idUnicoItem",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/carrito/eliminar/:usuarioId/:idUnicoItem"
+      }
+    },
+    "/api/v1/categorias": {
+      "get": {
+        "operationId": "get_api_v1_categorias",
+        "summary": "GET /api/categorias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/categorias"
+      }
+    },
+    "/api/v1/configuracion-comercial": {
+      "get": {
+        "operationId": "get_api_v1_configuracion_comercial",
+        "summary": "GET /api/configuracion-comercial",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/configuracion-comercial"
+      }
+    },
+    "/api/v1/entrega/cobertura": {
+      "post": {
+        "operationId": "post_api_v1_entrega_cobertura",
+        "summary": "POST /api/entrega/cobertura",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/entrega/cobertura"
+      }
+    },
+    "/api/v1/metricas": {
+      "get": {
+        "operationId": "get_api_v1_metricas",
+        "summary": "GET /api/metricas",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/metricas"
+      }
+    },
+    "/api/v1/pagos/mercado-pago/reintentar-ultimo": {
+      "post": {
+        "operationId": "post_api_v1_pagos_mercado_pago_reintentar_ultimo",
+        "summary": "POST /api/pagos/mercado-pago/reintentar-ultimo",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pagos/mercado-pago/reintentar-ultimo"
+      }
+    },
+    "/api/v1/pagos/mercado-pago/retorno": {
+      "get": {
+        "operationId": "get_api_v1_pagos_mercado_pago_retorno",
+        "summary": "GET /api/pagos/mercado-pago/retorno",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pagos/mercado-pago/retorno"
+      }
+    },
+    "/api/v1/pedidos/{id}/cancelar": {
+      "post": {
+        "operationId": "post_api_v1_pedidos_id_cancelar",
+        "summary": "POST /api/pedidos/:id/cancelar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/:id/cancelar"
+      }
+    },
+    "/api/v1/pedidos/{id}/pago/mercado-pago": {
+      "post": {
+        "operationId": "post_api_v1_pedidos_id_pago_mercado_pago",
+        "summary": "POST /api/pedidos/:id/pago/mercado-pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/:id/pago/mercado-pago"
+      }
+    },
+    "/api/v1/pedidos/{id}/repetir": {
+      "post": {
+        "operationId": "post_api_v1_pedidos_id_repetir",
+        "summary": "POST /api/pedidos/:id/repetir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/:id/repetir"
+      }
+    },
+    "/api/v1/pedidos/{id}/seguimiento": {
+      "get": {
+        "operationId": "get_api_v1_pedidos_id_seguimiento",
+        "summary": "GET /api/pedidos/:id/seguimiento",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/:id/seguimiento"
+      }
+    },
+    "/api/v1/pedidos/{id}/seguimiento-token/renovar": {
+      "post": {
+        "operationId": "post_api_v1_pedidos_id_seguimiento_token_renovar",
+        "summary": "POST /api/pedidos/:id/seguimiento-token/renovar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/:id/seguimiento-token/renovar"
+      }
+    },
+    "/api/v1/pedidos/historial": {
+      "get": {
+        "operationId": "get_api_v1_pedidos_historial",
+        "summary": "GET /api/pedidos/historial",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/historial"
+      }
+    },
+    "/api/v1/pedidos/seguimiento/publico/{token}": {
+      "get": {
+        "operationId": "get_api_v1_pedidos_seguimiento_publico_token",
+        "summary": "GET /api/pedidos/seguimiento/publico/:token",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/pedidos/seguimiento/publico/:token"
+      }
+    },
+    "/api/v1/productos": {
+      "get": {
+        "operationId": "get_api_v1_productos",
+        "summary": "GET /api/productos",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos"
+      },
+      "post": {
+        "operationId": "post_api_v1_productos",
+        "summary": "POST /api/productos",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos"
+      }
+    },
+    "/api/v1/productos/{id}": {
+      "get": {
+        "operationId": "get_api_v1_productos_id",
+        "summary": "GET /api/productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id"
+      },
+      "put": {
+        "operationId": "put_api_v1_productos_id",
+        "summary": "PUT /api/productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id"
+      },
+      "delete": {
+        "operationId": "delete_api_v1_productos_id",
+        "summary": "DELETE /api/productos/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id"
+      }
+    },
+    "/api/v1/productos/{id}/complementos": {
+      "get": {
+        "operationId": "get_api_v1_productos_id_complementos",
+        "summary": "GET /api/productos/:id/complementos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id/complementos"
+      }
+    },
+    "/api/v1/productos/{id}/favorito": {
+      "post": {
+        "operationId": "post_api_v1_productos_id_favorito",
+        "summary": "POST /api/productos/:id/favorito",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id/favorito"
+      }
+    },
+    "/api/v1/productos/{id}/like": {
+      "post": {
+        "operationId": "post_api_v1_productos_id_like",
+        "summary": "POST /api/productos/:id/like",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id/like"
+      }
+    },
+    "/api/v1/productos/{id}/resenas": {
+      "post": {
+        "operationId": "post_api_v1_productos_id_resenas",
+        "summary": "POST /api/productos/:id/resenas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/productos/:id/resenas"
+      }
+    },
+    "/api/v1/repartidor/entregas": {
+      "get": {
+        "operationId": "get_api_v1_repartidor_entregas",
+        "summary": "GET /api/repartidor/entregas",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/repartidor/entregas"
+      }
+    },
+    "/api/v1/salud": {
+      "get": {
+        "operationId": "get_api_v1_salud",
+        "summary": "GET /api/salud",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/salud"
+      }
+    },
+    "/api/v1/salud/vivo": {
+      "get": {
+        "operationId": "get_api_v1_salud_vivo",
+        "summary": "GET /api/salud/vivo",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/salud/vivo"
+      }
+    },
+    "/api/v1/soporte/tickets": {
+      "get": {
+        "operationId": "get_api_v1_soporte_tickets",
+        "summary": "GET /api/soporte/tickets",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/soporte/tickets"
+      },
+      "post": {
+        "operationId": "post_api_v1_soporte_tickets",
+        "summary": "POST /api/soporte/tickets",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/soporte/tickets"
+      }
+    },
+    "/api/v1/soporte/tickets/{id}/mensajes": {
+      "post": {
+        "operationId": "post_api_v1_soporte_tickets_id_mensajes",
+        "summary": "POST /api/soporte/tickets/:id/mensajes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/soporte/tickets/:id/mensajes"
+      }
+    },
+    "/api/v1/sucursales": {
+      "get": {
+        "operationId": "get_api_v1_sucursales",
+        "summary": "GET /api/sucursales",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/sucursales"
+      }
+    },
+    "/api/v1/sugerencias": {
+      "post": {
+        "operationId": "post_api_v1_sugerencias",
+        "summary": "POST /api/sugerencias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/sugerencias"
+      }
+    },
+    "/api/v1/usuarios/contrasena/restablecer": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_contrasena_restablecer",
+        "summary": "POST /api/usuarios/contrasena/restablecer",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/contrasena/restablecer"
+      }
+    },
+    "/api/v1/usuarios/contrasena/solicitar": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_contrasena_solicitar",
+        "summary": "POST /api/usuarios/contrasena/solicitar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/contrasena/solicitar"
+      }
+    },
+    "/api/v1/usuarios/correo/reenviar-verificacion": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_correo_reenviar_verificacion",
+        "summary": "POST /api/usuarios/correo/reenviar-verificacion",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/correo/reenviar-verificacion"
+      }
+    },
+    "/api/v1/usuarios/correo/verificar": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_correo_verificar",
+        "summary": "POST /api/usuarios/correo/verificar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/correo/verificar"
+      }
+    },
+    "/api/v1/usuarios/direcciones": {
+      "get": {
+        "operationId": "get_api_v1_usuarios_direcciones",
+        "summary": "GET /api/usuarios/direcciones",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/direcciones"
+      },
+      "post": {
+        "operationId": "post_api_v1_usuarios_direcciones",
+        "summary": "POST /api/usuarios/direcciones",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/direcciones"
+      }
+    },
+    "/api/v1/usuarios/direcciones/{id}": {
+      "put": {
+        "operationId": "put_api_v1_usuarios_direcciones_id",
+        "summary": "PUT /api/usuarios/direcciones/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/direcciones/:id"
+      },
+      "delete": {
+        "operationId": "delete_api_v1_usuarios_direcciones_id",
+        "summary": "DELETE /api/usuarios/direcciones/:id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/direcciones/:id"
+      }
+    },
+    "/api/v1/usuarios/fidelidad": {
+      "get": {
+        "operationId": "get_api_v1_usuarios_fidelidad",
+        "summary": "GET /api/usuarios/fidelidad",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/fidelidad"
+      }
+    },
+    "/api/v1/usuarios/login": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_login",
+        "summary": "POST /api/usuarios/login",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/login"
+      }
+    },
+    "/api/v1/usuarios/logout": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_logout",
+        "summary": "POST /api/usuarios/logout",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/logout"
+      }
+    },
+    "/api/v1/usuarios/notificaciones": {
+      "get": {
+        "operationId": "get_api_v1_usuarios_notificaciones",
+        "summary": "GET /api/usuarios/notificaciones",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/notificaciones"
+      }
+    },
+    "/api/v1/usuarios/notificaciones/{id}/leer": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_notificaciones_id_leer",
+        "summary": "POST /api/usuarios/notificaciones/:id/leer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/notificaciones/:id/leer"
+      }
+    },
+    "/api/v1/usuarios/notificaciones/preferencias": {
+      "get": {
+        "operationId": "get_api_v1_usuarios_notificaciones_preferencias",
+        "summary": "GET /api/usuarios/notificaciones/preferencias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/notificaciones/preferencias"
+      },
+      "put": {
+        "operationId": "put_api_v1_usuarios_notificaciones_preferencias",
+        "summary": "PUT /api/usuarios/notificaciones/preferencias",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/notificaciones/preferencias"
+      }
+    },
+    "/api/v1/usuarios/perfil": {
+      "get": {
+        "operationId": "get_api_v1_usuarios_perfil",
+        "summary": "GET /api/usuarios/perfil",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/perfil"
+      },
+      "put": {
+        "operationId": "put_api_v1_usuarios_perfil",
+        "summary": "PUT /api/usuarios/perfil",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/perfil"
+      }
+    },
+    "/api/v1/usuarios/privacidad/cuenta": {
+      "delete": {
+        "operationId": "delete_api_v1_usuarios_privacidad_cuenta",
+        "summary": "DELETE /api/usuarios/privacidad/cuenta",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/privacidad/cuenta"
+      }
+    },
+    "/api/v1/usuarios/privacidad/exportar": {
+      "get": {
+        "operationId": "get_api_v1_usuarios_privacidad_exportar",
+        "summary": "GET /api/usuarios/privacidad/exportar",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/privacidad/exportar"
+      }
+    },
+    "/api/v1/usuarios/registro": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_registro",
+        "summary": "POST /api/usuarios/registro",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/registro"
+      }
+    },
+    "/api/v1/usuarios/sesion": {
+      "post": {
+        "operationId": "post_api_v1_usuarios_sesion",
+        "summary": "POST /api/usuarios/sesion",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/sesion"
+      },
+      "get": {
+        "operationId": "get_api_v1_usuarios_sesion",
+        "summary": "GET /api/usuarios/sesion",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/usuarios/sesion"
+      }
+    },
+    "/api/v1/webhooks/mercado-pago": {
+      "post": {
+        "operationId": "post_api_v1_webhooks_mercado_pago",
+        "summary": "POST /api/webhooks/mercado-pago",
+        "responses": {
+          "200": {
+            "description": "Operación completada."
+          },
+          "400": {
+            "description": "Solicitud inválida."
+          },
+          "401": {
+            "description": "Autenticación requerida."
+          },
+          "403": {
+            "description": "Permiso insuficiente."
+          },
+          "404": {
+            "description": "Recurso no encontrado."
+          },
+          "409": {
+            "description": "Conflicto de estado o idempotencia."
+          },
+          "500": {
+            "description": "Error interno."
+          }
+        },
+        "x-legacy-path": "/api/webhooks/mercado-pago"
+      }
+    }
+  }
+}

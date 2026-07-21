@@ -7,7 +7,22 @@ let carrito = [];
 let productoSeleccionado = null;
 let sugerenciasSeleccionadas = [];
 let extrasSeleccionados = [];
+let varianteSeleccionada = null;
+let modificadoresSeleccionados = new Map();
 let ultimoPedidoProcesado = null;
+let ultimoEnlaceSeguimiento = null;
+let direccionesCuenta = [];
+let sucursalesCatalogo = [];
+let contextoCatalogo = { sucursal: '', canal: 'WEB', modalidad: 'PICKUP' };
+let configuracionComercialCheckout = null;
+let subtotalCheckout = 0;
+let propinaCheckout = 0;
+let claveIdempotenciaCheckout = null;
+let metodoPagoTarjeta = 'Tarjeta';
+
+function escaparHtml(value) {
+    return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+}
 
 // Función para obtener la imagen SVG por defecto de un producto según su nombre
 function obtenerImagenDefecto(nombre) {
@@ -38,7 +53,7 @@ function obtenerImagenDefecto(nombre) {
     if (normalizado.includes("americano")) return "img/americano.svg";
     if (normalizado.includes("capuchino")) return "img/capuchino.svg";
     
-    return "img/americano.svg"; // Fallback general
+    return "img/default.svg"; // Fallback general sin atribuir una fotografía incorrecta
 }
 
 // Elementos del DOM
@@ -55,6 +70,9 @@ const cartDiscount = document.getElementById('cartDiscount');
 const cartTotal = document.getElementById('cartTotal');
 const checkoutBtn = document.getElementById('checkoutBtn');
 const overlayBackdrop = document.getElementById('overlayBackdrop');
+const branchSelect = document.getElementById('branchSelect');
+const fulfillmentPicker = document.getElementById('fulfillmentPicker');
+const catalogContextStatus = document.getElementById('catalogContextStatus');
 
 // Elementos del Modal de Personalización
 const modalOverlay = document.getElementById('modalOverlay');
@@ -67,6 +85,13 @@ const suggestionsGrid = document.getElementById('suggestionsGrid');
 const extrasSection = document.getElementById('extrasSection');
 const extrasGrid = document.getElementById('extrasGrid');
 const modalTotalEstimate = document.getElementById('modalTotalEstimate');
+const variantsSection = document.getElementById('variantsSection');
+const variantsGrid = document.getElementById('variantsGrid');
+const modifierGroupsContainer = document.getElementById('modifierGroupsContainer');
+const productSafetyMeta = document.getElementById('productSafetyMeta');
+const productNutritionCard = document.getElementById('productNutritionCard');
+const specialInstructions = document.getElementById('specialInstructions');
+const instructionsCounter = document.getElementById('instructionsCounter');
 const btnCancelCust = document.getElementById('btnCancelCust');
 const btnConfirmCust = document.getElementById('btnConfirmCust');
 
@@ -79,24 +104,79 @@ const pillEfectivo = document.getElementById('pillEfectivo');
 const tarjetaFormContainer = document.getElementById('tarjetaFormContainer');
 const efectivoFormContainer = document.getElementById('efectivoFormContainer');
 const checkoutTotalVal = document.getElementById('checkoutTotalVal');
+const checkoutTipOptions = document.getElementById('checkoutTipOptions');
+const checkoutItemsSubtotal = document.getElementById('checkoutItemsSubtotal');
+const checkoutTaxMode = document.getElementById('checkoutTaxMode');
+const checkoutTaxTotal = document.getElementById('checkoutTaxTotal');
+const checkoutDeliveryFee = document.getElementById('checkoutDeliveryFee');
+const checkoutTipTotal = document.getElementById('checkoutTipTotal');
+const checkoutFulfillmentSummary = document.getElementById('checkoutFulfillmentSummary');
+const checkoutBranchBadge = document.getElementById('checkoutBranchBadge');
+const checkoutDeliveryFields = document.getElementById('checkoutDeliveryFields');
+const checkoutAddressSelect = document.getElementById('checkoutAddressSelect');
+const checkoutAddressHint = document.getElementById('checkoutAddressHint');
+const checkoutManageAddresses = document.getElementById('checkoutManageAddresses');
+const checkoutDineInFields = document.getElementById('checkoutDineInFields');
+const checkoutTableReference = document.getElementById('checkoutTableReference');
+const checkoutScheduleMode = document.getElementById('checkoutScheduleMode');
+const checkoutScheduledAtField = document.getElementById('checkoutScheduledAtField');
+const checkoutScheduledAt = document.getElementById('checkoutScheduledAt');
+const checkoutOrderNotes = document.getElementById('checkoutOrderNotes');
+const checkoutCoupon = document.getElementById('checkoutCoupon');
+const checkoutRedeemPoints = document.getElementById('checkoutRedeemPoints');
+const checkoutPointsBalance = document.getElementById('checkoutPointsBalance');
+const checkoutDietaryType = document.getElementById('checkoutDietaryType');
+const checkoutDietaryDetailsField = document.getElementById('checkoutDietaryDetailsField');
+const checkoutDietaryDetails = document.getElementById('checkoutDietaryDetails');
+const checkoutCrossContactField = document.getElementById('checkoutCrossContactField');
+const checkoutCrossContactAcknowledged = document.getElementById('checkoutCrossContactAcknowledged');
 
 // Elementos del Modal de Éxito
 const successModalOverlay = document.getElementById('successModalOverlay');
 const successDetails = document.getElementById('successDetails');
 const btnSuccessClose = document.getElementById('btnSuccessClose');
+const btnSuccessTracking = document.getElementById('btnSuccessTracking');
 
 // Inicializar la aplicación
 document.addEventListener('DOMContentLoaded', async () => {
-    cargarProductos();
+    window.MokkaSounds?.init();
+    await cargarContextoCatalogo();
     await inicializarSesionYCarrito();
+    if (!productos.length) await cargarProductos();
     setupEventListeners();
     setupAccessModalListeners();
+    setupAccountCenterListeners();
     setupRatingStars();
 });
 
 // Registrar eventos globales
 function setupEventListeners() {
     searchInput.addEventListener('input', filtrarProductos);
+    document.getElementById('sortCatalogSelect').addEventListener('change', filtrarProductos);
+    document.getElementById('btnOpenSuggestions').addEventListener('click', abrirBuzonSugerencias);
+    document.getElementById('btnSendReview').addEventListener('click', enviarReseña);
+    document.getElementById('btnCloseSuggestions').addEventListener('click', cerrarBuzonSugerencias);
+    document.getElementById('btnCancelSuggestions').addEventListener('click', cerrarBuzonSugerencias);
+    document.getElementById('btnSendSuggestion').addEventListener('click', enviarSugerencia);
+    document.getElementById('btnCloseTicket').addEventListener('click', cerrarTicketModal);
+    document.getElementById('btnPrintTicket').addEventListener('click', imprimirTicket);
+    document.getElementById('btnCloseAccount').addEventListener('click', cerrarHistorialModal);
+    document.getElementById('btnAccountLogout').addEventListener('click', cerrarSesionUsuario);
+    document.addEventListener('click', handleDelegatedCatalogAction);
+    document.addEventListener('error', event => {
+        if (event.target.matches?.('img.secure-fallback-image') && !event.target.dataset.fallbackApplied) {
+            event.target.dataset.fallbackApplied = 'true';
+            event.target.src = event.target.dataset.fallbackSrc || 'img/default.svg';
+        } else if (event.target.matches?.('img.secure-avatar-image') && !event.target.dataset.fallbackApplied) {
+            event.target.dataset.fallbackApplied = 'true';
+            event.target.src = 'img/user-avatar.svg';
+        }
+    }, true);
+    branchSelect.addEventListener('change', () => cambiarContextoCatalogo({ sucursal: branchSelect.value }));
+    fulfillmentPicker.addEventListener('click', event => {
+        const button = event.target.closest('[data-fulfillment]');
+        if (button && !button.disabled) cambiarContextoCatalogo({ modalidad: button.dataset.fulfillment });
+    });
 
     filtersWrapper.addEventListener('click', (e) => {
         if (e.target.classList.contains('filter-btn')) {
@@ -117,30 +197,158 @@ function setupEventListeners() {
 
     btnCancelCust.addEventListener('click', cerrarModal);
     btnConfirmCust.addEventListener('click', confirmarPedidoPersonalizado);
+    specialInstructions.addEventListener('input', () => {
+        instructionsCounter.textContent = `${specialInstructions.value.length}/500`;
+    });
     checkoutBtn.addEventListener('click', realizarCheckout);
 
     // Eventos del modal de Checkout
     btnCancelCheckout.addEventListener('click', cerrarCheckoutModal);
     btnConfirmPay.addEventListener('click', procesarPagoFinal);
-    pillTarjeta.addEventListener('click', () => cambiarMetodoPago('Tarjeta'));
+    checkoutScheduleMode.addEventListener('change', actualizarCamposProgramacionCheckout);
+    checkoutDietaryType.addEventListener('change', actualizarCamposDeclaracionAlimentaria);
+    checkoutManageAddresses.addEventListener('click', async () => {
+        cerrarCheckoutModal();
+        await abrirHistorialModal();
+        await activarTabCuenta('addresses');
+        if (!direccionesCuenta.length) mostrarFormularioDireccion();
+    });
+    pillTarjeta.addEventListener('click', () => cambiarMetodoPago(metodoPagoTarjeta));
     pillEfectivo.addEventListener('click', () => cambiarMetodoPago('Efectivo'));
     btnSuccessClose.addEventListener('click', cerrarSuccessModal);
+    btnSuccessTracking.addEventListener('click', () => {
+        if (ultimoEnlaceSeguimiento) window.open(ultimoEnlaceSeguimiento, '_blank', 'noopener');
+    });
     
-    // Formateadores automáticos en vivo para tarjeta
-    const cardNumber = document.getElementById('cardNumber');
-    const cardExpiry = document.getElementById('cardExpiry');
-    const cardCvv = document.getElementById('cardCvv');
-    
-    cardNumber.addEventListener('input', formatearNumeroTarjeta);
-    cardExpiry.addEventListener('input', formatearVencimientoTarjeta);
-    cardCvv.addEventListener('input', formatearCvvTarjeta);
+}
+
+function handleDelegatedCatalogAction(event) {
+    const control = event.target.closest('[data-action]');
+    if (!control) return;
+    const id = Number(control.dataset.productId);
+    if (control.dataset.action === 'open-product') manejarBotonAgregar(id);
+    else if (control.dataset.action === 'like-product') darLike(event, id);
+    else if (control.dataset.action === 'favorite-product') toggleFavorito(event, id);
+    else if (control.dataset.action === 'cart-decrement') actualizarCantidadItem(control.dataset.itemKey, 'decrementar');
+    else if (control.dataset.action === 'cart-increment') actualizarCantidadItem(control.dataset.itemKey, 'incrementar');
+    else if (control.dataset.action === 'cart-remove') eliminarItem(control.dataset.itemKey);
 }
 
 // Cargar catálogo de productos desde el backend
+function catalogContextQuery() {
+    const params = new URLSearchParams({
+        sucursal: contextoCatalogo.sucursal,
+        canal: contextoCatalogo.canal,
+        modalidad: contextoCatalogo.modalidad
+    });
+    return params.toString();
+}
+
+function updateCatalogContextUi() {
+    branchSelect.value = contextoCatalogo.sucursal;
+    const branch = sucursalesCatalogo.find(item => item.codigo === contextoCatalogo.sucursal);
+    fulfillmentPicker.querySelectorAll('[data-fulfillment]').forEach(button => {
+        const channel = button.dataset.fulfillment === 'DELIVERY' ? 'DELIVERY' : 'WEB';
+        const enabled = Boolean(branch?.canales.some(item => item.canal === channel && item.modalidad === button.dataset.fulfillment));
+        button.disabled = !enabled;
+        button.classList.toggle('active', button.dataset.fulfillment === contextoCatalogo.modalidad);
+    });
+    const selectedChannel = branch?.canales.find(item => item.canal === contextoCatalogo.canal && item.modalidad === contextoCatalogo.modalidad);
+    catalogContextStatus.textContent = branch
+        ? `${branch.nombre} · ${selectedChannel?.preparacionMinutos || 15} min aprox.`
+        : 'Sin sucursal disponible';
+}
+
+async function cargarCategoriasCatalogo() {
+    const response = await fetch(`/api/categorias?${catalogContextQuery()}`);
+    if (!response.ok) throw new Error('No se pudieron cargar las categorías.');
+    const categories = await response.json();
+    filtersWrapper.querySelectorAll('.filter-btn').forEach(button => button.remove());
+    const sortSelect = document.getElementById('sortCatalogSelect');
+    const options = [
+        { nombre: 'Todos', etiqueta: 'Todos' },
+        ...categories.map(category => ({ nombre: category.nombre, etiqueta: category.nombre })),
+        { nombre: 'Favoritos', etiqueta: '⭐ Mis Favoritos' }
+    ];
+    for (const [index, option] of options.entries()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `filter-btn${index === 0 ? ' active' : ''}`;
+        button.dataset.category = option.nombre;
+        button.textContent = option.etiqueta;
+        filtersWrapper.insertBefore(button, sortSelect);
+    }
+}
+
+async function cargarContextoCatalogo() {
+    try {
+        const response = await fetch('/api/sucursales');
+        if (!response.ok) throw new Error('No se pudieron cargar las sucursales.');
+        sucursalesCatalogo = await response.json();
+        if (!sucursalesCatalogo.length) throw new Error('No hay sucursales disponibles.');
+        branchSelect.innerHTML = sucursalesCatalogo.map(branch => `<option value="${escaparHtml(branch.codigo)}">${escaparHtml(branch.nombre)}</option>`).join('');
+        const stored = JSON.parse(localStorage.getItem('catalog_context') || 'null');
+        const branch = sucursalesCatalogo.find(item => item.codigo === stored?.sucursal)
+            || sucursalesCatalogo.find(item => item.predeterminada)
+            || sucursalesCatalogo[0];
+        const requestedMode = stored?.modalidad || 'PICKUP';
+        const requestedChannel = requestedMode === 'DELIVERY' ? 'DELIVERY' : 'WEB';
+        const supportsRequested = branch.canales.some(item => item.canal === requestedChannel && item.modalidad === requestedMode);
+        const fallback = branch.canales.find(item => item.canal === 'WEB') || branch.canales[0];
+        contextoCatalogo = {
+            sucursal: branch.codigo,
+            canal: supportsRequested ? requestedChannel : fallback.canal,
+            modalidad: supportsRequested ? requestedMode : fallback.modalidad
+        };
+        localStorage.setItem('catalog_context', JSON.stringify(contextoCatalogo));
+        updateCatalogContextUi();
+        await cargarCategoriasCatalogo();
+    } catch (error) {
+        console.error(error);
+        catalogContextStatus.textContent = error.message;
+    }
+}
+
+async function sincronizarContextoCarrito() {
+    if (!usuarioIdActivo) return;
+    const response = await fetch('/api/carrito/contexto', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contextoCatalogo)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'No se pudo cambiar el contexto del carrito.');
+}
+
+async function cambiarContextoCatalogo(partial) {
+    const previous = { ...contextoCatalogo };
+    const nextMode = partial.modalidad || previous.modalidad;
+    contextoCatalogo = {
+        ...previous,
+        ...partial,
+        canal: nextMode === 'DELIVERY' ? 'DELIVERY' : 'WEB',
+        modalidad: nextMode
+    };
+    try {
+        const branch = sucursalesCatalogo.find(item => item.codigo === contextoCatalogo.sucursal);
+        const enabled = branch?.canales.some(item => item.canal === contextoCatalogo.canal && item.modalidad === contextoCatalogo.modalidad);
+        if (!enabled) throw new Error('Esa modalidad no está disponible en la sucursal.');
+        await sincronizarContextoCarrito();
+        localStorage.setItem('catalog_context', JSON.stringify(contextoCatalogo));
+        updateCatalogContextUi();
+        await Promise.all([cargarCategoriasCatalogo(), cargarProductos()]);
+        mostrarToast('Menú actualizado para tu sucursal.', 'success');
+    } catch (error) {
+        contextoCatalogo = previous;
+        updateCatalogContextUi();
+        mostrarToast(error.message, 'error');
+    }
+}
+
 async function cargarProductos() {
     mostrarSkeletons();
     try {
-        const response = await fetch('/api/productos');
+        const response = await fetch(`/api/productos?${catalogContextQuery()}`);
         if (!response.ok) throw new Error('Error al cargar productos');
         productos = await response.json();
         renderizarProductos(productos);
@@ -199,6 +407,10 @@ function renderizarProductos(lista) {
         const descuento = prod.descuento || 0;
         const precioFinal = descuento > 0 ? prod.precio * (1 - descuento / 100) : prod.precio;
         const estaAgotado = prod.stock === undefined || prod.stock <= 0;
+        const nombreSeguro = escaparHtml(prod.nombre);
+        const categoriaSegura = escaparHtml(prod.categoria);
+        const descripcionSegura = escaparHtml(prod.descripcion);
+        const imagenSegura = escaparHtml(prod.imagen);
 
         // Crear elementos HTML
         const card = document.createElement('div');
@@ -218,28 +430,28 @@ function renderizarProductos(lista) {
         // Botón de Agregar o Agotado
         let buttonMarkup = estaAgotado 
             ? `<button class="add-btn" disabled style="background:var(--border-color); color:var(--text-muted); border-color:var(--border-color); cursor:not-allowed;">Agotado</button>`
-            : `<button class="add-btn" onclick="manejarBotonAgregar(${prod.id})">Agregar</button>`;
+            : `<button class="add-btn" data-action="open-product" data-product-id="${prod.id}">Agregar</button>`;
 
         card.innerHTML = `
-            <div class="product-img-container" ${estaAgotado ? 'style="opacity: 0.5;"' : ''} style="cursor:pointer;" onclick="manejarBotonAgregar(${prod.id})">
+            <div class="product-img-container" style="cursor:pointer;${estaAgotado ? 'opacity:0.5;' : ''}" data-action="open-product" data-product-id="${prod.id}">
                 ${discountBadgeMarkup}
                 ${featuredBadgeMarkup}
                 
                 <div class="card-actions-overlay">
-                    <button class="card-action-btn like-btn ${haDadoLike(prod.id) ? 'liked' : ''}" onclick="darLike(event, ${prod.id})" title="Me gusta">
+                    <button class="card-action-btn like-btn ${haDadoLike(prod.id) ? 'liked' : ''}" data-action="like-product" data-product-id="${prod.id}" title="Me gusta">
                         ❤️ <span id="likes-count-${prod.id}" class="like-count">${prod.likes || 0}</span>
                     </button>
-                    <button class="card-action-btn fav-btn ${esFavorito(prod.id) ? 'active' : ''}" onclick="toggleFavorito(event, ${prod.id})" title="Favorito">
+                    <button class="card-action-btn fav-btn ${esFavorito(prod.id) ? 'active' : ''}" data-action="favorite-product" data-product-id="${prod.id}" title="Favorito">
                         ⭐
                     </button>
                 </div>
 
-                <img class="product-img" src="${prod.imagen}" alt="${prod.nombre}" onerror="this.onerror=null; this.src='img/default.svg';">
+                <img class="product-img secure-fallback-image" src="${imagenSegura}" data-fallback-src="${obtenerImagenDefecto(prod.nombre)}" alt="${nombreSeguro}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
             </div>
             <div class="product-info" ${estaAgotado ? 'style="opacity: 0.7;"' : ''}>
-                <span class="product-category">${prod.categoria}</span>
-                <h3 class="product-name" style="cursor:pointer;" onclick="manejarBotonAgregar(${prod.id})">${prod.nombre}</h3>
-                <p class="product-description">${prod.descripcion}</p>
+                <span class="product-category">${categoriaSegura}</span>
+                <h3 class="product-name" style="cursor:pointer;" data-action="open-product" data-product-id="${prod.id}">${nombreSeguro}</h3>
+                <p class="product-description">${descripcionSegura}</p>
                 <div class="product-footer">
                     <div class="price-container">
                         ${priceMarkup}
@@ -258,13 +470,11 @@ function filtrarProductos() {
     const query = searchInput.value.toLowerCase().trim();
     const activeBtn = filtersWrapper.querySelector('.filter-btn.active');
     const categoria = activeBtn ? activeBtn.getAttribute('data-category') : 'Todos';
-    const favoritos = JSON.parse(localStorage.getItem('favoritos') || '[]');
-
     let productosFiltrados = productos.filter(p => {
         const coincideBusqueda = p.nombre.toLowerCase().includes(query) || p.descripcion.toLowerCase().includes(query);
         const coincideCategoria = 
             (categoria === 'Todos') || 
-            (categoria === 'Favoritos' && favoritos.includes(p.id)) || 
+            (categoria === 'Favoritos' && p.favoritedByMe) ||
             (p.categoria === categoria);
         return coincideBusqueda && coincideCategoria;
     });
@@ -300,18 +510,10 @@ function filtrarProductos() {
 async function cargarCarrito() {
     if (!usuarioIdActivo) return;
 
-    // Rehidratación síncrona inmediata antes del fetch
-    const localCart = localStorage.getItem('cart_items');
-    if (localCart) {
-        carrito = JSON.parse(localCart);
-        renderizarCarrito();
-    }
-
     try {
         const response = await fetch(`/api/carrito/${usuarioIdActivo}`);
         if (!response.ok) throw new Error('Error al obtener el carrito');
         carrito = await response.json();
-        localStorage.setItem('cart_items', JSON.stringify(carrito));
         renderizarCarrito();
     } catch (error) {
         console.error(error);
@@ -320,7 +522,6 @@ async function cargarCarrito() {
 
 // Renderizar los elementos en el carrito lateral
 function renderizarCarrito() {
-    localStorage.setItem('cart_items', JSON.stringify(carrito));
     cartItemsContainer.innerHTML = '';
     
     // Actualizar el número en el badge del header (contando items principales)
@@ -349,8 +550,9 @@ function renderizarCarrito() {
         // para consolidar los subtotales, descuentos y totales de la transacción.
         // ==========================================
         const precioExtras = (item.extras || []).reduce((s, e) => s + e.precio, 0);
-        const precioOriginalTotalItem = item.precio + precioExtras;
-        const precioFinalTotalItem = item.precioFinal + precioExtras;
+        const precioModificadores = (item.modificadores || []).reduce((s, modifier) => s + modifier.diferenciaPrecio * (modifier.cantidad || 1), 0);
+        const precioOriginalTotalItem = item.precio + precioExtras + precioModificadores;
+        const precioFinalTotalItem = item.precioFinal + precioExtras + precioModificadores;
 
         subtotal += precioOriginalTotalItem * item.cantidad;
         descuentoTotal += (item.precio - item.precioFinal) * item.cantidad;
@@ -371,15 +573,29 @@ function renderizarCarrito() {
         if (item.extras && item.extras.length > 0) {
             extrasListMarkup = '<div class="cart-item-extras-list">';
             item.extras.forEach(ext => {
-                extrasListMarkup += `<div class="cart-item-extra-line">+ ${ext.nombre} (+$${ext.precio.toFixed(2)})</div>`;
+                extrasListMarkup += `<div class="cart-item-extra-line">+ ${escaparHtml(ext.nombre)} (+$${ext.precio.toFixed(2)})</div>`;
             });
             extrasListMarkup += '</div>';
         }
+        if (item.variante) {
+            extrasListMarkup += `<div class="cart-item-extras-list"><div class="cart-item-extra-line">${escaparHtml(item.variante.nombre)}</div></div>`;
+        }
+        if (item.modificadores?.length) {
+            extrasListMarkup += '<div class="cart-item-extras-list">';
+            item.modificadores.forEach(modifier => {
+                const price = modifier.diferenciaPrecio ? ` (+$${modifier.diferenciaPrecio.toFixed(2)})` : '';
+                extrasListMarkup += `<div class="cart-item-extra-line">${escaparHtml(modifier.grupo)}: ${escaparHtml(modifier.nombre)}${price}</div>`;
+            });
+            extrasListMarkup += '</div>';
+        }
+        if (item.instrucciones) {
+            extrasListMarkup += `<div class="cart-item-instructions">“${escaparHtml(item.instrucciones)}”</div>`;
+        }
 
         cartItemCard.innerHTML = `
-            <img class="cart-item-img" src="${item.imagen}" alt="${item.nombre}" onerror="this.onerror=null; this.src='img/default.svg';">
+            <img class="cart-item-img secure-fallback-image" src="${escaparHtml(item.imagen)}" data-fallback-src="${obtenerImagenDefecto(item.nombre)}" alt="${escaparHtml(item.nombre)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
             <div class="cart-item-details">
-                <div class="cart-item-name">${item.nombre}</div>
+                <div class="cart-item-name">${escaparHtml(item.nombre)}</div>
                 ${extrasListMarkup}
                 <div class="cart-item-price-info">
                     ${discountPercentMarkup}
@@ -387,12 +603,12 @@ function renderizarCarrito() {
                     <span class="cart-item-price">$${precioFinalTotalItem.toFixed(2)}</span>
                 </div>
                 <div class="qty-controls">
-                    <button class="qty-btn" onclick="actualizarCantidadItem('${item.idUnicoItem}', 'decrementar')">-</button>
+                    <button class="qty-btn" data-action="cart-decrement" data-item-key="${item.idUnicoItem}">-</button>
                     <span class="qty-number">${item.cantidad}</span>
-                    <button class="qty-btn" onclick="actualizarCantidadItem('${item.idUnicoItem}', 'incrementar')">+</button>
+                    <button class="qty-btn" data-action="cart-increment" data-item-key="${item.idUnicoItem}">+</button>
                 </div>
             </div>
-            <button class="remove-item-btn" onclick="eliminarItem('${item.idUnicoItem}')" title="Eliminar artículo">🗑️</button>
+            <button class="remove-item-btn" data-action="cart-remove" data-item-key="${item.idUnicoItem}" title="Eliminar artículo">🗑️</button>
         `;
         cartItemsContainer.appendChild(cartItemCard);
     });
@@ -442,6 +658,7 @@ async function agregarExtraDirecto(id) {
 
         carrito = await response.json();
         renderizarCarrito();
+        window.MokkaSounds?.play('add');
         mostrarToast('Extra agregado al carrito', 'success');
     } catch (error) {
         console.error(error);
@@ -450,10 +667,121 @@ async function agregarExtraDirecto(id) {
 }
 
 // Abrir el modal de personalización (Controlando stock de sugerencias y extras)
+function renderizarConfiguracionProducto(product) {
+    varianteSeleccionada = product.variantes?.find(variant => variant.predeterminada)?.id
+        || product.variantes?.[0]?.id
+        || null;
+    modificadoresSeleccionados = new Map();
+    variantsGrid.innerHTML = '';
+    modifierGroupsContainer.innerHTML = '';
+    specialInstructions.value = '';
+    instructionsCounter.textContent = '0/500';
+
+    if (product.variantes?.length) {
+        variantsSection.hidden = false;
+        product.variantes.forEach(variant => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `configuration-option${variant.id === varianteSeleccionada ? ' selected' : ''}`;
+            button.dataset.variantId = variant.id;
+            button.innerHTML = `<strong>${escaparHtml(variant.nombre)}</strong><span>${variant.diferenciaPrecio === 0 ? 'Precio base' : `${variant.diferenciaPrecio > 0 ? '+' : '-'}$${Math.abs(variant.diferenciaPrecio).toFixed(2)}`}</span>`;
+            button.addEventListener('click', () => {
+                varianteSeleccionada = variant.id;
+                variantsGrid.querySelectorAll('.configuration-option').forEach(option => option.classList.toggle('selected', option === button));
+                recalcularPrecioEstimado();
+            });
+            variantsGrid.appendChild(button);
+        });
+    } else {
+        variantsSection.hidden = true;
+    }
+
+    const safety = [
+        ...(product.alergenos || []).map(item => `${item.puedeContener ? 'Puede contener' : 'Contiene'} ${item.nombre}`),
+        ...(product.etiquetasDieteticas || []).map(item => item.nombre)
+    ];
+    productSafetyMeta.hidden = !safety.length;
+    productSafetyMeta.innerHTML = safety.map(label => `<span>${escaparHtml(label)}</span>`).join('');
+
+    const nutrition = product.nutricion;
+    productNutritionCard.hidden = false;
+    if (!nutrition?.disponible) {
+        productNutritionCard.innerHTML = '<strong>Información nutricional</strong><span>Datos verificados aún no disponibles para este producto. No mostramos estimaciones inventadas.</span>';
+    } else {
+        const labels = {
+            caloriesKcal: 'Calorías', proteinG: 'Proteína', carbohydratesG: 'Carbohidratos', sugarsG: 'Azúcares',
+            fatG: 'Grasa', saturatedFatG: 'Grasa saturada', fiberG: 'Fibra', sodiumMg: 'Sodio', caffeineMg: 'Cafeína'
+        };
+        const units = { caloriesKcal: 'kcal', sodiumMg: 'mg', caffeineMg: 'mg' };
+        const values = Object.entries(nutrition.nutrientes || {})
+            .filter(([, value]) => value !== null)
+            .map(([key, value]) => `<span><b>${escaparHtml(labels[key] || key)}</b> ${Number(value).toLocaleString('es-MX')} ${units[key] || 'g'}</span>`)
+            .join('');
+        productNutritionCard.innerHTML = `
+            <div><strong>Información nutricional verificada</strong><small>Por ${escaparHtml(nutrition.porcion.descripcion)} (${nutrition.porcion.cantidad} ${escaparHtml(nutrition.porcion.unidad)})</small></div>
+            <div class="product-nutrition-values">${values}</div>
+            <a href="${escaparHtml(nutrition.fuenteUrl)}" target="_blank" rel="noopener noreferrer">Consultar fuente</a>`;
+    }
+
+    (product.gruposModificadores || []).forEach(group => {
+        const selected = new Set(group.opciones.filter(option => option.predeterminada).slice(0, Math.max(group.minimo, 1)).map(option => option.id));
+        if (!selected.size && group.obligatorio && group.opciones.length) selected.add(group.opciones[0].id);
+        modificadoresSeleccionados.set(group.id, selected);
+        const section = document.createElement('div');
+        section.className = 'cust-section modifier-group-section';
+        section.dataset.groupId = group.id;
+        const rule = group.obligatorio
+            ? `Obligatorio · elige ${group.minimo === group.maximo ? group.minimo : `${group.minimo} a ${group.maximo}`}`
+            : `Opcional · máximo ${group.maximo}`;
+        section.innerHTML = `
+            <div class="modifier-group-heading"><div><h4 class="cust-section-title">${escaparHtml(group.nombre)}</h4><p class="cust-section-desc">${escaparHtml(group.descripcion || '')}</p></div><span>${escaparHtml(rule)}</span></div>
+            <div class="configuration-options"></div>
+        `;
+        const grid = section.querySelector('.configuration-options');
+        group.opciones.forEach(option => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `configuration-option${selected.has(option.id) ? ' selected' : ''}`;
+            button.dataset.optionId = option.id;
+            button.dataset.price = option.diferenciaPrecio;
+            button.innerHTML = `<strong>${escaparHtml(option.nombre)}</strong><span>${option.diferenciaPrecio ? `+$${option.diferenciaPrecio.toFixed(2)}` : 'Sin costo'}</span>`;
+            button.addEventListener('click', () => toggleModificador(group, option, button, grid));
+            grid.appendChild(button);
+        });
+        modifierGroupsContainer.appendChild(section);
+    });
+}
+
+function toggleModificador(group, option, button, grid) {
+    const selected = modificadoresSeleccionados.get(group.id) || new Set();
+    if (selected.has(option.id)) {
+        if (selected.size <= group.minimo) {
+            mostrarToast(`Debes conservar al menos ${group.minimo} opción en ${group.nombre}.`, 'warning');
+            return;
+        }
+        selected.delete(option.id);
+        button.classList.remove('selected');
+    } else {
+        if (group.maximo === 1) {
+            selected.clear();
+            grid.querySelectorAll('.configuration-option').forEach(item => item.classList.remove('selected'));
+        } else if (selected.size >= group.maximo) {
+            mostrarToast(`Puedes elegir máximo ${group.maximo} opciones en ${group.nombre}.`, 'warning');
+            return;
+        }
+        selected.add(option.id);
+        button.classList.add('selected');
+    }
+    modificadoresSeleccionados.set(group.id, selected);
+    recalcularPrecioEstimado();
+}
+
 async function abrirModalPersonalizacion(prod) {
     productoSeleccionado = prod;
     sugerenciasSeleccionadas = [];
     extrasSeleccionados = [];
+    varianteSeleccionada = null;
+    modificadoresSeleccionados = new Map();
 
     suggestionsGrid.innerHTML = '';
     extrasGrid.innerHTML = '';
@@ -461,20 +789,23 @@ async function abrirModalPersonalizacion(prod) {
     const desc = prod.descuento || 0;
     const precioBaseFinal = desc > 0 ? prod.precio * (1 - desc / 100) : prod.precio;
 
-    modalProductImg.src = prod.imagen;
+    modalProductImg.referrerPolicy = 'no-referrer';
     modalProductImg.alt = prod.nombre;
     modalProductImg.onerror = () => {
         modalProductImg.onerror = null;
-        modalProductImg.src = 'img/default.svg';
+        modalProductImg.src = obtenerImagenDefecto(prod.nombre);
     };
+    modalProductImg.src = prod.imagen;
     modalProductCategory.textContent = prod.categoria;
     modalProductTitle.textContent = prod.nombre;
     modalProductPrice.textContent = `$${precioBaseFinal.toFixed(2)}`;
 
     try {
-        const response = await fetch(`/api/productos/${prod.id}/complementos`);
+        const response = await fetch(`/api/productos/${prod.id}/complementos?${catalogContextQuery()}`);
         if (!response.ok) throw new Error('Error al cargar complementos');
         const data = await response.json();
+        productoSeleccionado = { ...productoSeleccionado, ...data.productoPrincipal };
+        renderizarConfiguracionProducto(productoSeleccionado);
 
         // Renderizar sugerencias
         if (data.sugerencias && data.sugerencias.length > 0) {
@@ -608,10 +939,13 @@ function recalcularPrecioEstimado() {
     if (!productoSeleccionado) return;
 
     const desc = productoSeleccionado.descuento || 0;
-    const precioBase = desc > 0 ? productoSeleccionado.precio * (1 - desc / 100) : productoSeleccionado.precio;
+    const variant = productoSeleccionado.variantes?.find(item => item.id === varianteSeleccionada);
+    const precioConVariante = productoSeleccionado.precio + Number(variant?.diferenciaPrecio || 0);
+    const precioBase = desc > 0 ? precioConVariante * (1 - desc / 100) : precioConVariante;
 
     let sumaAdicionales = 0;
     let sumaExtras = 0;
+    let sumaModificadores = 0;
 
     document.querySelectorAll('.option-checkbox-card[data-tipo="sugerencia"].selected').forEach(card => {
         sumaAdicionales += parseFloat(card.dataset.precio);
@@ -621,7 +955,11 @@ function recalcularPrecioEstimado() {
         sumaExtras += parseFloat(card.dataset.precio);
     });
 
-    const totalEstimado = precioBase + sumaAdicionales + sumaExtras;
+    modifierGroupsContainer.querySelectorAll('.configuration-option.selected').forEach(button => {
+        sumaModificadores += Number(button.dataset.price || 0);
+    });
+
+    const totalEstimado = precioBase + sumaAdicionales + sumaExtras + sumaModificadores;
     modalTotalEstimate.textContent = `$${totalEstimado.toFixed(2)}`;
 }
 
@@ -630,6 +968,13 @@ async function confirmarPedidoPersonalizado() {
     if (!productoSeleccionado || !usuarioIdActivo) return;
 
     try {
+        for (const group of productoSeleccionado.gruposModificadores || []) {
+            const count = modificadoresSeleccionados.get(group.id)?.size || 0;
+            if (count < group.minimo || count > group.maximo) {
+                throw new Error(`Selecciona entre ${group.minimo} y ${group.maximo} opciones en ${group.nombre}.`);
+            }
+        }
+        const modifierIds = [...modificadoresSeleccionados.values()].flatMap(selected => [...selected]);
         const response = await fetch('/api/carrito/agregar-pedido', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -637,7 +982,10 @@ async function confirmarPedidoPersonalizado() {
                 usuarioId: usuarioIdActivo,
                 productoPrincipalId: productoSeleccionado.id,
                 productosAdicionalesIds: sugerenciasSeleccionadas,
-                extrasIds: extrasSeleccionados
+                extrasIds: extrasSeleccionados,
+                varianteId: varianteSeleccionada,
+                modificadoresIds: modifierIds,
+                instrucciones: specialInstructions.value.trim()
             })
         });
 
@@ -649,6 +997,7 @@ async function confirmarPedidoPersonalizado() {
         carrito = await response.json();
         renderizarCarrito();
         cerrarModal();
+        window.MokkaSounds?.play('add');
         mostrarToast('Pedido personalizado agregado al carrito', 'success');
         
         if (!cartSidebar.classList.contains('open')) {
@@ -669,6 +1018,8 @@ function cerrarModal() {
     productoSeleccionado = null;
     sugerenciasSeleccionadas = [];
     extrasSeleccionados = [];
+    varianteSeleccionada = null;
+    modificadoresSeleccionados = new Map();
 }
 
 // Alternar visibilidad del carrito
@@ -735,18 +1086,156 @@ async function realizarCheckout() {
     let total = 0;
     carrito.forEach(item => {
         const precioExtras = (item.extras || []).reduce((s, e) => s + e.precio, 0);
-        const precioFinalTotalItem = item.precioFinal + precioExtras;
+        const precioModificadores = (item.modificadores || []).reduce((s, modifier) => s + modifier.diferenciaPrecio * (modifier.cantidad || 1), 0);
+        const precioFinalTotalItem = item.precioFinal + precioExtras + precioModificadores;
         total += precioFinalTotalItem * item.cantidad;
     });
 
-    checkoutTotalVal.textContent = `$${total.toFixed(2)}`;
+    subtotalCheckout = Number(total.toFixed(2));
+    propinaCheckout = 0;
+    checkoutCoupon.value = '';
+    checkoutRedeemPoints.value = '0';
+    checkoutRedeemPoints.max = '0';
+    checkoutRedeemPoints.disabled = false;
+    checkoutPointsBalance.textContent = 'Consultando saldo...';
+    claveIdempotenciaCheckout = globalThis.crypto?.randomUUID?.() || `checkout-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    try {
+        const response = await fetch('/api/configuracion-comercial');
+        if (!response.ok) throw new Error('No se pudo cargar la configuración comercial.');
+        configuracionComercialCheckout = await response.json();
+    } catch (error) {
+        console.error(error);
+        configuracionComercialCheckout = { moneda: 'MXN', preciosIncluyenImpuestos: true, tasaImpuesto: 0, propinasSugeridas: [0, 10, 15, 20] };
+    }
+    const mercadoPagoHabilitado = Boolean(configuracionComercialCheckout?.mercadoPago?.habilitado);
+    metodoPagoTarjeta = mercadoPagoHabilitado ? 'Mercado Pago' : 'Tarjeta';
+    pillTarjeta.textContent = mercadoPagoHabilitado ? '💳 Mercado Pago' : '🧪 Tarjeta de prueba';
+    const paymentTitle = document.getElementById('cardPaymentTitle');
+    const paymentDescription = document.getElementById('cardPaymentDescription');
+    if (paymentTitle) paymentTitle.textContent = mercadoPagoHabilitado ? 'Pago seguro con Mercado Pago' : 'Pago seguro en modo de prueba';
+    if (paymentDescription) paymentDescription.textContent = mercadoPagoHabilitado
+        ? 'Te enviaremos a Mercado Pago. Mokka Lab nunca recibe ni almacena los datos de tu tarjeta.'
+        : 'No introduzcas datos bancarios. Esta opción registra una transacción de prueba para desarrollo.';
+    try {
+        const loyaltyResponse = await fetch('/api/usuarios/fidelidad');
+        const loyalty = await loyaltyResponse.json();
+        if (!loyaltyResponse.ok) throw new Error(loyalty.error || 'Cuenta no registrada');
+        checkoutRedeemPoints.max = loyalty.puntosDisponibles;
+        checkoutRedeemPoints.disabled = false;
+        checkoutPointsBalance.textContent = `${loyalty.puntosDisponibles} puntos disponibles · mínimo ${configuracionComercialCheckout.fidelidad?.minimoCanjePuntos || 10}`;
+    } catch {
+        checkoutPointsBalance.textContent = 'Inicia sesión con una cuenta para usar puntos.';
+        checkoutRedeemPoints.disabled = true;
+    }
+    renderizarOpcionesPropina();
+    actualizarResumenCheckout();
+    await prepararContextoCheckout();
 
-    // Limpiar el formulario
-    document.getElementById('paymentForm').reset();
-    cambiarMetodoPago('Tarjeta');
+    cambiarMetodoPago(metodoPagoTarjeta);
 
     checkoutModalOverlay.classList.add('open');
     overlayBackdrop.classList.add('open');
+}
+
+function fechaLocalParaInput(date) {
+    const offset = date.getTimezoneOffset() * 60_000;
+    return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+async function prepararContextoCheckout() {
+    const branch = sucursalesCatalogo.find(item => item.codigo === contextoCatalogo.sucursal);
+    const channel = branch?.canales.find(item => item.canal === contextoCatalogo.canal && item.modalidad === contextoCatalogo.modalidad);
+    const labels = { PICKUP: 'Recoger en sucursal', DINE_IN: 'Comer aquí', DELIVERY: 'Entrega a domicilio' };
+    checkoutFulfillmentSummary.textContent = labels[contextoCatalogo.modalidad] || contextoCatalogo.modalidad;
+    checkoutBranchBadge.textContent = branch?.nombre || 'Sucursal';
+    checkoutDeliveryFields.hidden = contextoCatalogo.modalidad !== 'DELIVERY';
+    checkoutDineInFields.hidden = contextoCatalogo.modalidad !== 'DINE_IN';
+    checkoutTableReference.value = '';
+    checkoutOrderNotes.value = '';
+    checkoutDietaryType.value = 'NONE';
+    checkoutDietaryDetails.value = '';
+    checkoutCrossContactAcknowledged.checked = false;
+    actualizarCamposDeclaracionAlimentaria();
+
+    if (contextoCatalogo.modalidad === 'DELIVERY') {
+        try {
+            const response = await fetch('/api/usuarios/direcciones');
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las direcciones.');
+            direccionesCuenta = data;
+            checkoutAddressSelect.innerHTML = data.length
+                ? data.map(address => `<option value="${address.id}"${address.predeterminada ? ' selected' : ''}>${escaparHtml(address.etiqueta)} · ${escaparHtml(address.linea1)}</option>`).join('')
+                : '<option value="">Agrega una dirección para continuar</option>';
+            checkoutAddressHint.textContent = data.length
+                ? 'Guardaremos una copia en el pedido para conservar el historial.'
+                : 'Delivery requiere una dirección guardada; no se asignan zonas ficticias.';
+        } catch (error) {
+            checkoutAddressSelect.innerHTML = '<option value="">Direcciones no disponibles</option>';
+            checkoutAddressHint.textContent = error.message;
+        }
+    }
+
+    const interval = Number(configuracionComercialCheckout?.intervaloPedidosMinutos || 15);
+    const lead = Number(channel?.preparacionMinutos || 0);
+    const minimumTime = new Date(Math.ceil((Date.now() + lead * 60_000) / (interval * 60_000)) * interval * 60_000);
+    const maximumTime = new Date(Date.now() + Number(configuracionComercialCheckout?.diasMaximosProgramacion || 7) * 86_400_000);
+    checkoutScheduleMode.innerHTML = configuracionComercialCheckout?.pedidosProgramados
+        ? '<option value="NOW">Lo antes posible</option><option value="SCHEDULED">Programar horario</option>'
+        : '<option value="NOW">Lo antes posible</option>';
+    checkoutScheduleMode.value = 'NOW';
+    checkoutScheduledAt.min = fechaLocalParaInput(minimumTime);
+    checkoutScheduledAt.max = fechaLocalParaInput(maximumTime);
+    checkoutScheduledAt.step = String(interval * 60);
+    checkoutScheduledAt.value = fechaLocalParaInput(minimumTime);
+    actualizarCamposProgramacionCheckout();
+}
+
+function actualizarCamposProgramacionCheckout() {
+    checkoutScheduledAtField.hidden = checkoutScheduleMode.value !== 'SCHEDULED';
+}
+
+function actualizarCamposDeclaracionAlimentaria() {
+    const type = checkoutDietaryType.value;
+    checkoutDietaryDetailsField.hidden = type === 'NONE';
+    checkoutCrossContactField.hidden = type !== 'ALLERGY';
+    if (type === 'NONE') checkoutDietaryDetails.value = '';
+    if (type !== 'ALLERGY') checkoutCrossContactAcknowledged.checked = false;
+}
+
+function renderizarOpcionesPropina() {
+    checkoutTipOptions.innerHTML = '';
+    const options = configuracionComercialCheckout?.propinasSugeridas?.length ? configuracionComercialCheckout.propinasSugeridas : [0, 10, 15, 20];
+    options.forEach(percent => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `checkout-tip-option${Number(percent) === propinaCheckout ? ' selected' : ''}`;
+        button.textContent = Number(percent) === 0 ? 'Sin propina' : `${Number(percent)}%`;
+        button.addEventListener('click', () => {
+            propinaCheckout = Number(percent);
+            renderizarOpcionesPropina();
+            actualizarResumenCheckout();
+        });
+        checkoutTipOptions.appendChild(button);
+    });
+}
+
+function actualizarResumenCheckout() {
+    const config = configuracionComercialCheckout || { preciosIncluyenImpuestos: true, tasaImpuesto: 0 };
+    const taxRate = Number(config.tasaImpuesto || 0);
+    const tax = config.preciosIncluyenImpuestos ? subtotalCheckout - subtotalCheckout / (1 + taxRate / 100) : subtotalCheckout * taxRate / 100;
+    const branch = sucursalesCatalogo.find(item => item.codigo === contextoCatalogo.sucursal);
+    const channel = branch?.canales.find(item => item.canal === contextoCatalogo.canal && item.modalidad === contextoCatalogo.modalidad);
+    const delivery = contextoCatalogo.modalidad === 'DELIVERY'
+        ? (channel?.entregaGratisDesde != null && subtotalCheckout >= channel.entregaGratisDesde ? 0 : Number(channel?.costoEntrega || 0))
+        : 0;
+    const tip = subtotalCheckout * propinaCheckout / 100;
+    const total = subtotalCheckout + (config.preciosIncluyenImpuestos ? 0 : tax) + delivery + tip;
+    checkoutItemsSubtotal.textContent = `$${subtotalCheckout.toFixed(2)}`;
+    checkoutTaxMode.textContent = config.preciosIncluyenImpuestos ? 'incluido' : 'adicional';
+    checkoutTaxTotal.textContent = `$${tax.toFixed(2)}`;
+    checkoutDeliveryFee.textContent = `$${delivery.toFixed(2)}`;
+    checkoutTipTotal.textContent = `$${tip.toFixed(2)}`;
+    checkoutTotalVal.textContent = `$${total.toFixed(2)}`;
 }
 
 // Mostrar Toast notifications flotantes
@@ -767,6 +1256,8 @@ function mostrarToast(mensaje, tipo = 'info') {
 
     toastContainer.appendChild(toast);
 
+    if (tipo === 'error') window.MokkaSounds?.play('error');
+
     setTimeout(() => {
         toast.classList.add('fade-out');
         toast.addEventListener('transitionend', () => {
@@ -782,7 +1273,7 @@ let metodoPagoActivo = 'Tarjeta';
 
 function cambiarMetodoPago(metodo) {
     metodoPagoActivo = metodo;
-    if (metodo === 'Tarjeta') {
+    if (metodo !== 'Efectivo') {
         pillTarjeta.classList.add('active');
         pillEfectivo.classList.remove('active');
         tarjetaFormContainer.style.display = 'block';
@@ -839,51 +1330,39 @@ function formatearCvvTarjeta(e) {
 // Procesamiento de pago final contra el backend
 async function procesarPagoFinal() {
     if (!usuarioIdActivo) return;
-    const sesion = localStorage.getItem('usuario_sesion');
-    let email = 'invitado';
-    if (sesion) {
-        const datos = JSON.parse(sesion);
-        if (datos.email) {
-            email = datos.email;
-        }
+    if (contextoCatalogo.modalidad === 'DELIVERY' && !checkoutAddressSelect.value) {
+        mostrarToast('Agrega y selecciona una dirección para la entrega.', 'warning');
+        return;
     }
-
+    if (checkoutScheduleMode.value === 'SCHEDULED' && !checkoutScheduledAt.value) {
+        mostrarToast('Selecciona la fecha y hora del pedido.', 'warning');
+        return;
+    }
+    if (checkoutDietaryType.value !== 'NONE' && checkoutDietaryDetails.value.trim().length < 3) {
+        mostrarToast('Describe tu alergia, intolerancia o preferencia alimentaria.', 'warning');
+        checkoutDietaryDetails.focus();
+        return;
+    }
+    if (checkoutDietaryType.value === 'ALLERGY' && !checkoutCrossContactAcknowledged.checked) {
+        mostrarToast('Confirma que comprendes el riesgo de contacto cruzado para registrar la alergia.', 'warning');
+        checkoutCrossContactAcknowledged.focus();
+        return;
+    }
     const payload = {
         usuarioId: usuarioIdActivo,
         metodoPago: metodoPagoActivo,
-        email: email
+        propinaPorcentaje: propinaCheckout,
+        cupon: checkoutCoupon.value.trim(),
+        puntosCanjear: Number(checkoutRedeemPoints.value || 0),
+        claveIdempotencia: claveIdempotenciaCheckout,
+        direccionId: contextoCatalogo.modalidad === 'DELIVERY' ? Number(checkoutAddressSelect.value) : null,
+        referenciaMesa: contextoCatalogo.modalidad === 'DINE_IN' ? checkoutTableReference.value.trim() : '',
+        programadoPara: checkoutScheduleMode.value === 'SCHEDULED' ? new Date(checkoutScheduledAt.value).toISOString() : null,
+        notasPedido: checkoutOrderNotes.value.trim(),
+        tipoDeclaracionAlimentaria: checkoutDietaryType.value,
+        detalleDeclaracionAlimentaria: checkoutDietaryDetails.value.trim(),
+        reconoceContactoCruzado: checkoutCrossContactAcknowledged.checked
     };
-
-    if (metodoPagoActivo === 'Tarjeta') {
-        const titular = document.getElementById('cardName').value.trim();
-        const numero = document.getElementById('cardNumber').value.trim();
-        const vencimiento = document.getElementById('cardExpiry').value.trim();
-        const cvv = document.getElementById('cardCvv').value.trim();
-
-        if (!titular) {
-            mostrarToast('Por favor, ingresa el nombre del titular.', 'error');
-            return;
-        }
-        if (numero.replace(/\s+/g, '').length !== 16) {
-            mostrarToast('El número de tarjeta debe tener exactamente 16 dígitos.', 'error');
-            return;
-        }
-        if (!/^(0[1-9]|1[0-2])\/([0-9]{2})$/.test(vencimiento)) {
-            mostrarToast('El vencimiento debe tener formato MM/AA.', 'error');
-            return;
-        }
-        if (cvv.length !== 3) {
-            mostrarToast('El CVV debe tener exactamente 3 dígitos.', 'error');
-            return;
-        }
-
-        payload.datosTarjeta = {
-            titular,
-            numero,
-            vencimiento,
-            cvv
-        };
-    }
 
     // Cambiar estado visual del botón
     const originalText = btnConfirmPay.textContent;
@@ -899,6 +1378,22 @@ async function procesarPagoFinal() {
 
         if (!response.ok) {
             const err = await response.json();
+            if (err.reintentarUrl) {
+                const retryResponse = await fetch(err.reintentarUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': `mp-retry-${Date.now()}-${Math.random().toString(16).slice(2)}` },
+                    body: JSON.stringify({})
+                });
+                const retryData = await retryResponse.json();
+                if (retryResponse.ok && retryData.checkoutMercadoPago?.url) {
+                    cerrarCheckoutModal();
+                    carrito = [];
+                    renderizarCarrito();
+                    window.location.assign(retryData.checkoutMercadoPago.url);
+                    return;
+                }
+                throw new Error(retryData.error || err.error || 'No fue posible abrir Mercado Pago.');
+            }
             throw new Error(err.error || 'Error al procesar la compra.');
         }
 
@@ -906,6 +1401,8 @@ async function procesarPagoFinal() {
         
         // Guardar el último pedido procesado para el ticket
         ultimoPedidoProcesado = data.pedido;
+        ultimoEnlaceSeguimiento = data.seguimientoUrl ? new URL(data.seguimientoUrl, location.origin).href : null;
+        claveIdempotenciaCheckout = null;
 
         // Limpiar el carrito y cerrar vistas
         cerrarCheckoutModal();
@@ -916,7 +1413,11 @@ async function procesarPagoFinal() {
         cargarProductos();
 
         // Mostrar pantalla de confirmación animada estilo Apple
-        mostrarPantallaExito(data.pedido);
+        if (data.checkoutMercadoPago?.url) {
+            window.location.assign(data.checkoutMercadoPago.url);
+            return;
+        }
+        mostrarPantallaExito(data.pedido, ultimoEnlaceSeguimiento);
 
     } catch (error) {
         console.error(error);
@@ -927,7 +1428,7 @@ async function procesarPagoFinal() {
     }
 }
 
-function mostrarPantallaExito(pedido) {
+function mostrarPantallaExito(pedido, seguimientoUrl) {
     const successDetails = document.getElementById('successDetails');
     
     let productosHtml = '<ul style="list-style:none; padding:0; margin:0; font-size: 11px;">';
@@ -940,10 +1441,16 @@ function mostrarPantallaExito(pedido) {
     productosHtml += '</ul>';
 
     successDetails.innerHTML = `
-        <p style="margin-bottom: 6px;"><strong>Orden ID:</strong> #${pedido.id}</p>
+        <p style="margin-bottom: 6px;"><strong>Folio:</strong> ${escaparHtml(pedido.folio || `#${pedido.id}`)}</p>
         <p style="margin-bottom: 6px;"><strong>Método de Pago:</strong> ${pedido.metodoPago}</p>
+        <p style="margin-bottom: 6px;"><strong>Modalidad:</strong> ${escaparHtml(({ PICKUP: 'Recoger', DINE_IN: 'Comer aquí', DELIVERY: 'Entrega a domicilio' })[pedido.modalidad] || pedido.modalidad)}</p>
+        ${pedido.programadoPara ? `<p style="margin-bottom: 6px;"><strong>Programado:</strong> ${new Date(pedido.programadoPara).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</p>` : ''}
+        ${pedido.prometidoPara ? `<p style="margin-bottom: 6px;"><strong>Promesa:</strong> ${new Date(pedido.prometidoPara).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p>` : ''}
+        ${pedido.contextoEntrega?.type === 'DELIVERY' ? `<p style="margin-bottom: 6px;"><strong>Entrega:</strong> ${escaparHtml(pedido.contextoEntrega.label)} · ${escaparHtml(pedido.contextoEntrega.line1)}</p>` : ''}
+        ${pedido.contextoEntrega?.tableReference ? `<p style="margin-bottom: 6px;"><strong>Referencia:</strong> ${escaparHtml(pedido.contextoEntrega.tableReference)}</p>` : ''}
         <p style="margin-bottom: 10px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;"></p>
         ${productosHtml}
+        ${pedido.desglose ? `<div style="margin-top:8px;color:var(--text-muted);"><div style="display:flex;justify-content:space-between;"><span>Envío</span><span>$${pedido.desglose.envio.toFixed(2)}</span></div><div style="display:flex;justify-content:space-between;"><span>Propina</span><span>$${pedido.desglose.propina.toFixed(2)}</span></div></div>` : ''}
         <p style="margin-top: 10px; font-weight:700; display:flex; justify-content:space-between; font-size:13px; color:var(--primary);">
             <span>Total Cobrado</span>
             <span>$${pedido.total.toFixed(2)}</span>
@@ -952,6 +1459,8 @@ function mostrarPantallaExito(pedido) {
 
     successModalOverlay.classList.add('open');
     overlayBackdrop.classList.add('open');
+    btnSuccessTracking.hidden = !seguimientoUrl;
+    window.MokkaSounds?.play('purchase');
 
     // Activar animación stroke SVG
     setTimeout(() => {
@@ -988,69 +1497,160 @@ function inicializarGoogleSignIn() {
     }
 }
 
+function actualizarAvatarUsuario(usuario) {
+    const profileAvatarImg = document.getElementById('profileAvatarImg');
+    if (!profileAvatarImg) return;
+    const fallback = 'img/user-avatar.svg';
+    profileAvatarImg.alt = usuario?.nombre ? `Foto de perfil de ${usuario.nombre}` : 'Perfil de usuario';
+    profileAvatarImg.onerror = () => {
+        profileAvatarImg.onerror = null;
+        profileAvatarImg.src = fallback;
+        profileAvatarImg.classList.add('is-fallback');
+    };
+    profileAvatarImg.classList.toggle('is-fallback', !usuario?.foto);
+    profileAvatarImg.src = usuario?.foto || fallback;
+}
+
+async function activarSesionUsuario(usuario) {
+    usuarioIdActivo = usuario.id;
+    localStorage.setItem('usuario_sesion', JSON.stringify(usuario));
+
+    const accessModalOverlay = document.getElementById('accessModalOverlay');
+    const storefrontContent = document.getElementById('storefrontContent');
+    const loginTriggerBtn = document.getElementById('loginTriggerBtn');
+    const userAvatarContainer = document.getElementById('userAvatarContainer');
+
+    loginTriggerBtn.style.display = 'none';
+    userAvatarContainer.style.display = 'flex';
+    actualizarAvatarUsuario(usuario);
+    accessModalOverlay.classList.remove('open');
+    storefrontContent.classList.remove('blurred');
+
+    await sincronizarContextoCarrito().catch(error => mostrarToast(error.message, 'error'));
+    await cargarCarrito();
+    await cargarProductos();
+}
+
+async function copiarEnlaceSeguimiento(url) {
+    try {
+        await navigator.clipboard.writeText(url);
+        mostrarToast('Enlace seguro copiado.', 'success');
+    } catch {
+        const input = document.createElement('textarea');
+        input.value = url;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+        mostrarToast('Enlace seguro copiado.', 'success');
+    }
+}
+
+async function renovarEnlaceSeguimiento(orderId, button) {
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Creando…';
+    try {
+        const response = await fetch(`/api/pedidos/${orderId}/seguimiento-token/renovar`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo crear el enlace.');
+        await copiarEnlaceSeguimiento(new URL(data.seguimientoUrl, location.origin).href);
+        button.textContent = 'Enlace copiado';
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+        button.textContent = original;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function repetirPedido(orderId, button) {
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Reconstruyendo…';
+    try {
+        const response = await fetch(`/api/pedidos/${orderId}/repetir`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo repetir el pedido.');
+        carrito = data.carrito || [];
+        contextoCatalogo = {
+            sucursal: data.contexto?.sucursalCodigo || contextoCatalogo.sucursal,
+            canal: data.contexto?.canal || contextoCatalogo.canal,
+            modalidad: data.contexto?.modalidad || contextoCatalogo.modalidad,
+        };
+        localStorage.setItem('catalog_context', JSON.stringify(contextoCatalogo));
+        updateCatalogContextUi();
+        renderizarCarrito();
+        cerrarHistorialModal();
+        cartSidebar.classList.add('open');
+        overlayBackdrop.classList.add('open');
+        await Promise.all([cargarCategoriasCatalogo(), cargarProductos()]);
+        const warnings = data.advertencias || [];
+        mostrarToast(warnings.length
+            ? `Pedido actualizado. ${warnings[0]}${warnings.length > 1 ? ` (+${warnings.length - 1} avisos)` : ''}`
+            : 'Pedido agregado con precios y disponibilidad actuales.', warnings.length ? 'warning' : 'success');
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+        button.textContent = original;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function procesarAccesoLocal(registrar) {
+    const nameInput = document.getElementById('localAuthName');
+    const emailInput = document.getElementById('localAuthEmail');
+    const passwordInput = document.getElementById('localAuthPassword');
+    const errorElement = document.getElementById('localAuthError');
+    const endpoint = registrar ? '/api/usuarios/registro' : '/api/usuarios/login';
+    const payload = {
+        email: emailInput.value.trim(),
+        contrasena: passwordInput.value
+    };
+    if (registrar) payload.nombre = nameInput.value.trim();
+
+    errorElement.textContent = '';
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': claveIdempotenciaCheckout },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok || !data.usuario) throw new Error(data.error || 'No fue posible iniciar sesión.');
+        await activarSesionUsuario(data.usuario);
+        mostrarToast(registrar ? 'Cuenta creada correctamente.' : `¡Bienvenido, ${data.usuario.nombre}!`, 'success');
+    } catch (error) {
+        errorElement.textContent = error.message;
+    }
+}
+
 // Callback de Google para procesar el token de acceso exitoso
 async function handleCredentialResponse(response) {
     const payload = parseJwt(response.credential);
-    
-    if (payload) {
-        const usuario = {
-            tipo: 'usuario',
-            nombre: payload.name,
-            email: payload.email,
-            foto: payload.picture
-        };
-        
-        try {
-            const syncResponse = await fetch('/api/usuarios/sesion', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    email: usuario.email,
-                    nombre: usuario.nombre,
-                    foto: usuario.foto,
-                    tipo: 'usuario'
-                })
-            });
-            if (syncResponse.ok) {
-                const resData = await syncResponse.json();
-                if (resData.success && resData.usuario) {
-                    usuario.id = resData.usuario.id;
-                    usuarioIdActivo = resData.usuario.id;
-                }
-            }
-        } catch (error) {
-            console.error('Error al sincronizar sesión de Google:', error);
+    if (!payload) {
+        mostrarToast('Error al decodificar las credenciales de Google.', 'error');
+        return;
+    }
+
+    try {
+        const syncResponse = await fetch('/api/usuarios/sesion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': claveIdempotenciaCheckout },
+            body: JSON.stringify({ tipo: 'usuario', idToken: response.credential })
+        });
+        const resData = await syncResponse.json();
+        if (!syncResponse.ok || !resData.usuario) {
+            throw new Error(resData.error || 'No se pudo crear una sesión verificada.');
         }
 
-        // Si falló la sincronización pero tenemos los datos, al menos establecemos un ID temporal o fallback
-        if (!usuarioIdActivo) {
-            usuarioIdActivo = 1; // Fallback
-        }
-        
-        localStorage.setItem('usuario_sesion', JSON.stringify(usuario));
-        
-        // Elementos del DOM
-        const accessModalOverlay = document.getElementById('accessModalOverlay');
-        const storefrontContent = document.getElementById('storefrontContent');
-        const loginTriggerBtn = document.getElementById('loginTriggerBtn');
-        const userAvatarContainer = document.getElementById('userAvatarContainer');
-        const profileAvatarImg = document.getElementById('profileAvatarImg');
-        
-        // Actualizar Navbar con la foto de perfil real
-        loginTriggerBtn.style.display = 'none';
-        userAvatarContainer.style.display = 'flex';
-        profileAvatarImg.src = usuario.foto;
-        
-        // Cerrar modal y quitar blur de la tienda
-        accessModalOverlay.classList.remove('open');
-        storefrontContent.classList.remove('blurred');
-        
-        // Cargar el carrito específico de este usuario
-        cargarCarrito();
-        
-        mostrarToast(`¡Bienvenido, ${usuario.nombre}!`, 'success');
-    } else {
-        mostrarToast('Error al decodificar las credenciales de Google.', 'error');
+        await activarSesionUsuario(resData.usuario);
+        mostrarToast(`¡Bienvenido, ${resData.usuario.nombre}!`, 'success');
+    } catch (error) {
+        console.error('Error al sincronizar sesión de Google:', error);
+        mostrarToast(error.message, 'error');
     }
 }
 
@@ -1072,50 +1672,35 @@ function parseJwt(token) {
 // Función para inicializar y sincronizar sesión con el backend
 async function inicializarSesionYCarrito() {
     verificarAccesoInicial();
-    
+
     const sesion = localStorage.getItem('usuario_sesion');
-    if (sesion) {
+    if (!sesion) return;
+
+    try {
         const datos = JSON.parse(sesion);
-        if (datos.tipo === 'usuario') {
-            try {
-                const response = await fetch('/api/usuarios/sesion', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        email: datos.email,
-                        nombre: datos.nombre,
-                        foto: datos.foto,
-                        tipo: 'usuario'
-                    })
-                });
-                if (response.ok) {
-                    const resData = await response.json();
-                    if (resData.success && resData.usuario) {
-                        usuarioIdActivo = resData.usuario.id;
-                        // Guardar el ID en localStorage para persistencia
-                        datos.id = resData.usuario.id;
-                        localStorage.setItem('usuario_sesion', JSON.stringify(datos));
-                        cargarCarrito();
-                    }
-                } else {
-                    console.error('Error al sincronizar sesión');
-                    usuarioIdActivo = 1;
-                    cargarCarrito();
-                }
-            } catch (error) {
-                console.error(error);
-                usuarioIdActivo = 1;
-                cargarCarrito();
-            }
-        } else if (datos.tipo === 'invitado') {
-            let guestId = localStorage.getItem('guest_user_id');
-            if (!guestId) {
-                guestId = -Math.floor(Date.now() / 1000);
-                localStorage.setItem('guest_user_id', guestId);
-            }
-            usuarioIdActivo = parseInt(guestId);
-            cargarCarrito();
+        let response;
+        if (datos.tipo === 'invitado') {
+            response = await fetch('/api/usuarios/sesion', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tipo: 'invitado' })
+            });
+        } else {
+            response = await fetch('/api/usuarios/sesion');
         }
+        const result = await response.json();
+        if (!response.ok || !result.usuario) throw new Error(result.error || 'La sesión expiró.');
+        usuarioIdActivo = result.usuario.id;
+        localStorage.setItem('usuario_sesion', JSON.stringify(result.usuario));
+        if (result.usuario.tipo === 'usuario') actualizarAvatarUsuario(result.usuario);
+        await sincronizarContextoCarrito().catch(error => mostrarToast(error.message, 'error'));
+        await cargarCarrito();
+        await cargarProductos();
+    } catch (error) {
+        console.error(error);
+        localStorage.removeItem('usuario_sesion');
+        usuarioIdActivo = null;
+        verificarAccesoInicial();
     }
 }
 
@@ -1126,7 +1711,6 @@ function verificarAccesoInicial() {
     const storefrontContent = document.getElementById('storefrontContent');
     const loginTriggerBtn = document.getElementById('loginTriggerBtn');
     const userAvatarContainer = document.getElementById('userAvatarContainer');
-    const profileAvatarImg = document.getElementById('profileAvatarImg');
 
     if (!sesion) {
         // Mostrar modal de acceso y difuminar el storefront
@@ -1134,12 +1718,19 @@ function verificarAccesoInicial() {
         storefrontContent.classList.add('blurred');
         inicializarGoogleSignIn();
     } else {
-        const datos = JSON.parse(sesion);
+        let datos;
+        try {
+            datos = JSON.parse(sesion);
+        } catch {
+            localStorage.removeItem('usuario_sesion');
+            verificarAccesoInicial();
+            return;
+        }
         if (datos.tipo === 'usuario') {
             // Usuario con sesión iniciada
             loginTriggerBtn.style.display = 'none';
             userAvatarContainer.style.display = 'flex';
-            profileAvatarImg.src = datos.foto;
+            actualizarAvatarUsuario(datos);
         } else {
             // Usuario invitado (avatar gris)
             loginTriggerBtn.style.display = 'flex';
@@ -1155,33 +1746,45 @@ function setupAccessModalListeners() {
     const btnAccessGuest = document.getElementById('btnAccessGuest');
     const loginTriggerBtn = document.getElementById('loginTriggerBtn');
     const userAvatarContainer = document.getElementById('userAvatarContainer');
+    const btnLocalLogin = document.getElementById('btnLocalLogin');
+    const btnLocalRegister = document.getElementById('btnLocalRegister');
+    const btnForgotPassword = document.getElementById('btnForgotPassword');
+    const btnCancelPasswordReset = document.getElementById('btnCancelPasswordReset');
+    const btnRequestPasswordReset = document.getElementById('btnRequestPasswordReset');
+    const btnCompletePasswordReset = document.getElementById('btnCompletePasswordReset');
+
+    btnLocalLogin.addEventListener('click', () => procesarAccesoLocal(false));
+    btnLocalRegister.addEventListener('click', () => procesarAccesoLocal(true));
+    btnForgotPassword.addEventListener('click', () => mostrarRecuperacionContrasena(true));
+    btnCancelPasswordReset.addEventListener('click', () => mostrarRecuperacionContrasena(false));
+    btnRequestPasswordReset.addEventListener('click', solicitarRecuperacionContrasena);
+    btnCompletePasswordReset.addEventListener('click', completarRecuperacionContrasena);
 
     // Manejar el botón de Continuar como Invitado
-    btnAccessGuest.addEventListener('click', () => {
-        const invitado = {
-            tipo: 'invitado'
-        };
-        localStorage.setItem('usuario_sesion', JSON.stringify(invitado));
-        
-        let guestId = localStorage.getItem('guest_user_id');
-        if (!guestId) {
-            guestId = -Math.floor(Date.now() / 1000);
-            localStorage.setItem('guest_user_id', guestId);
+    btnAccessGuest.addEventListener('click', async () => {
+        try {
+            const response = await fetch('/api/usuarios/sesion', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tipo: 'invitado' })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.usuario) throw new Error(data.error || 'No se pudo iniciar como invitado');
+
+            usuarioIdActivo = data.usuario.id;
+            localStorage.setItem('usuario_sesion', JSON.stringify(data.usuario));
+            loginTriggerBtn.style.display = 'flex';
+            userAvatarContainer.style.display = 'none';
+            accessModalOverlay.classList.remove('open');
+            storefrontContent.classList.remove('blurred');
+            await sincronizarContextoCarrito().catch(error => mostrarToast(error.message, 'error'));
+            await cargarCarrito();
+            await cargarProductos();
+            mostrarToast('Acceso como invitado concedido', 'success');
+        } catch (error) {
+            console.error(error);
+            mostrarToast(error.message, 'error');
         }
-        usuarioIdActivo = parseInt(guestId);
-        
-        // Mostrar avatar genérico gris (botón Iniciar Sesión por defecto)
-        loginTriggerBtn.style.display = 'flex';
-        userAvatarContainer.style.display = 'none';
-        
-        // Cerrar modal y limpiar el blur
-        accessModalOverlay.classList.remove('open');
-        storefrontContent.classList.remove('blurred');
-        
-        // Cargar el carrito del invitado
-        cargarCarrito();
-        
-        mostrarToast('Acceso como invitado concedido', 'success');
     });
 
     // Permitir volver a abrir el modal de acceso desde el botón de la barra
@@ -1201,86 +1804,104 @@ function setupAccessModalListeners() {
 // MÓDULOS DE INTERACCIÓN: LIKES, FAVORITOS, RESEÑAS Y BUZÓN DE SUGERENCIAS
 // =========================================================================
 
-// Helpers de estado en LocalStorage
+// Likes y favoritos se leen desde MySQL junto con el catálogo.
 function esFavorito(id) {
-    const favoritos = JSON.parse(localStorage.getItem('favoritos') || '[]');
-    return favoritos.includes(id);
+    return Boolean(productos.find(prod => prod.id === id)?.favoritedByMe);
+}
+
+function mostrarRecuperacionContrasena(show) {
+    document.querySelector('.local-auth-form').hidden = show;
+    document.getElementById('passwordRecoveryForm').hidden = !show;
+    document.getElementById('btnAccessGuest').hidden = show;
+    document.getElementById('recoveryError').textContent = '';
+    if (show) document.getElementById('recoveryEmail').focus();
+}
+
+async function solicitarRecuperacionContrasena() {
+    const email = document.getElementById('recoveryEmail').value.trim();
+    const errorElement = document.getElementById('recoveryError');
+    errorElement.textContent = '';
+    try {
+        const response = await fetch('/api/usuarios/contrasena/solicitar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo solicitar la recuperación.');
+        document.getElementById('recoveryResetFields').hidden = false;
+        if (data.tokenDesarrollo) document.getElementById('recoveryToken').value = data.tokenDesarrollo;
+        mostrarToast(data.mensaje, 'success');
+    } catch (error) {
+        errorElement.textContent = error.message;
+    }
+}
+
+async function completarRecuperacionContrasena() {
+    const errorElement = document.getElementById('recoveryError');
+    errorElement.textContent = '';
+    try {
+        const response = await fetch('/api/usuarios/contrasena/restablecer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                token: document.getElementById('recoveryToken').value.trim(),
+                contrasena: document.getElementById('recoveryNewPassword').value
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo actualizar la contraseña.');
+        mostrarToast(data.mensaje, 'success');
+        document.getElementById('recoveryResetFields').hidden = true;
+        document.getElementById('recoveryToken').value = '';
+        document.getElementById('recoveryNewPassword').value = '';
+        mostrarRecuperacionContrasena(false);
+    } catch (error) {
+        errorElement.textContent = error.message;
+    }
 }
 
 function haDadoLike(id) {
-    const liked = JSON.parse(localStorage.getItem('liked_products') || '[]');
-    return liked.includes(id);
+    return Boolean(productos.find(prod => prod.id === id)?.likedByMe);
 }
 
-// Acción de dar Like
-function darLike(event, id) {
+// Un usuario autenticado puede dar o retirar un único like.
+async function darLike(event, id) {
     event.stopPropagation();
-    const likedKey = 'liked_products';
-    let liked = JSON.parse(localStorage.getItem(likedKey) || '[]');
-    
-    if (liked.includes(id)) {
-        mostrarToast('Ya le diste Me gusta a este producto', 'info');
-        return;
-    }
-
-    const countSpan = document.getElementById(`likes-count-${id}`);
-    const likeBtn = event.currentTarget || document.querySelector(`.like-btn[onclick*="${id}"]`);
-
-    fetch(`/api/productos/${id}/like`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-    })
-    .then(res => {
-        if (!res.ok) throw new Error('Error al registrar tu voto');
-        return res.json();
-    })
-    .then(data => {
-        if (data && data.success) {
-            // Actualizar catálogo en memoria del cliente
-            const prod = productos.find(p => p.id === id);
-            if (prod) {
-                prod.likes = data.likes;
-            }
-            
-            // Guardar localmente para evitar doble voto en la misma máquina
-            liked.push(id);
-            localStorage.setItem(likedKey, JSON.stringify(liked));
-
-            // Actualizar la interfaz de forma inmediata
-            if (countSpan) countSpan.textContent = data.likes;
-            if (likeBtn) likeBtn.classList.add('liked');
-
-            // Refrescar catálogo para recalcular destacados
-            filtrarProductos();
-            mostrarToast('¡Gracias por tu voto!', 'success');
-        } else {
-            throw new Error('Respuesta inválida del servidor');
+    try {
+        const response = await fetch(`/api/productos/${id}/like`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Error al registrar tu voto');
+        const product = productos.find(prod => prod.id === id);
+        if (product) {
+            product.likes = data.likes;
+            product.likedByMe = data.liked;
         }
-    })
-    .catch(e => {
-        console.error(e);
-        mostrarToast('Error al registrar tu voto', 'error');
-    });
+        filtrarProductos();
+        window.MokkaSounds?.play(data.liked ? 'like' : 'toggle');
+        mostrarToast(data.liked ? '¡Gracias por tu voto!' : 'Like retirado', data.liked ? 'success' : 'info');
+    } catch (error) {
+        console.error(error);
+        mostrarToast(error.message, 'error');
+    }
 }
 
 // Acción de Guardar/Quitar de Favoritos
-function toggleFavorito(event, id) {
+async function toggleFavorito(event, id) {
     event.stopPropagation();
-    const favKey = 'favoritos';
-    let favoritos = JSON.parse(localStorage.getItem(favKey) || '[]');
-    
-    if (favoritos.includes(id)) {
-        favoritos = favoritos.filter(fid => fid !== id);
-        mostrarToast('Eliminado de tus favoritos', 'info');
-    } else {
-        favoritos.push(id);
-        mostrarToast('¡Guardado en tus favoritos!', 'success');
+    try {
+        const response = await fetch(`/api/productos/${id}/favorito`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo actualizar el favorito');
+        const product = productos.find(prod => prod.id === id);
+        if (product) product.favoritedByMe = data.favorite;
+        filtrarProductos();
+        window.MokkaSounds?.play(data.favorite ? 'favorite' : 'toggle');
+        mostrarToast(data.favorite ? '¡Guardado en tus favoritos!' : 'Eliminado de tus favoritos', data.favorite ? 'success' : 'info');
+    } catch (error) {
+        console.error(error);
+        mostrarToast(error.message, 'error');
     }
-    
-    localStorage.setItem(favKey, JSON.stringify(favoritos));
-    
-    // Recargar para aplicar filtros o estilos de botón actualizados
-    filtrarProductos();
 }
 
 // Manejo del sistema de Estrellas para Reseñas
@@ -1329,9 +1950,9 @@ function renderizarResenasDeProducto(prod) {
             const dateStr = new Date(r.fecha).toLocaleDateString();
             const starsMarkup = '★'.repeat(r.calificacion) + '☆'.repeat(5 - r.calificacion);
             
-            const userImg = r.foto 
-                ? `<img src="${r.foto}" alt="${r.usuario}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">` 
-                : `<span style="font-size: 16px;">👤</span>`;
+            const userImg = r.foto
+                ? `<img class="secure-avatar-image" src="${escaparHtml(r.foto)}" alt="Foto de ${escaparHtml(r.usuario)}" width="24" height="24" decoding="async" referrerpolicy="no-referrer" style="border-radius: 50%; object-fit: cover;">`
+                : `<img src="img/user-avatar.svg" alt="" width="24" height="24" style="border-radius: 50%; object-fit: cover;">`;
             
             const item = document.createElement('div');
             item.className = 'review-item';
@@ -1340,10 +1961,10 @@ function renderizarResenasDeProducto(prod) {
                 ${userImg}
                 <div style="flex:1;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
-                        <span style="font-weight: 600; color: var(--text-primary);">${r.usuario}</span>
+                        <span style="font-weight: 600; color: var(--text-primary);">${escaparHtml(r.usuario)}</span>
                         <span style="color: #FF9F0A; font-size: 10px;">${starsMarkup}</span>
                     </div>
-                    <p style="color: var(--text-secondary); margin-bottom: 2px;">${r.comentario}</p>
+                    <p style="color: var(--text-secondary); margin-bottom: 2px;">${escaparHtml(r.comentario)}</p>
                     <span style="font-size: 9px; color: rgba(255,255,255,0.3);">${dateStr}</span>
                 </div>
             `;
@@ -1539,6 +2160,276 @@ function imprimirTicket() {
     window.print();
 }
 
+function setupAccountCenterListeners() {
+    document.querySelectorAll('[data-account-tab]').forEach(button => {
+        button.addEventListener('click', () => activarTabCuenta(button.dataset.accountTab));
+    });
+    document.getElementById('profileForm').addEventListener('submit', guardarPerfilCuenta);
+    document.getElementById('btnResendVerification').addEventListener('click', reenviarVerificacionCuenta);
+    document.getElementById('btnExportPrivacyData').addEventListener('click', () => window.location.assign('/api/usuarios/privacidad/exportar'));
+    document.getElementById('btnShowDeleteAccount').addEventListener('click', () => { document.getElementById('deleteAccountForm').hidden=false; document.getElementById('deleteAccountConfirmation').focus(); });
+    document.getElementById('btnCancelDeleteAccount').addEventListener('click', () => { document.getElementById('deleteAccountForm').reset(); document.getElementById('deleteAccountForm').hidden=true; });
+    document.getElementById('deleteAccountForm').addEventListener('submit', eliminarCuentaPrivacidad);
+    document.getElementById('btnNewAddress').addEventListener('click', () => mostrarFormularioDireccion());
+    document.getElementById('btnCancelAddress').addEventListener('click', ocultarFormularioDireccion);
+    document.getElementById('addressForm').addEventListener('submit', guardarDireccionCuenta);
+    document.getElementById('addressesContainer').addEventListener('click', manejarAccionDireccion);
+    document.getElementById('supportTicketForm').addEventListener('submit', crearTicketSoporte);
+    document.getElementById('supportTicketsContainer').addEventListener('click', responderTicketSoporte);
+    document.getElementById('notificationPreferencesForm').addEventListener('submit', guardarPreferenciasNotificaciones);
+    document.getElementById('btnReloadNotifications').addEventListener('click', cargarNotificacionesCuenta);
+    document.getElementById('notificationsContainer').addEventListener('click', leerNotificacionCuenta);
+}
+
+async function activarTabCuenta(tab) {
+    document.querySelectorAll('[data-account-tab]').forEach(button => button.classList.toggle('active', button.dataset.accountTab === tab));
+    document.querySelectorAll('.account-panel').forEach(panel => panel.classList.remove('active'));
+    const panel = document.getElementById(`accountPanel${tab.charAt(0).toUpperCase()}${tab.slice(1)}`);
+    if (panel) panel.classList.add('active');
+    if (tab === 'profile') await cargarPerfilCuenta();
+    if (tab === 'addresses') await cargarDireccionesCuenta();
+    if (tab === 'support') await cargarTicketsSoporte();
+    if (tab === 'notifications') await cargarCentroNotificaciones();
+}
+
+async function cargarCentroNotificaciones() {
+    await Promise.all([cargarPreferenciasNotificaciones(), cargarNotificacionesCuenta()]);
+}
+
+async function cargarPreferenciasNotificaciones() {
+    try {
+        const response = await fetch('/api/usuarios/notificaciones/preferencias');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudieron cargar tus preferencias.');
+        document.getElementById('notificationInApp').checked = Boolean(data.enAplicacion);
+        document.getElementById('notificationEmail').checked = Boolean(data.correo);
+        document.getElementById('notificationOrders').checked = Boolean(data.pedidos);
+        document.getElementById('notificationDeliveries').checked = Boolean(data.entregas);
+        document.getElementById('notificationSupport').checked = Boolean(data.soporte);
+        document.getElementById('notificationMarketing').checked = Boolean(data.marketing);
+    } catch (error) { mostrarToast(error.message, 'error'); }
+}
+
+async function guardarPreferenciasNotificaciones(event) {
+    event.preventDefault();
+    try {
+        const response = await fetch('/api/usuarios/notificaciones/preferencias', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ enAplicacion:document.getElementById('notificationInApp').checked, correo:document.getElementById('notificationEmail').checked, pedidos:document.getElementById('notificationOrders').checked, entregas:document.getElementById('notificationDeliveries').checked, soporte:document.getElementById('notificationSupport').checked, marketing:document.getElementById('notificationMarketing').checked }) });
+        const data = await response.json(); if(!response.ok) throw new Error(data.error||'No se pudieron guardar las preferencias.');
+        mostrarToast('Preferencias de avisos actualizadas.', 'success');
+    } catch(error){ mostrarToast(error.message,'error'); }
+}
+
+async function cargarNotificacionesCuenta() {
+    const container=document.getElementById('notificationsContainer');
+    container.innerHTML='<div class="account-loading">Sincronizando avisos…</div>';
+    try {
+        const response=await fetch('/api/usuarios/notificaciones'); const data=await response.json();
+        if(!response.ok) throw new Error(data.error||'No se pudieron cargar los avisos.');
+        const unread=data.filter(item=>!item.leida).length;
+        document.getElementById('notificationUnreadSummary').textContent=unread?`${unread} sin leer`:'Todo está al día';
+        container.innerHTML=data.length?data.map(item=>`<article class="notification-card ${item.leida?'read':'unread'}"><div class="notification-card-head"><span>${escaparHtml(item.tipo.replaceAll('_',' '))}</span><time>${new Date(item.fecha).toLocaleString('es-MX')}</time></div><strong>${escaparHtml(item.asunto||'Actualización Mokka Lab')}</strong><p>${escaparHtml(item.mensaje)}</p>${!item.leida?`<button class="account-secondary-button" data-notification-read="${item.id}">Marcar como leído</button>`:''}</article>`).join(''):'<div class="empty-cart-msg">Todavía no tienes avisos.</div>';
+    } catch(error){ container.innerHTML=`<div class="account-error">${escaparHtml(error.message)}</div>`; }
+}
+
+async function leerNotificacionCuenta(event) {
+    const button=event.target.closest('[data-notification-read]'); if(!button) return;
+    try { const response=await fetch(`/api/usuarios/notificaciones/${button.dataset.notificationRead}/leer`,{method:'POST'}); const data=await response.json(); if(!response.ok) throw new Error(data.error||'No se pudo actualizar el aviso.'); await cargarNotificacionesCuenta(); } catch(error){ mostrarToast(error.message,'error'); }
+}
+
+async function cargarTicketsSoporte() {
+    const container = document.getElementById('supportTicketsContainer');
+    container.innerHTML = '<div class="account-loading">Cargando tickets…</div>';
+    try {
+        const response = await fetch('/api/soporte/tickets'); const tickets = await response.json();
+        if (!response.ok) throw new Error(tickets.error || 'No se pudieron cargar los tickets.');
+        container.innerHTML = tickets.length ? tickets.map(ticket => `<article class="support-ticket-card"><div class="support-ticket-head"><div><small>${escaparHtml(ticket.folio)} · ${ticket.tipo}</small><strong>${escaparHtml(ticket.asunto)}</strong></div><span class="support-status status-${ticket.estado.toLowerCase()}">${ticket.estado}</span></div><p>${escaparHtml(ticket.descripcion)}</p><div class="support-sla"><span>Prioridad ${ticket.prioridad}</span><span>SLA ${ticket.slaEstado}</span></div><div class="support-messages">${ticket.mensajes.map(message => `<div><strong>${escaparHtml(message.autor?.nombre || 'Sistema')}</strong><span>${escaparHtml(message.texto)}</span></div>`).join('')}</div>${ticket.estado !== 'CLOSED' ? `<button class="account-secondary-button" data-support-reply="${ticket.id}">Responder</button>` : ''}</article>`).join('') : '<div class="empty-cart-msg">No tienes tickets abiertos.</div>';
+    } catch (error) { container.innerHTML = `<div class="account-error">${escaparHtml(error.message)}</div>`; }
+}
+
+async function crearTicketSoporte(event) {
+    event.preventDefault();
+    try {
+        const response = await fetch('/api/soporte/tickets', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ tipo:document.getElementById('supportTicketType').value, pedidoId:document.getElementById('supportTicketOrder').value || null, asunto:document.getElementById('supportTicketSubject').value, descripcion:document.getElementById('supportTicketDescription').value }) });
+        const data = await response.json(); if(!response.ok) throw new Error(data.error||'No se pudo crear el ticket.'); event.currentTarget.reset(); await cargarTicketsSoporte(); mostrarToast(`Ticket ${data.folio} creado.`, 'success');
+    } catch(error){ mostrarToast(error.message,'error'); }
+}
+
+async function responderTicketSoporte(event) {
+    const button = event.target.closest('[data-support-reply]'); if(!button) return;
+    const mensaje = prompt('Escribe tu respuesta:'); if(!mensaje?.trim()) return;
+    try { const response=await fetch(`/api/soporte/tickets/${button.dataset.supportReply}/mensajes`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensaje:mensaje.trim()})}); const data=await response.json(); if(!response.ok) throw new Error(data.error||'No se pudo responder.'); await cargarTicketsSoporte(); mostrarToast('Respuesta enviada.','success'); } catch(error){ mostrarToast(error.message,'error'); }
+}
+
+async function cargarPerfilCuenta() {
+    try {
+        const response = await fetch('/api/usuarios/perfil');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo cargar el perfil.');
+        const profile = data.perfil;
+        document.getElementById('profileName').value = profile.nombre || '';
+        document.getElementById('profileEmail').value = profile.email || '';
+        document.getElementById('profilePhone').value = profile.telefono || '';
+        document.getElementById('profileLocale').value = profile.idioma || 'es-MX';
+        document.getElementById('profileMarketing').checked = Boolean(profile.marketing);
+        document.getElementById('emailVerificationBanner').hidden = profile.correoVerificado || profile.proveedor === 'GOOGLE';
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
+async function guardarPerfilCuenta(event) {
+    event.preventDefault();
+    try {
+        const response = await fetch('/api/usuarios/perfil', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nombre: document.getElementById('profileName').value.trim(),
+                telefono: document.getElementById('profilePhone').value.trim(),
+                idioma: document.getElementById('profileLocale').value,
+                marketing: document.getElementById('profileMarketing').checked
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo guardar el perfil.');
+        if (data.usuario) {
+            const current = JSON.parse(localStorage.getItem('usuario_sesion') || '{}');
+            localStorage.setItem('usuario_sesion', JSON.stringify({ ...current, ...data.usuario }));
+        }
+        mostrarToast('Perfil actualizado.', 'success');
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
+async function eliminarCuentaPrivacidad(event) {
+    event.preventDefault();
+    try {
+        const response=await fetch('/api/usuarios/privacidad/cuenta',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({contrasena:document.getElementById('deleteAccountPassword').value,confirmacion:document.getElementById('deleteAccountConfirmation').value})});
+        const data=await response.json(); if(!response.ok)throw new Error(data.error||'No se pudo anonimizar la cuenta.');
+        localStorage.removeItem('usuario_sesion'); localStorage.removeItem('carrito_contexto'); mostrarToast(data.mensaje,'success'); setTimeout(()=>window.location.reload(),900);
+    } catch(error){mostrarToast(error.message,'error');}
+}
+
+async function reenviarVerificacionCuenta() {
+    try {
+        const response = await fetch('/api/usuarios/correo/reenviar-verificacion', { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo reenviar la verificación.');
+        if (data.tokenDesarrollo) {
+            const verifyResponse = await fetch('/api/usuarios/correo/verificar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token: data.tokenDesarrollo })
+            });
+            if (verifyResponse.ok) await cargarPerfilCuenta();
+        }
+        mostrarToast(data.mensaje, 'success');
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
+async function cargarDireccionesCuenta() {
+    const container = document.getElementById('addressesContainer');
+    container.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text-muted);font-size:12px;">Cargando direcciones…</div>';
+    try {
+        const response = await fetch('/api/usuarios/direcciones');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las direcciones.');
+        direccionesCuenta = data;
+        if (!data.length) {
+            container.innerHTML = '<div style="text-align:center;padding:34px 18px;color:var(--text-muted);font-size:12px;">Todavía no tienes direcciones guardadas.</div>';
+            return;
+        }
+        container.innerHTML = data.map(address => `
+            <article class="address-card">
+                <div class="address-card-header"><strong>${escaparHtml(address.etiqueta)}</strong>${address.predeterminada ? '<span class="address-card-badge">Predeterminada</span>' : ''}</div>
+                <p>${escaparHtml(address.linea1)}${address.linea2 ? `, ${escaparHtml(address.linea2)}` : ''}<br>${escaparHtml(address.ciudad)}, ${escaparHtml(address.estado)} · ${escaparHtml(address.codigoPostal)}</p>
+                <p>${escaparHtml(address.destinatario)} · ${escaparHtml(address.telefono)}</p>
+                <div class="address-card-actions"><button data-address-action="edit" data-address-id="${address.id}">Editar</button><button data-address-action="delete" data-address-id="${address.id}">Eliminar</button></div>
+            </article>
+        `).join('');
+    } catch (error) {
+        container.innerHTML = `<div style="text-align:center;padding:24px;color:var(--danger);font-size:12px;">${escaparHtml(error.message)}</div>`;
+    }
+}
+
+function mostrarFormularioDireccion(address = null) {
+    const form = document.getElementById('addressForm');
+    form.hidden = false;
+    document.getElementById('addressId').value = address?.id || '';
+    document.getElementById('addressLabel').value = address?.etiqueta || '';
+    document.getElementById('addressRecipient').value = address?.destinatario || document.getElementById('profileName').value || '';
+    document.getElementById('addressPhone').value = address?.telefono || document.getElementById('profilePhone').value || '';
+    document.getElementById('addressPostalCode').value = address?.codigoPostal || '';
+    document.getElementById('addressLine1').value = address?.linea1 || '';
+    document.getElementById('addressLine2').value = address?.linea2 || '';
+    document.getElementById('addressCity').value = address?.ciudad || '';
+    document.getElementById('addressState').value = address?.estado || '';
+    document.getElementById('addressInstructions').value = address?.instrucciones || '';
+    document.getElementById('addressDefault').checked = Boolean(address?.predeterminada || !direccionesCuenta.length);
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function ocultarFormularioDireccion() {
+    const form = document.getElementById('addressForm');
+    form.reset();
+    document.getElementById('addressId').value = '';
+    form.hidden = true;
+}
+
+async function guardarDireccionCuenta(event) {
+    event.preventDefault();
+    const id = document.getElementById('addressId').value;
+    const payload = {
+        etiqueta: document.getElementById('addressLabel').value.trim(),
+        destinatario: document.getElementById('addressRecipient').value.trim(),
+        telefono: document.getElementById('addressPhone').value.trim(),
+        codigoPostal: document.getElementById('addressPostalCode').value.trim(),
+        linea1: document.getElementById('addressLine1').value.trim(),
+        linea2: document.getElementById('addressLine2').value.trim(),
+        ciudad: document.getElementById('addressCity').value.trim(),
+        estado: document.getElementById('addressState').value.trim(),
+        instrucciones: document.getElementById('addressInstructions').value.trim(),
+        pais: 'MX',
+        predeterminada: document.getElementById('addressDefault').checked
+    };
+    try {
+        const response = await fetch(id ? `/api/usuarios/direcciones/${id}` : '/api/usuarios/direcciones', {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo guardar la dirección.');
+        ocultarFormularioDireccion();
+        await cargarDireccionesCuenta();
+        mostrarToast('Dirección guardada.', 'success');
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
+async function manejarAccionDireccion(event) {
+    const button = event.target.closest('[data-address-action]');
+    if (!button) return;
+    const address = direccionesCuenta.find(item => item.id === Number(button.dataset.addressId));
+    if (!address) return;
+    if (button.dataset.addressAction === 'edit') return mostrarFormularioDireccion(address);
+    if (button.dataset.addressAction === 'delete') {
+        try {
+            const response = await fetch(`/api/usuarios/direcciones/${address.id}`, { method: 'DELETE' });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'No se pudo eliminar la dirección.');
+            await cargarDireccionesCuenta();
+            mostrarToast('Dirección eliminada.', 'success');
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+        }
+    }
+}
+
 // Abrir modal del historial de compras
 async function abrirHistorialModal() {
     const historyModalOverlay = document.getElementById('historyModalOverlay');
@@ -1550,16 +2441,10 @@ async function abrirHistorialModal() {
     historyOrdersContainer.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted);">Cargando tu historial...</div>`;
     historyModalOverlay.classList.add('open');
     overlayBackdrop.classList.add('open');
-
-    const sesion = localStorage.getItem('usuario_sesion');
-    let email = 'invitado';
-    if (sesion) {
-        const datos = JSON.parse(sesion);
-        if (datos.email) email = datos.email;
-    }
+    activarTabCuenta('orders');
 
     try {
-        const response = await fetch(`/api/pedidos/historial?email=${encodeURIComponent(email)}`);
+        const response = await fetch('/api/pedidos/historial');
         if (!response.ok) throw new Error('Error al cargar historial');
         const pedidos = await response.json();
 
@@ -1569,7 +2454,7 @@ async function abrirHistorialModal() {
         }
 
         historyOrdersContainer.innerHTML = '';
-        pedidos.reverse().forEach(ped => {
+        pedidos.forEach(ped => {
             const card = document.createElement('div');
             card.style.background = 'rgba(255,255,255,0.04)';
             card.style.border = '1px solid var(--border-color)';
@@ -1600,7 +2485,13 @@ async function abrirHistorialModal() {
                     <span>Total</span>
                     <span>$${ped.total.toFixed(2)}</span>
                 </div>
+                <div class="history-order-actions">
+                    <button class="history-repeat-button" type="button">Repetir pedido</button>
+                    <button class="history-tracking-button" type="button">Crear enlace seguro</button>
+                </div>
             `;
+            card.querySelector('.history-repeat-button').addEventListener('click', event => repetirPedido(ped.id, event.currentTarget));
+            card.querySelector('.history-tracking-button').addEventListener('click', event => renovarEnlaceSeguimiento(ped.id, event.currentTarget));
             historyOrdersContainer.appendChild(card);
         });
     } catch (e) {
@@ -1618,7 +2509,13 @@ function cerrarHistorialModal() {
 }
 
 // Cerrar sesión del usuario desde el historial
-function cerrarSesionUsuario() {
+async function cerrarSesionUsuario() {
+    try {
+        await fetch('/api/usuarios/logout', { method: 'POST' });
+    } catch (error) {
+        console.error(error);
+    }
     localStorage.removeItem('usuario_sesion');
+    localStorage.removeItem('guest_user_id');
     window.location.reload();
 }

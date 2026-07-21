@@ -1,6 +1,14 @@
 node_modules/
+.env
+generated/
 .DS_Store
 *.log
+backups/
+public/img/productos/producto-*
 carrito.json
 sugerencias.json
 pedidos.json
+Moka-Lab-para-laptop-*.zip
+_ENTREGA_FINAL_MOKA_LAB/
+_ENTREGA_LAPTOP_MOKA_LAB/
+_ENTREGA_SUBIR_DRIVE_MOKA_LAB/
