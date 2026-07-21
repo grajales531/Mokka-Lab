@@ -1,0 +1,105 @@
+name: MokaLab CI Regression Gate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Run Technical Regression Gate
+    runs-on: ubuntu-latest
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: mysql://mokka_app:change_me@127.0.0.1:3306/mokka_lab
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: 3306
+      DATABASE_USER: mokka_app
+      DATABASE_PASSWORD: change_me
+      DATABASE_NAME: mokka_lab
+      MYSQL_ROOT_PASSWORD: change_this_root_password
+      SESSION_SECRET: ci_test_session_secret_at_least_32_characters_long
+      MONITORING_TOKEN: ci_test_monitoring_token_at_least_32_chars_long
+      NOTIFICATION_EMAIL_MODE: log
+      MERCADO_PAGO_MODE: disabled
+      MFA_REQUIRED: false
+      PRODUCT_IMAGE_STORAGE: local
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: change_this_admin_password
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: mokka_lab
+          MYSQL_USER: mokka_app
+          MYSQL_PASSWORD: change_me
+          MYSQL_ROOT_PASSWORD: change_this_root_password
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost -u root -pchange_this_root_password" --health-interval=10s --health-timeout=5s --health-retries=10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Audit High-Severity Dependency Vulnerabilities
+        run: npm run security:audit
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Run Prisma Migrations
+        run: npx prisma migrate deploy
+
+      - name: Seed Database
+        run: npm run db:seed
+
+      - name: Run Syntax and Traceability Checks
+        run: npm run check
+
+      - name: Run Unit Tests
+        run: npm test
+
+      - name: Run Accessibility (a11y) Tests
+        run: npm run test:a11y
+
+      - name: Run UI Contract Tests
+        run: npm run test:ui
+
+      - name: Run Frontend Asset Tests
+        run: npm run test:frontend
+
+      - name: Run API Docs Generation Check
+        run: npm run test:api-docs
+
+      - name: Run MFA Enrollment Tests
+        run: npm run test:mfa
+
+      - name: Run Integration Smoke Tests
+        run: npm run test:smoke
+
+      - name: Run Performance/Load Tests
+        run: npm run test:load
+
+      - name: Run Data Audit Snapshot Check
+        run: npm run audit:data
+
+# CI Real-world limitations & scope details:
+# 1. Mercado Pago is configured in "disabled" mode. Sandboxed MP checkouts require external API validation,
+#    which cannot run reliably in head-less CI environments.
+# 2. Email notification delivery is set to "log" mode. SMTP mail distribution requires server credentials
+#    and is verified in production manually.
+# 3. Google Identity sign-in flow requires active browser redirection and user interaction; thus it is disabled.
+# 4. Accessibility dynamic validation using a screen reader and visual inspection (human evaluation of layout shifts)
+#    are operational requirements that cannot be checked by the static a11y runner.
