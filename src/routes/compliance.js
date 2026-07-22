@@ -250,7 +250,7 @@ export function registerComplianceRoutes(app, { asyncRoute, db, parseId, recordA
     if (!evidenceUrl && notes.length < 5) return res.status(400).json({ error: "Registra evidencia HTTPS o notas verificables para avanzar." });
     if (status === "INCIDENT" && correctiveAction.length < 5) return res.status(400).json({ error: "Un incidente exige una acción correctiva." });
     const updated = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM orders WHERE "id" = ${id} FOR UPDATE`;
       const order = await tx.order.findUnique({ where: { id } });
       if (!order || order.dietaryDeclarationType !== "ALLERGY") throw Object.assign(new Error("Pedido con alergia no encontrado."), { status: 404 });
       if (!ALLERGEN_TRANSITIONS[order.allergenHandlingStatus]?.has(status)) throw Object.assign(new Error(`No se puede pasar de ${order.allergenHandlingStatus} a ${status}.`), { status: 409 });
@@ -288,12 +288,12 @@ export function registerComplianceRoutes(app, { asyncRoute, db, parseId, recordA
   app.post("/api/admin/inocuidad/retiros/:id/activar", requireComplianceManage, asyncRoute(async (req, res) => {
     const id = parseId(req.params.id);
     await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM product_recalls WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM product_recalls WHERE "id" = ${id} FOR UPDATE`;
       const recall = await tx.productRecall.findUnique({ where: { id }, include: { lots: true } });
       if (!recall) throw Object.assign(new Error("Retiro no encontrado."), { status: 404 });
       if (recall.status !== "DRAFT") throw Object.assign(new Error("Sólo un retiro en borrador puede activarse."), { status: 409 });
       if (!recall.verifiedInstructions || recall.verifiedInstructions.length < 5) throw Object.assign(new Error("Activa el retiro sólo después de registrar instrucciones verificadas."), { status: 409 });
-      for (const link of recall.lots) await tx.$queryRaw`SELECT id FROM inventory_lots WHERE id = ${link.lotId} FOR UPDATE`;
+      for (const link of recall.lots) await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "id" = ${link.lotId} FOR UPDATE`;
       await tx.inventoryLot.updateMany({ where: { id: { in: recall.lots.map((link) => link.lotId) } }, data: { status: "QUARANTINED" } });
       await tx.productRecall.update({ where: { id }, data: { status: "ACTIVE", activatedAt: new Date() } });
       await recordAudit(tx, req, { action: "PRODUCT_RECALL_ACTIVATED", entityType: "ProductRecall", entityId: id, metadata: { lotIds: recall.lots.map((link) => link.lotId) } });
@@ -325,12 +325,12 @@ export function registerComplianceRoutes(app, { asyncRoute, db, parseId, recordA
     const correctiveAction = String(req.body.accionCorrectiva || "").trim();
     if (rootCause.length < 5 || rootCause.length > 10_000 || correctiveAction.length < 5 || correctiveAction.length > 10_000) return res.status(400).json({ error: "El cierre exige causa raíz y acción correctiva válidas." });
     await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM product_recalls WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM product_recalls WHERE "id" = ${id} FOR UPDATE`;
       const recall = await tx.productRecall.findUnique({ where: { id }, include: { lots: { include: { lot: true } } } });
       if (!recall) throw Object.assign(new Error("Retiro no encontrado."), { status: 404 });
       if (recall.status !== "ACTIVE" || recall.lots.some((link) => !DISPOSITIONS.has(link.disposition))) throw Object.assign(new Error("Concilia la disposición de todos los lotes antes de cerrar."), { status: 409 });
       for (const link of recall.lots) {
-        await tx.$queryRaw`SELECT id FROM inventory_lots WHERE id = ${link.lotId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "id" = ${link.lotId} FOR UPDATE`;
         if (link.disposition === "RELEASED") await tx.inventoryLot.update({ where: { id: link.lotId }, data: { status: link.previousLotStatus } });
         else {
           if (Number(link.lot.reservedQuantity) > 0) throw Object.assign(new Error(`El lote ${link.lot.lotCode} conserva reservas activas.`), { status: 409 });

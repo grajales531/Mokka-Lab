@@ -12,13 +12,9 @@ jobs:
     env:
       NODE_ENV: test
       PORT: 3000
-      DATABASE_URL: mysql://mokka_app:change_me@127.0.0.1:3306/mokka_lab
-      DATABASE_HOST: 127.0.0.1
-      DATABASE_PORT: 3306
-      DATABASE_USER: mokka_app
-      DATABASE_PASSWORD: change_me
-      DATABASE_NAME: mokka_lab
-      MYSQL_ROOT_PASSWORD: change_this_root_password
+      DATABASE_URL: postgresql://postgres:change_me@127.0.0.1:5432/mokka_lab?schema=public
+      DIRECT_DATABASE_URL: postgresql://postgres:change_me@127.0.0.1:5432/mokka_lab?schema=public
+      DATABASE_CONNECTION_LIMIT: 10
       SESSION_SECRET: ci_test_session_secret_at_least_32_characters_long
       MONITORING_TOKEN: ci_test_monitoring_token_at_least_32_chars_long
       NOTIFICATION_EMAIL_MODE: log
@@ -29,16 +25,15 @@ jobs:
       ADMIN_PASSWORD: change_this_admin_password
 
     services:
-      mysql:
-        image: mysql:8.4
+      postgres:
+        image: postgres:16
         env:
-          MYSQL_DATABASE: mokka_lab
-          MYSQL_USER: mokka_app
-          MYSQL_PASSWORD: change_me
-          MYSQL_ROOT_PASSWORD: change_this_root_password
+          POSTGRES_DB: mokka_lab
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: change_me
         ports:
-          - 3306:3306
-        options: --health-cmd="mysqladmin ping -h localhost -u root -pchange_this_root_password" --health-interval=10s --health-timeout=5s --health-retries=10
+          - 5432:5432
+        options: --health-cmd="pg_isready -U postgres -d mokka_lab" --health-interval=10s --health-timeout=5s --health-retries=10
 
     steps:
       - name: Checkout Repository

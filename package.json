@@ -12,7 +12,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node scripts/seed.js",
     "db:setup": "prisma migrate deploy && node scripts/seed.js",
-    "check": "node --check server.js && node --check src/config/runtime.js && node --check src/http/frontend-routes.js && node --check src/routes/engagement.js && node --check src/routes/compliance.js && node --check src/operations/health-report.js && node --check src/operations/metrics.js && node --check src/catalog/nutrition.js && node --check app.js && node --check sound-feedback.js && node --check admin.js && node --check admin-login.js && node --check admin-mfa.js && node --check seguimiento.js && node --check pago-mercado-pago.js && node --check scripts/seed.js && node --check scripts/smoke-test.js && node --check scripts/smoke/api-session.js && node --check scripts/smoke/platform.js && node --check scripts/mfa-enrollment-test.js && node --check scripts/accessibility-static.js && node --check scripts/frontend-assets-test.js && node --check scripts/ui-contract-test.js && node --check scripts/load-test.js && node --check scripts/audit-data-snapshot.js && node --check scripts/verify-use-cases.js && node --check scripts/verify-master-use-case-matrix.js && node --check scripts/generate-openapi.js && node --check src/domain/money.js && node --check src/domain/order-workflow.js && node --check src/domain/fulfillment.js && node --check src/payments/ledger.js && node --check src/payments/mercado-pago.js && node --check src/orders/tracking-token.js && node --check src/operations/production.js && node --check src/operations/capacity.js && node --check src/pos/cash-shift.js && node --check src/inventory/ledger.js && node --check src/promotions/engine.js && node --check src/delivery/workflow.js && node --check src/support/workflow.js && node --check src/notifications/queue.js && node --check src/notifications/email-transport.js && node --check src/analytics/report.js && node --check src/security/totp.js && node --check src/security/rate-limit.js && node --check src/security/persistent-rate-limit.js && node --check src/security/image-upload.js && node --check src/security/product-image-upload.js && node --check src/security/public-images.js && node --check src/security/http-hardening.js && node --check src/http/validation.js && node --check src/security/capabilities.js && node --check src/governance/audit.js && node --check src/identity/account-tokens.js && node --check src/identity/profile.js && node --check src/catalog/context.js && node --check src/catalog/stock.js && node --check src/catalog/addons.js && node --check src/catalog/popularity.js && node --check src/catalog/default-configuration.js && node scripts/verify-use-cases.js && node scripts/verify-master-use-case-matrix.js && node scripts/generate-openapi.js --check",
+      "check": "node --check server.js && node --check src/config/runtime.js && node --check src/http/frontend-routes.js && node --check src/routes/engagement.js && node --check src/routes/compliance.js && node --check src/operations/health-report.js && node --check src/operations/metrics.js && node --check src/catalog/nutrition.js && node --check app.js && node --check sound-feedback.js && node --check admin.js && node --check admin-login.js && node --check admin-mfa.js && node --check seguimiento.js && node --check pago-mercado-pago.js && node --check scripts/seed.js && node --check scripts/smoke-test.js && node --check scripts/import-mysql-to-postgres.js && node --check scripts/smoke/api-session.js && node --check scripts/smoke/platform.js && node --check scripts/mfa-enrollment-test.js && node --check scripts/accessibility-static.js && node --check scripts/frontend-assets-test.js && node --check scripts/ui-contract-test.js && node --check scripts/load-test.js && node --check scripts/audit-data-snapshot.js && node --check scripts/verify-use-cases.js && node --check scripts/verify-master-use-case-matrix.js && node --check scripts/generate-openapi.js && node --check src/domain/money.js && node --check src/domain/order-workflow.js && node --check src/domain/fulfillment.js && node --check src/payments/ledger.js && node --check src/payments/mercado-pago.js && node --check src/orders/tracking-token.js && node --check src/operations/production.js && node --check src/operations/capacity.js && node --check src/pos/cash-shift.js && node --check src/inventory/ledger.js && node --check src/promotions/engine.js && node --check src/delivery/workflow.js && node --check src/support/workflow.js && node --check src/notifications/queue.js && node --check src/notifications/email-transport.js && node --check src/analytics/report.js && node --check src/security/totp.js && node --check src/security/rate-limit.js && node --check src/security/persistent-rate-limit.js && node --check src/security/image-upload.js && node --check src/security/product-image-upload.js && node --check src/security/public-images.js && node --check src/security/http-hardening.js && node --check src/http/validation.js && node --check src/security/capabilities.js && node --check src/governance/audit.js && node --check src/identity/account-tokens.js && node --check src/identity/profile.js && node --check src/catalog/context.js && node --check src/catalog/stock.js && node --check src/catalog/addons.js && node --check src/catalog/popularity.js && node --check src/catalog/default-configuration.js && node scripts/verify-use-cases.js && node scripts/verify-master-use-case-matrix.js && node scripts/generate-openapi.js --check",
     "test": "node --test test/domain.test.js test/sound-feedback.test.js",
     "test:traceability": "node scripts/verify-use-cases.js",
     "test:master-use-cases": "node scripts/verify-master-use-case-matrix.js",
@@ -29,25 +29,25 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1090.0",
-    "@prisma/adapter-mariadb": "^7.8.0",
-    "@prisma/client": "^7.8.0",
+    "@prisma/adapter-pg": "^7.9.0",
+    "@prisma/client": "^7.9.0",
     "bcryptjs": "^3.0.3",
     "body-parser": "^1.20.2",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^17.4.2",
     "express": "^4.19.2",
-    "express-mysql-session": "^3.0.3",
     "express-session": "^1.19.0",
     "google-auth-library": "^10.9.0",
-    "mariadb": "^3.5.3",
     "mercadopago": "^3.2.0",
     "multer": "^2.2.0",
     "mysql2": "^3.23.0",
-    "nodemailer": "^9.0.3"
+    "nodemailer": "^9.0.3",
+    "pg": "^8.22.0"
   },
   "author": "Antigravity Dev",
   "license": "ISC",
   "devDependencies": {
-    "prisma": "^7.8.0"
+    "prisma": "^7.9.0"
   },
   "overrides": {
     "@hono/node-server": "1.19.13"

@@ -1804,7 +1804,7 @@ function setupAccessModalListeners() {
 // MÓDULOS DE INTERACCIÓN: LIKES, FAVORITOS, RESEÑAS Y BUZÓN DE SUGERENCIAS
 // =========================================================================
 
-// Likes y favoritos se leen desde MySQL junto con el catálogo.
+// Likes y favoritos se leen desde PostgreSQL junto con el catálogo.
 function esFavorito(id) {
     return Boolean(productos.find(prod => prod.id === id)?.favoritedByMe);
 }

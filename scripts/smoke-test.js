@@ -895,13 +895,15 @@ try {
   assert.match(await csvResponse.text(), /conciliacion_caja/);
   const csvCorrelationId = csvResponse.headers.get("x-correlation-id"); if (csvCorrelationId) auditCorrelationIds.add(csvCorrelationId);
   const operationalHealth = await admin.request("/api/admin/operacion/salud");
-  assert.equal(operationalHealth.baseDeDatos.motor, "mysql");
-  assert.ok(operationalHealth.baseDeDatos.migracionesAplicadas >= 23);
+  assert.equal(operationalHealth.baseDeDatos.motor, "postgresql");
+  // PostgreSQL/Supabase inicia con una línea base equivalente al historial
+  // MySQL archivado; el número de archivos ya no representa cobertura.
+  assert.ok(operationalHealth.baseDeDatos.migracionesAplicadas >= 1);
   assert.ok(operationalHealth.aplicacion.solicitudes > 0);
   const audit = await admin.request(`/api/admin/auditoria?entidad=Order&entidadId=${cashOrderId}`);
   assert.ok(audit.eventos.some((event) => event.action === "ORDER_STATUS_CHANGED"));
 
-  console.log("Smoke test MySQL/API completado correctamente.");
+console.log("Smoke test PostgreSQL/API completado correctamente.");
 } finally {
   if (auditCorrelationIds.size) {
     await prisma.auditEvent.deleteMany({ where: { correlationId: { in: [...auditCorrelationIds] } } });

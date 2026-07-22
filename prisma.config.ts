@@ -7,6 +7,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Supabase directo se reserva para migraciones, pg_dump y mantenimiento.
+    url: env("DIRECT_DATABASE_URL"),
   },
 });

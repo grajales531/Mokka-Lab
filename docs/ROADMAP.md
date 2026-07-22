@@ -1,10 +1,10 @@
 # Roadmap funcional de Mokka Lab
 
-El roadmap detallado, la comparación de los 45 casos de uso y el plan de migración MySQL están en [PLAN_MAESTRO_CAFETERIA.md](./PLAN_MAESTRO_CAFETERIA.md).
+El roadmap detallado, la comparación de los 45 casos de uso y el plan vigente de migración Supabase/PostgreSQL están en [MIGRACION_SUPABASE_POSTGRESQL.md](./MIGRACION_SUPABASE_POSTGRESQL.md).
 
 ## Estado actual
 
-Mokka Lab ya funciona sobre MySQL y ofrece catálogo, carrito, checkout, pedidos, efectivo, tarjeta simulada, cocina, inventario básico, ventas, favoritos, likes, reseñas y sugerencias. Esta es una base funcional, no la conclusión del producto completo.
+Mokka Lab ya funciona sobre PostgreSQL y ofrece catálogo, carrito, checkout, pedidos, efectivo, tarjeta simulada, cocina, inventario básico, ventas, favoritos, likes, reseñas y sugerencias. Esta es una base funcional, no la conclusión del producto completo.
 
 ## Secuencia aprobada
 
@@ -18,4 +18,4 @@ Mokka Lab ya funciona sobre MySQL y ofrece catálogo, carrito, checkout, pedidos
 8. F7: entrega, soporte, reembolsos y notificaciones.
 9. F8: analítica, privacidad, resiliencia y salida a producción.
 
-Cada fase incluye migración MySQL, seed, autorización, API, interfaz, validaciones, pruebas, auditoría y documentación. Una tabla o una pantalla aislada no constituye un caso de uso terminado.
+Cada fase incluye migración PostgreSQL, seed, autorización, API, interfaz, validaciones, pruebas, auditoría y documentación. Una tabla o una pantalla aislada no constituye un caso de uso terminado.

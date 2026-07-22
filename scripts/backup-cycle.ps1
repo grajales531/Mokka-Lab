@@ -10,16 +10,16 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $startedAt = Get-Date
 
-& (Join-Path $PSScriptRoot 'backup-mysql.ps1') -OutputDirectory $OutputDirectory
+& (Join-Path $PSScriptRoot 'backup-postgres.ps1') -OutputDirectory $OutputDirectory
 if ($LASTEXITCODE -ne 0) { throw 'La creación del respaldo falló.' }
 
-$backup = Get-ChildItem -LiteralPath $OutputDirectory -File -Filter 'mokka-lab-*.sql' |
-    Where-Object { $_.LastWriteTime -ge $startedAt.AddMinutes(-1) -and $_.Name -match '^mokka-lab-[0-9]{8}-[0-9]{6}\.sql$' } |
+$backup = Get-ChildItem -LiteralPath $OutputDirectory -File -Filter 'mokka-lab-*.dump' |
+    Where-Object { $_.LastWriteTime -ge $startedAt.AddMinutes(-1) -and $_.Name -match '^mokka-lab-[0-9]{8}-[0-9]{6}\.dump$' } |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
 if (-not $backup) { throw 'No se encontró el respaldo recién generado.' }
 
-& (Join-Path $PSScriptRoot 'test-backup-restore.ps1') -BackupFile $backup.FullName
+& (Join-Path $PSScriptRoot 'test-backup-restore-postgres.ps1') -BackupFile $backup.FullName
 if ($LASTEXITCODE -ne 0) { throw 'El ensayo de restauración falló.' }
 
 $metadataPath = "$($backup.FullName).json"
@@ -39,7 +39,7 @@ if ($EncryptionCertificate) {
 }
 
 if ($MirrorDirectory) {
-    if (-not $EncryptionCertificate) { throw 'La copia externa exige EncryptionCertificate para no transferir SQL en texto plano.' }
+    if (-not $EncryptionCertificate) { throw 'La copia externa exige EncryptionCertificate para no transferir un respaldo sin cifrar.' }
     if (-not (Test-Path -LiteralPath $MirrorDirectory)) { New-Item -ItemType Directory -Path $MirrorDirectory | Out-Null }
     $resolvedMirror = (Resolve-Path -LiteralPath $MirrorDirectory).Path
     Copy-Item -LiteralPath $artifact -Destination $resolvedMirror
@@ -57,7 +57,7 @@ if ($EncryptionCertificate -and -not $KeepPlaintext) {
 $cutoff = (Get-Date).AddDays(-$RetentionDays)
 foreach ($directory in @($OutputDirectory, $resolvedMirror) | Where-Object { $_ }) {
     Get-ChildItem -LiteralPath $directory -File |
-        Where-Object { $_.LastWriteTime -lt $cutoff -and $_.Name -match '^mokka-lab-[0-9]{8}-[0-9]{6}\.sql(\.p7m|\.json)?$' } |
+        Where-Object { $_.LastWriteTime -lt $cutoff -and $_.Name -match '^mokka-lab-[0-9]{8}-[0-9]{6}\.dump(\.p7m|\.json)?$' } |
         Remove-Item -Force
 }
 

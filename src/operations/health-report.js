@@ -35,7 +35,7 @@ export async function buildOperationalHealth(db, metrics, { now = new Date(), cl
       estadosHttp: metrics.status,
       memoriaMb: Number((memory.rss / 1024 / 1024).toFixed(2)),
     },
-    baseDeDatos: { motor: "mysql", latenciaMs: Number(databaseLatencyMs.toFixed(2)), migracionesAplicadas: Number(migrations[0]?.total || 0) },
+    baseDeDatos: { motor: "postgresql", latenciaMs: Number(databaseLatencyMs.toFixed(2)), migracionesAplicadas: Number(migrations[0]?.total || 0) },
     colas: { pendientes: pendingNotifications, fallidas: failedNotifications, bloqueadas: staleNotifications },
     operacion: { ticketsSlaVencido: breachedTickets, turnosCajaAbiertos: openShifts, pausasActivas: activePauses, excepcionesInventario: inventoryExceptions },
     alertas: alerts,
