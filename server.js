@@ -3001,7 +3001,7 @@ app.post(
           data: { status: "COMPLETED", responseStatus: 200, responseBody: response, resourceType: "Order", resourceId: String(created.id) },
         });
         return response;
-      });
+      }, { maxWait: 15000, timeout: 30000 });
     } catch (error) {
       if (error?.code === "P2002") {
         const concurrent = await prisma.idempotencyKey.findUnique({ where: { userId_scope_key: { userId: req.session.userId, scope: "CHECKOUT", key: idempotency.key } } });

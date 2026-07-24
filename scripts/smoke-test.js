@@ -904,6 +904,9 @@ try {
   assert.ok(audit.eventos.some((event) => event.action === "ORDER_STATUS_CHANGED"));
 
 console.log("Smoke test PostgreSQL/API completado correctamente.");
+} catch (error) {
+  console.error("SMOKE_TEST_ERROR:", error);
+  throw error;
 } finally {
   if (auditCorrelationIds.size) {
     await prisma.auditEvent.deleteMany({ where: { correlationId: { in: [...auditCorrelationIds] } } });

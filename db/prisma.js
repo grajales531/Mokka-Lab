@@ -9,7 +9,13 @@ if (!connectionString) throw new Error("DATABASE_URL debe contener la conexión 
 // migraciones usan DIRECT_DATABASE_URL desde prisma.config.ts.
 const adapter = new PrismaPg({ connectionString });
 
-export const prisma = new PrismaClient({ adapter });
+export const prisma = new PrismaClient({
+  adapter,
+  transactionOptions: {
+    maxWait: 15000,
+    timeout: 30000,
+  },
+});
 
 export async function disconnectDatabase() {
   await prisma.$disconnect();
