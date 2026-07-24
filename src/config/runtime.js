@@ -3,10 +3,14 @@ import { emailTransportConfiguration } from "../notifications/email-transport.js
 const REQUEST_LOG_MODES = new Set(["all", "errors", "off"]);
 
 function requiredProductionDatabase(env) {
-  if (String(env.DATABASE_URL || "").trim()) return;
-  const missing = ["DATABASE_HOST", "DATABASE_USER", "DATABASE_PASSWORD", "DATABASE_NAME"]
-    .filter((name) => !String(env[name] || "").trim());
-  if (missing.length) throw new Error(`La conexión MySQL de producción no está completa: falta ${missing.join(", ")}.`);
+  const connectionString = String(env.DATABASE_URL || "").trim();
+  if (!connectionString) throw new Error("DATABASE_URL de PostgreSQL es obligatoria en producción.");
+  let url;
+  try { url = new URL(connectionString); }
+  catch { throw new Error("DATABASE_URL debe ser una URL PostgreSQL válida en producción."); }
+  if (!new Set(["postgres:", "postgresql:"]).has(url.protocol)) {
+    throw new Error("DATABASE_URL debe usar el protocolo PostgreSQL en producción.");
+  }
 }
 
 export function runtimeConfiguration(env = process.env) {

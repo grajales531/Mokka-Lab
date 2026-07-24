@@ -8,9 +8,9 @@ export async function verifyPlatform({ baseUrl, session, monitoringToken }) {
   assert.equal(homeResponse.headers.get("cross-origin-opener-policy"), "same-origin-allow-popups");
 
   const health = await session.request("/api/salud");
-  assert.equal(health.baseDeDatos, "mysql");
+  assert.equal(health.baseDeDatos, "postgresql");
   const versionedHealth = await session.request("/api/v1/salud");
-  assert.equal(versionedHealth.baseDeDatos, "mysql");
+  assert.equal(versionedHealth.baseDeDatos, "postgresql");
   const liveness = await session.request("/api/salud/vivo");
   assert.equal(liveness.proceso, "activo");
   await session.request("/api/metricas", { expected: 401 });

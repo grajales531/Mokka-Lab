@@ -36,6 +36,16 @@ async function readJsonIfPresent(filename) {
   }
 }
 
+async function resetPostgresIdSequence(tableName) {
+  // Las importaciones históricas conservan IDs explícitos. PostgreSQL no
+  // adelanta automáticamente la secuencia en esos inserts como lo hacía
+  // PostgreSQL, por lo que se sincroniza antes de crear registros nuevos.
+  if (!new Set(["users", "products", "customer_suggestions"]).has(tableName)) throw new Error("Tabla de secuencia no autorizada.");
+  await prisma.$executeRawUnsafe(
+    `SELECT setval(pg_get_serial_sequence('"${tableName}"', 'id'), COALESCE((SELECT MAX("id") FROM "${tableName}"), 1), true)`,
+  );
+}
+
 function uniqueReviews(product) {
   const reviews = [...(product.resenas || []), ...(product["reseñas"] || [])];
   const seen = new Set();
@@ -68,6 +78,8 @@ async function seedUsers() {
       },
     });
   }
+
+  await resetPostgresIdSequence("users");
 
   const username = process.env.ADMIN_USERNAME || "admin";
   const password = process.env.ADMIN_PASSWORD;
@@ -168,6 +180,8 @@ async function seedProducts() {
       },
     });
   }
+
+  await resetPostgresIdSequence("products");
 
   for (const product of products) {
     const productId = Number(product.id);
@@ -596,6 +610,29 @@ async function seedSuggestions() {
       },
     });
   }
+  await resetPostgresIdSequence("customer_suggestions");
+}
+
+async function seedNotificationTemplates() {
+  const templates = [
+    ["ORDER_CREATED_IN_APP", "ORDER_CREATED", "IN_APP", null, "Tu pedido {{folio}} fue recibido."],
+    ["ORDER_CREATED_EMAIL", "ORDER_CREATED", "EMAIL", "Recibimos tu pedido {{folio}}", "Tu pedido {{folio}} fue recibido por un total de {{total}}."],
+    ["ORDER_STATUS_IN_APP", "ORDER_STATUS", "IN_APP", null, "Tu pedido {{folio}} cambió a {{estado}}."],
+    ["ORDER_STATUS_EMAIL", "ORDER_STATUS", "EMAIL", "Actualización de pedido {{folio}}", "Tu pedido ahora está {{estado}}."],
+    ["PAYMENT_CAPTURED_IN_APP", "PAYMENT_CAPTURED", "IN_APP", null, "Confirmamos tu pago para {{folio}}."],
+    ["PAYMENT_CAPTURED_EMAIL", "PAYMENT_CAPTURED", "EMAIL", "Pago confirmado {{folio}}", "Confirmamos tu pago por {{total}}."],
+    ["DELIVERY_STATUS_IN_APP", "DELIVERY_STATUS", "IN_APP", null, "El estado de entrega de {{folio}} es {{estado}}."],
+    ["DELIVERY_STATUS_EMAIL", "DELIVERY_STATUS", "EMAIL", "Actualización de entrega {{folio}}", "El estado de entrega es {{estado}}."],
+    ["SUPPORT_REPLY_IN_APP", "SUPPORT_REPLY", "IN_APP", null, "Tienes una nueva respuesta en el ticket {{ticket}}."],
+    ["SUPPORT_REPLY_EMAIL", "SUPPORT_REPLY", "EMAIL", "Nueva respuesta de soporte", "Tienes una nueva respuesta en el ticket {{ticket}}."],
+  ];
+  for (const [code, eventType, channel, subjectTemplate, bodyTemplate] of templates) {
+    await prisma.notificationTemplate.upsert({
+      where: { code_channel: { code, channel } },
+      update: { eventType, subjectTemplate, bodyTemplate, active: true },
+      create: { code, eventType, channel, subjectTemplate, bodyTemplate, active: true },
+    });
+  }
 }
 
 async function seedOrders() {
@@ -700,6 +737,7 @@ async function seedCarts() {
 
 async function main() {
   await seedUsers();
+  await seedNotificationTemplates();
   await seedComplianceControls();
   await seedProducts();
   await seedBranchAndCatalogStructure();
@@ -709,12 +747,12 @@ async function main() {
   await seedSuggestions();
   await seedOrders();
   await seedCarts();
-  console.log("Datos iniciales y archivos JSON migrados correctamente a MySQL.");
+  console.log("Datos iniciales y archivos JSON migrados correctamente a PostgreSQL.");
 }
 
 main()
   .catch((error) => {
-    console.error("No se pudo inicializar MySQL:", error);
+    console.error("No se pudo inicializar PostgreSQL:", error);
     process.exitCode = 1;
   })
   .finally(disconnectDatabase);

@@ -379,7 +379,7 @@ test("rechaza configuraciones inseguras antes de arrancar producción", () => {
     NODE_ENV: "production",
     NOTIFICATION_EMAIL_MODE: "disabled",
     SESSION_SECRET: "a-secure-and-environment-specific-secret-123",
-    DATABASE_URL: "mysql://app:secret@db/mokka",
+    DATABASE_URL: "postgresql://app:secret@db/mokka",
     MONITORING_TOKEN: "monitoring-secret-that-is-long-enough-123",
   };
   assert.throws(() => runtimeConfiguration({ ...base, APP_BASE_URL: "http://mokka.test" }), /HTTPS/);

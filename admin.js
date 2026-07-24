@@ -1159,7 +1159,7 @@ async function guardarCategoriaAdmin(event) {
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'No se pudo guardar la categoría.');
-        mostrarToast('Categoría guardada y publicada en MySQL.', 'success');
+        mostrarToast('Categoría guardada y publicada en PostgreSQL.', 'success');
         nuevaCategoriaAdmin();
         await cargarCategoriasAdmin();
         await cargarInventario();
@@ -1538,7 +1538,7 @@ let notificationAdminState = { plantillas: [], cola: [] };
 
 async function cargarSaludOperativaAdmin() {
     const summary=document.getElementById('operationalHealthSummary'),alerts=document.getElementById('operationalHealthAlerts'); summary.innerHTML='<p class="chart-unavailable">Comprobando servicios…</p>'; alerts.innerHTML='';
-    try { const response=await fetch('/api/admin/operacion/salud'),data=await response.json(); if(!response.ok)throw new Error(data.error||'No se pudo comprobar la operación.'); summary.innerHTML=[['Estado',data.estado.toUpperCase(),`Revisión ${new Date(data.revisadoEn).toLocaleTimeString('es-MX')}`],['MySQL',`${data.baseDeDatos.latenciaMs} ms`,`${data.baseDeDatos.migracionesAplicadas} migraciones`],['Solicitudes',data.aplicacion.solicitudes,`${data.aplicacion.promedioMs} ms promedio`],['Errores 5xx',data.aplicacion.errores5xx,`${data.aplicacion.memoriaMb} MB memoria`],['Cola pendiente',data.colas.pendientes,`${data.colas.fallidas} fallidas`],['SLA vencido',data.operacion.ticketsSlaVencido,`${data.operacion.excepcionesInventario} excepciones de stock`]].map(([label,value,detail])=>`<article><span>${label}</span><strong>${value}</strong><small>${detail}</small></article>`).join(''); alerts.innerHTML=data.alertas.length?data.alertas.map(alert=>`<div class="health-alert ${alert.nivel}"><strong>${escaparAdminHtml(alert.codigo)}</strong><span>${alert.cantidad}</span></div>`).join(''):'<div class="health-all-clear">Sin alertas críticas activas.</div>'; } catch(error){summary.innerHTML=`<p class="chart-unavailable">${escaparAdminHtml(error.message)}</p>`;}
+    try { const response=await fetch('/api/admin/operacion/salud'),data=await response.json(); if(!response.ok)throw new Error(data.error||'No se pudo comprobar la operación.'); summary.innerHTML=[['Estado',data.estado.toUpperCase(),`Revisión ${new Date(data.revisadoEn).toLocaleTimeString('es-MX')}`],['PostgreSQL',`${data.baseDeDatos.latenciaMs} ms`,`${data.baseDeDatos.migracionesAplicadas} migraciones`],['Solicitudes',data.aplicacion.solicitudes,`${data.aplicacion.promedioMs} ms promedio`],['Errores 5xx',data.aplicacion.errores5xx,`${data.aplicacion.memoriaMb} MB memoria`],['Cola pendiente',data.colas.pendientes,`${data.colas.fallidas} fallidas`],['SLA vencido',data.operacion.ticketsSlaVencido,`${data.operacion.excepcionesInventario} excepciones de stock`]].map(([label,value,detail])=>`<article><span>${label}</span><strong>${value}</strong><small>${detail}</small></article>`).join(''); alerts.innerHTML=data.alertas.length?data.alertas.map(alert=>`<div class="health-alert ${alert.nivel}"><strong>${escaparAdminHtml(alert.codigo)}</strong><span>${alert.cantidad}</span></div>`).join(''):'<div class="health-all-clear">Sin alertas críticas activas.</div>'; } catch(error){summary.innerHTML=`<p class="chart-unavailable">${escaparAdminHtml(error.message)}</p>`;}
 }
 
 async function cargarNotificacionesAdmin() {

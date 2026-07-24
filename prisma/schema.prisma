@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 enum UserRole {
@@ -503,7 +503,7 @@ model Product {
   featuredAutomatic  Boolean                @default(false)
   featuredAutomaticCalculatedAt DateTime?
   popularityBaseline Int                    @default(0)
-  discountPercent    Int                    @default(0) @db.UnsignedTinyInt
+  discountPercent    Int                    @default(0) @db.SmallInt
   // Compatibility projection. Sellable stock lives in BranchProductOffer.
   stock              Int                    @default(0)
   active             Boolean                @default(true)
@@ -1276,7 +1276,7 @@ model ProductReview {
   orderId          Int?
   displayName      String       @db.VarChar(150)
   photo            String?      @db.Text
-  rating           Int          @db.UnsignedTinyInt
+  rating           Int          @db.SmallInt
   comment          String       @db.Text
   verifiedPurchase Boolean      @default(false)
   status           ReviewStatus @default(PUBLISHED)
@@ -1348,7 +1348,7 @@ model CartItem {
   variantId           Int?
   quantity            Int                @default(1)
   unitPrice           Decimal            @db.Decimal(10, 2)
-  discountPercent     Int                @default(0) @db.UnsignedTinyInt
+  discountPercent     Int                @default(0) @db.SmallInt
   finalPrice          Decimal            @db.Decimal(10, 2)
   specialInstructions String?            @db.VarChar(500)
   createdAt           DateTime           @default(now())

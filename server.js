@@ -5,10 +5,11 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import bodyParser from "body-parser";
 import session from "express-session";
-import mysqlSessionFactory from "express-mysql-session";
+import pg from "pg";
+import connectPgSimple from "connect-pg-simple";
 import bcrypt from "bcryptjs";
 import { OAuth2Client } from "google-auth-library";
-import { prisma, databaseOptions, disconnectDatabase } from "./db/prisma.js";
+import { prisma, disconnectDatabase } from "./db/prisma.js";
 import { calculateCartTotal, calculateCheckoutTotals, discountedPrice, roundMoney } from "./src/domain/money.js";
 import {
   canTransitionOrder,
@@ -102,14 +103,19 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 app.use(sameOriginMutationGuard);
 
-const MySQLStore = mysqlSessionFactory(session);
-const sessionStore = new MySQLStore({
-  ...databaseOptions,
-  clearExpired: true,
-  checkExpirationInterval: 15 * 60 * 1000,
-  expiration: 30 * 60 * 1000,
-  createDatabaseTable: true,
-  charset: "utf8mb4_bin",
+const { Pool } = pg;
+const PgSessionStore = connectPgSimple(session);
+const sessionPool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: Number(process.env.DATABASE_CONNECTION_LIMIT || 10),
+  idleTimeoutMillis: 30_000,
+});
+const sessionStore = new PgSessionStore({
+  pool: sessionPool,
+  tableName: "mokka_sessions",
+  createTableIfMissing: false,
+  ttl: 30 * 60,
+  pruneSessionInterval: 15 * 60,
 });
 
 app.use(
@@ -1349,7 +1355,7 @@ async function quoteLoyaltyRedemption(tx, { user, settings, requestedPoints, pay
   if (!settings?.loyaltyEnabled) throw Object.assign(new Error("El programa de fidelidad no está habilitado."), { status: 409 });
   if (points < settings.minimumRedeemPoints) throw Object.assign(new Error(`El canje mínimo es de ${settings.minimumRedeemPoints} puntos.`), { status: 409 });
   const account = await tx.loyaltyAccount.upsert({ where: { userId: user.id }, update: {}, create: { userId: user.id } });
-  await tx.$queryRaw`SELECT id FROM loyalty_accounts WHERE id = ${account.id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM loyalty_accounts WHERE "id" = ${account.id} FOR UPDATE`;
   const locked = await tx.loyaltyAccount.findUnique({ where: { id: account.id } });
   if (locked.availablePoints < points) throw Object.assign(new Error("No tienes puntos suficientes para este canje."), { status: 409 });
   const discount = roundMoney(points * Number(settings.currencyPerPoint));
@@ -1370,7 +1376,7 @@ async function releaseOrderLoyalty(tx, orderId, actorUserId) {
   if (!reservation) return;
   const key = `ORDER-${orderId}-POINTS-RELEASE`;
   if (await tx.loyaltyTransaction.findUnique({ where: { loyaltyAccountId_idempotencyKey: { loyaltyAccountId: reservation.loyaltyAccountId, idempotencyKey: key } } })) return;
-  await tx.$queryRaw`SELECT id FROM loyalty_accounts WHERE id = ${reservation.loyaltyAccountId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM loyalty_accounts WHERE "id" = ${reservation.loyaltyAccountId} FOR UPDATE`;
   const account = await tx.loyaltyAccount.findUnique({ where: { id: reservation.loyaltyAccountId } });
   const points = Number(reservation.reservedDelta);
   const next = applyLoyaltyDelta(account, { pointsDelta: points, reservedDelta: -points });
@@ -1381,7 +1387,7 @@ async function releaseOrderLoyalty(tx, orderId, actorUserId) {
 async function settleDeliveredOrderLoyalty(tx, order, actorUserId, settings) {
   if (!order.userId || !settings?.loyaltyEnabled) return;
   const account = await tx.loyaltyAccount.upsert({ where: { userId: order.userId }, update: {}, create: { userId: order.userId } });
-  await tx.$queryRaw`SELECT id FROM loyalty_accounts WHERE id = ${account.id} FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM loyalty_accounts WHERE "id" = ${account.id} FOR UPDATE`;
   let locked = await tx.loyaltyAccount.findUnique({ where: { id: account.id } });
   const reservation = await tx.loyaltyTransaction.findFirst({ where: { orderId: order.id, type: "RESERVE" } });
   if (reservation) {
@@ -1416,7 +1422,7 @@ async function processLoyaltyExpirations(tx, { userId = null, now = new Date(), 
   let movements = 0;
   let postponedAccounts = 0;
   for (const candidate of accounts) {
-    await tx.$queryRaw`SELECT id FROM loyalty_accounts WHERE id = ${candidate.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM loyalty_accounts WHERE "id" = ${candidate.id} FOR UPDATE`;
     const account = await tx.loyaltyAccount.findUnique({ where: { id: candidate.id } });
     if (!account?.availablePoints) continue;
     if (account.reservedPoints > 0) {
@@ -1497,7 +1503,7 @@ async function reserveOrderIngredients(tx, { branchId, orderId, actorUserId, ite
   const ingredientNeeds = await recipeIngredientNeeds(tx, aggregateOrderProductNeeds(items));
   const reservations = [];
   for (const [ingredientId, quantity] of ingredientNeeds) {
-    await tx.$queryRaw`SELECT id FROM inventory_lots WHERE branchId = ${branchId} AND ingredientId = ${ingredientId} AND status = 'ACTIVE' ORDER BY expiresAt, id FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "branchId" = ${branchId} AND "ingredientId" = ${ingredientId} AND "status" = 'ACTIVE' ORDER BY "expiresAt", "id" FOR UPDATE`;
     const lots = await tx.inventoryLot.findMany({ where: { branchId, ingredientId, status: "ACTIVE" }, orderBy: [{ expiresAt: "asc" }, { id: "asc" }] });
     let allocations;
     try {
@@ -1540,7 +1546,7 @@ async function settleOrderIngredients(tx, { orderId, actorUserId, action }) {
     const idempotencyKey = `ORDER-${orderId}-${suffix}-${reservation.lotId}`;
     const existing = await tx.inventoryMovement.findUnique({ where: { branchId_idempotencyKey: { branchId: reservation.branchId, idempotencyKey } } });
     if (existing || !reservation.lotId) continue;
-    await tx.$queryRaw`SELECT id FROM inventory_lots WHERE id = ${reservation.lotId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "id" = ${reservation.lotId} FOR UPDATE`;
     const lot = await tx.inventoryLot.findUnique({ where: { id: reservation.lotId } });
     const reservedQuantity = Number(reservation.reservedDelta);
     const deltas = action === "CONSUME"
@@ -2995,7 +3001,7 @@ app.post(
           data: { status: "COMPLETED", responseStatus: 200, responseBody: response, resourceType: "Order", resourceId: String(created.id) },
         });
         return response;
-      });
+      }, { maxWait: 15000, timeout: 30000 });
     } catch (error) {
       if (error?.code === "P2002") {
         const concurrent = await prisma.idempotencyKey.findUnique({ where: { userId_scope_key: { userId: req.session.userId, scope: "CHECKOUT", key: idempotency.key } } });
@@ -3253,7 +3259,7 @@ app.post(
       try { secret = decryptTotpSecret(user.mfaSecretCipher, mfaMasterSecret); } catch { return res.status(500).json({ error: "La configuración MFA no puede descifrarse. Revisa SESSION_SECRET." }); }
       if (!verifyTotp(secret, codigoMfa)) {
         const recoveryAccepted = await prisma.$transaction(async (tx) => {
-          await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+          await tx.$queryRaw`SELECT "id" FROM users WHERE "id" = ${user.id} FOR UPDATE`;
           const locked = await tx.user.findUnique({ where: { id: user.id }, select: { mfaRecoveryCodeHashes: true } });
           const remaining = consumeRecoveryCode(locked?.mfaRecoveryCodeHashes, codigoMfa, mfaMasterSecret);
           if (!remaining) return false;
@@ -3395,7 +3401,7 @@ app.post("/api/admin/pedidos/:id/asignar-repartidor", requireDeliveryManage, asy
   if (!order || order.fulfillmentMode !== "DELIVERY" || order.status === "CANCELLED") return res.status(409).json({ error: "El pedido no admite asignación de entrega." });
   if (!courier?.active || !courier.user.active || courier.branchId !== order.branchId || courier.availability === "OFFLINE") return res.status(409).json({ error: "El repartidor no está disponible para esta sucursal." });
   const assignment = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM courier_profiles WHERE id = ${courierProfileId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM courier_profiles WHERE "id" = ${courierProfileId} FOR UPDATE`;
     const lockedCourier = await tx.courierProfile.findUnique({ where: { id: courierProfileId } });
     if (lockedCourier.availability === "ON_DELIVERY" && order.deliveryAssignment?.courierProfileId !== courierProfileId) throw Object.assign(new Error("El repartidor ya tiene una entrega activa."), { status: 409 });
     if (order.deliveryAssignment?.courierProfileId && order.deliveryAssignment.courierProfileId !== courierProfileId) await tx.courierProfile.update({ where: { id: order.deliveryAssignment.courierProfileId }, data: { availability: "AVAILABLE" } });
@@ -4095,7 +4101,7 @@ app.post("/api/admin/fidelidad/vencimientos/procesar", requireLoyaltyAdjust, asy
 app.post("/api/admin/fidelidad/:userId/ajustar", requireLoyaltyAdjust, asyncRoute(async (req, res) => {
   const userId = parseId(req.params.userId), points = Number(req.body.puntos), reason = String(req.body.motivo || "").trim(), key = String(req.get("Idempotency-Key") || req.body.claveIdempotencia || "").trim();
   if (!Number.isInteger(points) || points === 0 || reason.length < 5 || key.length < 8) return res.status(400).json({ error: "Puntos, motivo o clave idempotente no válidos." });
-  const result = await prisma.$transaction(async (tx) => { const account = await tx.loyaltyAccount.upsert({ where: { userId }, update: {}, create: { userId } }); const previous = await tx.loyaltyTransaction.findUnique({ where: { loyaltyAccountId_idempotencyKey: { loyaltyAccountId: account.id, idempotencyKey: key } } }); if (previous) return { account, repeated: true }; await tx.$queryRaw`SELECT id FROM loyalty_accounts WHERE id = ${account.id} FOR UPDATE`; const locked = await tx.loyaltyAccount.findUnique({ where: { id: account.id } }); const next = applyLoyaltyDelta(locked, { pointsDelta: points, lifetimeDelta: points > 0 ? points : 0 }); const updated = await tx.loyaltyAccount.update({ where: { id: account.id }, data: { ...next, version: { increment: 1 } } }); await tx.loyaltyTransaction.create({ data: { loyaltyAccountId: account.id, type: "ADJUST", pointsDelta: points, idempotencyKey: key, reason, actorUserId: req.session.userId } }); await recordAudit(tx, req, { action: "LOYALTY_ADJUSTED", entityType: "User", entityId: userId, metadata: { points, reason } }); return { account: updated, repeated: false }; });
+  const result = await prisma.$transaction(async (tx) => { const account = await tx.loyaltyAccount.upsert({ where: { userId }, update: {}, create: { userId } }); const previous = await tx.loyaltyTransaction.findUnique({ where: { loyaltyAccountId_idempotencyKey: { loyaltyAccountId: account.id, idempotencyKey: key } } }); if (previous) return { account, repeated: true }; await tx.$queryRaw`SELECT "id" FROM loyalty_accounts WHERE "id" = ${account.id} FOR UPDATE`; const locked = await tx.loyaltyAccount.findUnique({ where: { id: account.id } }); const next = applyLoyaltyDelta(locked, { pointsDelta: points, lifetimeDelta: points > 0 ? points : 0 }); const updated = await tx.loyaltyAccount.update({ where: { id: account.id }, data: { ...next, version: { increment: 1 } } }); await tx.loyaltyTransaction.create({ data: { loyaltyAccountId: account.id, type: "ADJUST", pointsDelta: points, idempotencyKey: key, reason, actorUserId: req.session.userId } }); await recordAudit(tx, req, { action: "LOYALTY_ADJUSTED", entityType: "User", entityId: userId, metadata: { points, reason } }); return { account: updated, repeated: false }; });
   res.json({ success: true, repetido: result.repeated, puntosDisponibles: result.account.availablePoints });
 }));
 
@@ -4582,7 +4588,7 @@ app.put(
     if (notes.length > 500) return res.status(400).json({ error: "Las notas no pueden superar 500 caracteres." });
     await prisma.$transaction(async (tx) => {
       if (requested === "IN_PROGRESS" && task.status !== "IN_PROGRESS") {
-        await tx.$queryRaw`SELECT id FROM production_stations WHERE id = ${task.stationId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM production_stations WHERE "id" = ${task.stationId} FOR UPDATE`;
         const now = new Date();
         const pause = await tx.operationalPause.findFirst({ where: { branchId: task.station.branchId, endedAt: null, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }], AND: [{ OR: [{ scope: "BRANCH" }, { scope: "STATION", stationId: task.stationId }] }] } });
         if (pause) throw Object.assign(new Error(pause.reason || "La estación está pausada."), { status: 409 });
@@ -5255,7 +5261,7 @@ app.post(
     let next;
     try { next = applyInventoryDelta(lot, { quantityDelta }); } catch (error) { return res.status(409).json({ error: error.message }); }
     const result = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM inventory_lots WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "id" = ${id} FOR UPDATE`;
       const current = await tx.inventoryLot.findUnique({ where: { id } });
       const lockedNext = applyInventoryDelta(current, { quantityDelta });
       await tx.inventoryLot.update({ where: { id }, data: { quantityOnHand: lockedNext.quantityOnHand, status: lockedNext.quantityOnHand === 0 ? "DEPLETED" : current.status === "DEPLETED" ? "ACTIVE" : current.status } });
@@ -5310,7 +5316,7 @@ app.post("/api/admin/inventario/transferencias", requireInventoryUpdate, asyncRo
     if (branches !== 2) throw Object.assign(new Error("Las sucursales de la transferencia deben estar activas."), { status: 404 });
     const sourceLots = [];
     for (const input of lines) {
-      await tx.$queryRaw`SELECT id FROM inventory_lots WHERE id = ${input.lotId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "id" = ${input.lotId} FOR UPDATE`;
       const lot = await tx.inventoryLot.findFirst({ where: { id: input.lotId, branchId: sourceBranchId, status: "ACTIVE" } });
       if (!lot || Number(lot.quantityOnHand) - Number(lot.reservedQuantity) < input.quantity) throw Object.assign(new Error("Un lote no existe en el origen o no tiene existencia disponible."), { status: 409 });
       sourceLots.push({ ...input, lot });
@@ -5333,7 +5339,7 @@ app.post("/api/admin/inventario/transferencias/:id/recibir", requireInventoryUpd
   const id = parseId(req.params.id), key = String(req.get("Idempotency-Key") || req.body.claveIdempotencia || "").trim();
   if (key.length < 8 || key.length > 120) return res.status(400).json({ error: "La clave de recepción no es válida." });
   const transfer = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM inventory_transfers WHERE id = ${id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM inventory_transfers WHERE "id" = ${id} FOR UPDATE`;
     let current = await tx.inventoryTransfer.findUnique({ where: { id }, include: inventoryTransferInclude });
     if (!current) throw Object.assign(new Error("Transferencia no encontrada."), { status: 404 });
     if (current.status === "RECEIVED" && current.receiptKey === key) return current;
@@ -5471,7 +5477,7 @@ app.post(
     const documentUrl = String(req.body.documentoUrl || "").trim().slice(0, 500) || null;
     if (documentUrl) { try { if (new URL(documentUrl).protocol !== "https:") throw new Error(); } catch { return res.status(400).json({ error: "La referencia documental debe usar una URL HTTPS válida." }); } }
     const receipt = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM purchase_orders WHERE "id" = ${id} FOR UPDATE`;
       const order = await tx.purchaseOrder.findUnique({ where: { id }, include: { lines: true } });
       if (!order || !new Set(["SENT", "PARTIALLY_RECEIVED"]).has(order.status)) throw Object.assign(new Error("La orden debe estar aprobada, emitida y tener saldo pendiente para recibir mercancía."), { status: 409 });
       const lineById = new Map(order.lines.map((line) => [line.id, line]));
@@ -5488,7 +5494,7 @@ app.post(
         const lotKey = { branchId_ingredientId_lotCode: { branchId: order.branchId, ingredientId: line.ingredientId, lotCode: input.lotCode } };
         let lot = await tx.inventoryLot.findUnique({ where: lotKey });
         if (lot) {
-          await tx.$queryRaw`SELECT id FROM inventory_lots WHERE id = ${lot.id} FOR UPDATE`;
+          await tx.$queryRaw`SELECT "id" FROM inventory_lots WHERE "id" = ${lot.id} FOR UPDATE`;
           lot = await tx.inventoryLot.update({ where: { id: lot.id }, data: { quantityOnHand: { increment: input.quantity }, unitCost: actualUnitCost, expiresAt: input.expiresAt || lot.expiresAt, status: "ACTIVE" } });
         } else {
           lot = await tx.inventoryLot.create({ data: { branchId: order.branchId, ingredientId: line.ingredientId, lotCode: input.lotCode, quantityOnHand: input.quantity, unitCost: actualUnitCost, expiresAt: input.expiresAt } });
@@ -5545,10 +5551,13 @@ let httpServer;
 
 export async function startServer() {
   await prisma.$queryRaw`SELECT 1`;
-  await sessionStore.onReady();
   await refreshAutomaticFeatured();
-  httpServer = app.listen(PORT, () => {
-    console.log(`Mokka Lab con MySQL disponible en http://localhost:${PORT}`);
+  await new Promise((resolve, reject) => {
+    httpServer = app.listen(PORT, "0.0.0.0", (error) => {
+      if (error) return reject(error);
+      console.log(`Mokka Lab con PostgreSQL disponible en http://0.0.0.0:${PORT}`);
+      resolve();
+    });
   });
   return httpServer;
 }
@@ -5556,7 +5565,7 @@ export async function startServer() {
 async function shutdown() {
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   emailTransport.close();
-  await sessionStore.close();
+  await sessionPool.end();
   await disconnectDatabase();
 }
 

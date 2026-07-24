@@ -2,11 +2,11 @@
 
 ## Señales operativas
 
-El panel **Configuración → Estado operativo** consulta `/api/admin/operacion/salud`. Muestra latencia de MySQL, migraciones aplicadas, solicitudes, errores 5xx, memoria, cola de notificaciones, tickets con SLA vencido, turnos abiertos, pausas y excepciones de inventario. No incluye nombres, correos, direcciones ni contenido de pedidos.
+El panel **Configuración → Estado operativo** consulta `/api/admin/operacion/salud`. Muestra latencia de PostgreSQL, migraciones aplicadas, solicitudes, errores 5xx, memoria, cola de notificaciones, tickets con SLA vencido, turnos abiertos, pausas y excepciones de inventario. No incluye nombres, correos, direcciones ni contenido de pedidos.
 
 Cada respuesta conserva `X-Correlation-Id`. En producción, `REQUEST_LOG_MODE=all` genera una línea JSON por solicitud con método, ruta normalizada, estado y duración. `REQUEST_LOG_MODE=errors` limita la salida a fallos 5xx y `off` desactiva el registro HTTP.
 
-Un balanceador puede comprobar vida del proceso en `/api/salud/vivo` y disponibilidad de MySQL en `/api/salud`. Para Prometheus o un recolector compatible, configura un `MONITORING_TOKEN` aleatorio de al menos 32 caracteres y consulta `/api/metricas` con `Authorization: Bearer <token>`. Sin token la ruta responde como inexistente; con uno incorrecto responde 401. Las métricas usan etiquetas fijas y no incluyen usuarios, pedidos, correos ni direcciones.
+Un balanceador puede comprobar vida del proceso en `/api/salud/vivo` y disponibilidad de PostgreSQL en `/api/salud`. Para Prometheus o un recolector compatible, configura un `MONITORING_TOKEN` aleatorio de al menos 32 caracteres y consulta `/api/metricas` con `Authorization: Bearer <token>`. Sin token la ruta responde como inexistente; con uno incorrecto responde 401. Las métricas usan etiquetas fijas y no incluyen usuarios, pedidos, correos ni direcciones.
 
 En varias instancias, el recolector debe consultar cada réplica y agregar las series. Los registros JSON se escriben a la salida estándar para que la plataforma de alojamiento los centralice; el repositorio no inventa un proveedor externo ni envía telemetría por sí solo.
 
@@ -22,7 +22,7 @@ En desarrollo puede conservarse `MERCADO_PAGO_MODE=disabled`; la tarjeta de prue
 
 La URL de notificación predeterminada es `APP_BASE_URL/api/webhooks/mercado-pago`; puede sobrescribirse con `MERCADO_PAGO_NOTIFICATION_URL`. El retorno usa `APP_BASE_URL/pago/mercado-pago`. En producción el arranque exige modo `production`, token, secreto de webhook y URL HTTPS pública. La interfaz sólo muestra Mercado Pago cuando esa configuración está completa.
 
-El estado del navegador no captura pagos: el servidor consulta el pago por identificador, valida referencia externa, importe y moneda, y conserva cada actualización en el libro financiero MySQL. Los reembolsos administrativos y las cancelaciones de pagos capturados esperan primero la confirmación del proveedor.
+El estado del navegador no captura pagos: el servidor consulta el pago por identificador, valida referencia externa, importe y moneda, y conserva cada actualización en el libro financiero PostgreSQL. Los reembolsos administrativos y las cancelaciones de pagos capturados esperan primero la confirmación del proveedor.
 
 ## Imágenes del catálogo
 
@@ -30,14 +30,14 @@ El estado del navegador no captura pagos: el servidor consulta el pago por ident
 
 Para varias instancias configura `PRODUCT_IMAGE_STORAGE=s3`, `PRODUCT_IMAGE_S3_BUCKET`, `PRODUCT_IMAGE_S3_REGION` y una `PRODUCT_IMAGE_PUBLIC_BASE_URL` HTTPS servida por el bucket o CDN. `PRODUCT_IMAGE_S3_ENDPOINT` y `PRODUCT_IMAGE_S3_FORCE_PATH_STYLE` permiten un proveedor S3 compatible. Se recomienda asignar permisos mínimos `PutObject` y `DeleteObject` sólo al prefijo `products/` mediante el rol de ejecución. Las variables de clave existen para entornos que no ofrecen roles, pero nunca deben confirmarse en Git.
 
-La aplicación guarda únicamente la URL pública de la imagen en MySQL. Al reemplazarla elimina el objeto anterior si pertenece al prefijo configurado; jamás elimina una URL ajena.
+La aplicación guarda únicamente la URL pública de la imagen en PostgreSQL. Al reemplazarla elimina el objeto anterior si pertenece al prefijo configurado; jamás elimina una URL ajena.
 
 ## Crear un respaldo
 
-Con Docker Desktop y el servicio MySQL saludables:
+Con Docker Desktop y el servicio PostgreSQL saludables:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\backup-mysql.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-postgres.ps1
 ```
 
 El archivo queda en `backups/`, carpeta ignorada por Git. Se crea un manifiesto vecino con tamaño y SHA-256. No publiques ni adjuntes respaldos: contienen información operativa.
@@ -45,7 +45,7 @@ El archivo queda en `backups/`, carpeta ignorada por Git. Se crea un manifiesto 
 ## Probar la restauración
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\test-backup-restore.ps1 -BackupFile .\backups\mokka-lab-AAAAMMDD-HHMMSS.sql
+powershell -ExecutionPolicy Bypass -File .\scripts\test-backup-restore-postgres.ps1 -BackupFile .\backups\mokka-lab-AAAAMMDD-HHMMSS.dump
 ```
 
 La prueba crea una base aislada con prefijo controlado `mokka_verify_`, importa el respaldo, comprueba tablas críticas y elimina únicamente esa base temporal. Nunca sobrescribe `mokka_lab`. Si existe el manifiesto, también valida el hash y registra la fecha del ensayo.
@@ -73,7 +73,7 @@ Sin `EncryptionCertificate` el ciclo puede crear y probar un respaldo local, per
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\test-encrypted-backup-restore.ps1 `
-  -EncryptedBackup X:\respaldos-mokkalab\mokka-lab-AAAAMMDD-HHMMSS.sql.p7m
+  -EncryptedBackup X:\respaldos-mokkalab\mokka-lab-AAAAMMDD-HHMMSS.dump.p7m
 ```
 
 La prueba de descifrado requiere que el certificado con su clave privada esté instalado para el usuario que la ejecuta. La tarea programada, el destino externo y la custodia de esa clave son decisiones del ambiente real y no se simulan en el repositorio.

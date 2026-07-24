@@ -1,5 +1,8 @@
 export function trustedProxyHops(env = process.env) {
-  return Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS || "0", 10) || 0);
+  if (env.TRUST_PROXY_HOPS !== undefined) {
+    return Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS, 10) || 0);
+  }
+  return env.NODE_ENV === "production" ? 1 : 0;
 }
 
 export function securityHeaders({ isProduction = false, imageSources = [] } = {}) {

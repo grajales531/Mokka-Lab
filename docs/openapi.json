@@ -4489,36 +4489,6 @@
         "x-legacy-path": "/api/salud"
       }
     },
-    "/api/v1/salud/vivo": {
-      "get": {
-        "operationId": "get_api_v1_salud_vivo",
-        "summary": "GET /api/salud/vivo",
-        "responses": {
-          "200": {
-            "description": "Operación completada."
-          },
-          "400": {
-            "description": "Solicitud inválida."
-          },
-          "401": {
-            "description": "Autenticación requerida."
-          },
-          "403": {
-            "description": "Permiso insuficiente."
-          },
-          "404": {
-            "description": "Recurso no encontrado."
-          },
-          "409": {
-            "description": "Conflicto de estado o idempotencia."
-          },
-          "500": {
-            "description": "Error interno."
-          }
-        },
-        "x-legacy-path": "/api/salud/vivo"
-      }
-    },
     "/api/v1/soporte/tickets": {
       "get": {
         "operationId": "get_api_v1_soporte_tickets",
