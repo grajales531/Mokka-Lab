@@ -34,7 +34,7 @@ export function mercadoPagoConfiguration(env = process.env, { isProduction = fal
   const enabled = mode !== "disabled" && Boolean(accessToken && baseUrl);
 
   if (isProduction) {
-    if (mode !== "production") throw new Error("MERCADO_PAGO_MODE debe ser production en producción.");
+    if (!["production", "sandbox"].includes(mode)) throw new Error("MERCADO_PAGO_MODE debe ser production o sandbox en producción.");
     if (!accessToken) throw new Error("MERCADO_PAGO_ACCESS_TOKEN es obligatorio en producción.");
     if (!webhookSecret) throw new Error("MERCADO_PAGO_WEBHOOK_SECRET es obligatorio en producción.");
     if (!baseUrl) throw new Error("APP_BASE_URL debe ser una URL HTTPS pública para Mercado Pago.");

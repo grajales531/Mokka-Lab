@@ -36,7 +36,7 @@ export function registerPlatformRoutes(app, { rootDir, db, asyncRoute, noStore, 
     await db.$queryRaw`SELECT 1`;
     res.json({ estado: "ok", baseDeDatos: "postgresql", fecha: new Date().toISOString() });
   }));
-  app.get("/api/salud/vivo", noStore, (_req, res) => res.json({ estado: "ok", proceso: "activo", fecha: new Date().toISOString() }));
+  app.get(["/health", "/health/live", "/healthz", "/api/salud/vivo"], noStore, (_req, res) => res.json({ estado: "ok", proceso: "activo", fecha: new Date().toISOString() }));
   app.get("/api/metricas", monitoringTokenGuard, noStore, (_req, res) => {
     res.type("text/plain; version=0.0.4; charset=utf-8").send(prometheusMetrics(metrics));
   });
