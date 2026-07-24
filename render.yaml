@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: mokka-lab
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run db:generate && npm run api:docs
+    startCommand: npm run db:deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_CONNECTION_LIMIT
+        value: "5"
+      - key: MFA_REQUIRED
+        value: "true"
+      - key: MERCADO_PAGO_MODE
+        value: disabled
+      - key: PRODUCT_IMAGE_STORAGE
+        value: local
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
