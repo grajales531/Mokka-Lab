@@ -5552,8 +5552,12 @@ let httpServer;
 export async function startServer() {
   await prisma.$queryRaw`SELECT 1`;
   await refreshAutomaticFeatured();
-  httpServer = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Mokka Lab con PostgreSQL disponible en http://0.0.0.0:${PORT}`);
+  await new Promise((resolve, reject) => {
+    httpServer = app.listen(PORT, "0.0.0.0", (error) => {
+      if (error) return reject(error);
+      console.log(`Mokka Lab con PostgreSQL disponible en http://0.0.0.0:${PORT}`);
+      resolve();
+    });
   });
   return httpServer;
 }
